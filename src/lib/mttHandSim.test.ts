@@ -1,0 +1,390 @@
+import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+import type { Rng } from './cards'
+import { parseRangeEntries } from './rangeEntries'
+import {
+  chartStackFor,
+  createMttStackAssignments,
+  isUnsupportedMultiwaySpot,
+  nextMttActorIndex,
+  scenarioFor,
+  startMttHand,
+  stackProfile,
+  type MttRangeSets,
+  type MttHandState,
+} from './mttHandSim'
+import { positionsFor } from './positions'
+
+describe('MTT stack profiles', () => {
+  it('creates the correct stack profile for 6 players', () => {
+    expect(stackProfile(6)).toEqual([100, 100, 40, 40, 20, 20])
+  })
+
+  it('creates the correct stack profile for 8 players', () => {
+    expect(stackProfile(8)).toEqual([100, 100, 40, 40, 40, 40, 20, 20])
+  })
+
+  it('creates the correct stack profile for 9 players', () => {
+    expect(stackProfile(9)).toEqual([100, 100, 40, 40, 40, 40, 40, 20, 20])
+  })
+})
+
+describe('MTT stack assignments', () => {
+  it('assigns a stack to every position', () => {
+    const result = createMttStackAssignments(6, () => 0.5)
+
+    expect(result).toHaveLength(6)
+    expect(result.every((seat) => seat.stack > 0)).toBe(true)
+  })
+
+  it('preserves the correct number of each stack', () => {
+    const expected = {
+      6: [100, 100, 40, 40, 20, 20],
+      8: [100, 100, 40, 40, 40, 40, 20, 20],
+      9: [100, 100, 40, 40, 40, 40, 40, 20, 20],
+    }
+
+    for (const players of [6, 8, 9] as const) {
+      const result = createMttStackAssignments(players, () => 0.5)
+
+      expect(result.map((seat) => seat.stack).sort((a, b) => b - a))
+        .toEqual(expected[players])
+    }
+  })
+
+  it('assigns every position only once', () => {
+    for (const players of [6, 8, 9] as const) {
+      const result = createMttStackAssignments(players, () => 0.5)
+      const positions = result.map((seat) => seat.position)
+
+      expect(new Set(positions).size).toBe(players)
+    }
+  })
+})
+
+describe('MTT chart stack selection', () => {
+  it.each([
+    [5, 5],
+    [9, 5],
+    [10, 10],
+    [19, 10],
+    [20, 20],
+    [39, 20],
+    [40, 40],
+    [99, 40],
+    [100, 100],
+  ])('selects chart stack %i for effective stack %i', (effective, expected) => {
+    expect(chartStackFor(effective)).toBe(expected)
+  })
+
+  it('uses the 5bb chart below 5bb', () => {
+    expect(chartStackFor(3)).toBe(5)
+  })
+})
+
+function createActionOrderState(
+  players: 6 | 8 | 9,
+): MttHandState {
+  const positions = positionsFor(players)
+
+  return {
+    seats: positions.map((position) => ({
+      position,
+      cards: [] as unknown as MttHandState['seats'][number]['cards'],
+      hand: 'AA',
+      startingStack: 100,
+      remainingStack: 100,
+      committed: 0,
+      streetCommitted: 0,
+      folded: false,
+      enteredPot: false,
+      allIn: false,
+    })),
+    hero: positions[0],
+    toAct: 0,
+    raises: 0,
+    acted: [],
+    pot: 0,
+    ended: false,
+    validFlop: false,
+  }
+}
+
+describe('MTT preflop action order', () => {
+  it.each([6, 8, 9] as const)(
+    'starts with the first position and follows table order for %i players',
+    (players) => {
+      const state = createActionOrderState(players)
+      const positions = positionsFor(players)
+
+      for (let index = 0; index < positions.length; index++) {
+        state.toAct = index
+        state.acted = positions.slice(0, index)
+
+        const nextIndex = nextMttActorIndex(state)
+
+        expect(nextIndex).toBe(index)
+        expect(state.seats[nextIndex].position).toBe(positions[index])
+      }
+    },
+  )
+
+  it('skips folded and all-in players', () => {
+    const state = createActionOrderState(6)
+
+    state.seats[0].folded = true
+    state.seats[1].allIn = true
+    state.toAct = 0
+
+    expect(nextMttActorIndex(state)).toBe(2)
+  })
+
+  it('returns -1 when every player has acted', () => {
+    const state = createActionOrderState(6)
+
+    state.acted = state.seats.map((seat) => seat.position)
+
+    expect(nextMttActorIndex(state)).toBe(-1)
+  })
+
+  it('returns a player who owes chips after a raise', () => {
+    const state = createActionOrderState(6)
+
+    state.acted = state.seats.map((seat) => seat.position)
+    state.seats[2].streetCommitted = 5
+    state.toAct = 2
+
+    expect(nextMttActorIndex(state)).toBe(3)
+  })
+})
+
+
+
+
+describe('MTT scenario selection', () => {
+  const [opener, threeBettor, thirdPlayer] = positionsFor(6)
+
+  it('selects open when nobody has raised', () => {
+    const state = createActionOrderState(6)
+
+    expect(scenarioFor(state, opener)).toEqual({
+      scenario: 'open',
+    })
+  })
+
+  it('selects vs-raise after an open', () => {
+    const state = createActionOrderState(6)
+
+    state.raises = 1
+    state.aggressor = opener
+
+    expect(scenarioFor(state, threeBettor)).toEqual({
+      scenario: 'vs-raise',
+      villain: opener,
+    })
+  })
+
+  it('allows only the original opener to use vs-3bet', () => {
+    const state = createActionOrderState(6)
+
+    state.raises = 2
+    state.opener = opener
+    state.aggressor = threeBettor
+
+    expect(scenarioFor(state, opener)).toEqual({
+      scenario: 'vs-3bet',
+      villain: threeBettor,
+    })
+
+    expect(scenarioFor(state, thirdPlayer)).toBeNull()
+  })
+
+  it('allows the previous aggressor to use vs-4bet', () => {
+    const state = createActionOrderState(6)
+
+    state.raises = 3
+    state.responder = threeBettor
+    state.aggressor = opener
+
+    expect(scenarioFor(state, threeBettor)).toEqual({
+      scenario: 'vs-4bet',
+      villain: opener,
+    })
+
+    expect(scenarioFor(state, thirdPlayer)).toBeNull()
+  })
+
+  it('allows the previous aggressor to use vs-5bet', () => {
+    const state = createActionOrderState(6)
+
+    state.raises = 4
+    state.responder = opener
+    state.aggressor = threeBettor
+
+    expect(scenarioFor(state, opener)).toEqual({
+      scenario: 'vs-5bet',
+      villain: threeBettor,
+    })
+
+    expect(scenarioFor(state, thirdPlayer)).toBeNull()
+  })
+
+  it('rejects a scenario when the aggressor is unknown', () => {
+    const state = createActionOrderState(6)
+
+    state.raises = 1
+
+    expect(scenarioFor(state, opener)).toBeNull()
+  })
+
+  it('rejects unsupported raise sequences', () => {
+    const state = createActionOrderState(6)
+
+    state.raises = 5
+    state.aggressor = opener
+
+    expect(scenarioFor(state, threeBettor)).toBeNull()
+  })
+})
+
+describe('MTT multiway protection', () => {
+  it('allows heads-up when one player has entered and another is deciding', () => {
+    const state = createActionOrderState(6)
+    state.seats[0].enteredPot = true
+
+    expect(
+      isUnsupportedMultiwaySpot(state, state.seats[1].position),
+    ).toBe(false)
+  })
+
+  it('rejects a decision that would create a three-way pot', () => {
+    const state = createActionOrderState(6)
+    state.seats[0].enteredPot = true
+    state.seats[1].enteredPot = true
+
+    expect(
+      isUnsupportedMultiwaySpot(state, state.seats[2].position),
+    ).toBe(true)
+  })
+
+  it('allows an existing participant to act in a heads-up pot', () => {
+    const state = createActionOrderState(6)
+    state.seats[0].enteredPot = true
+    state.seats[1].enteredPot = true
+
+    expect(
+      isUnsupportedMultiwaySpot(state, state.seats[0].position),
+    ).toBe(false)
+  })
+
+  it('does not count a folded participant', () => {
+    const state = createActionOrderState(6)
+    state.seats[0].enteredPot = true
+    state.seats[0].folded = true
+    state.seats[1].enteredPot = true
+
+    expect(
+      isUnsupportedMultiwaySpot(state, state.seats[2].position),
+    ).toBe(false)
+  })
+})
+
+
+function seededRng(seed: number): Rng {
+  let state = seed >>> 0
+
+  return () => {
+    state = (Math.imul(1664525, state) + 1013904223) >>> 0
+    return state / 0x100000000
+  }
+}
+
+function loadRealMttGtoRanges(): MttRangeSets {
+  const stacks = [5, 10, 20, 40, 100] as const
+
+  return Object.fromEntries(
+    stacks.map((stack) => {
+      const file = path.resolve(
+        process.cwd(),
+        'public',
+        'ranges',
+        `MTT_${stack}_GTO.json`,
+      )
+
+      return [
+        stack,
+        parseRangeEntries(readFileSync(file, 'utf8')),
+      ]
+    }),
+  ) as MttRangeSets
+}
+
+describe('MTT simulation with real GTO ranges', () => {
+  const rangeSets = loadRealMttGtoRanges()
+
+  it('loads all five real GTO range files', () => {
+    for (const stack of [5, 10, 20, 40, 100] as const) {
+      expect(rangeSets[stack]).toBeDefined()
+      expect(rangeSets[stack]!.length).toBeGreaterThan(0)
+
+      for (const entry of rangeSets[stack]!) {
+        expect(entry.formats).toContain('mtt')
+        expect(entry.rangeTypes).toContain('gto')
+        expect(entry.stacks).toContain(stack)
+      }
+    }
+  })
+
+  it.each([6, 8, 9] as const)(
+    'generates only heads-up accepted hands on a %i-player table',
+    (players) => {
+      let accepted = 0
+      let multiwayRejected = 0
+
+      for (let seed = 1; seed <= 300; seed++) {
+        const hand = startMttHand(
+          { players, rangeType: 'gto' },
+          seededRng(seed),
+          rangeSets,
+        )
+
+        const active = hand.seats.filter(
+          (seat) => !seat.folded,
+        )
+
+        const participants = hand.seats.filter(
+          (seat) => seat.enteredPot && !seat.folded,
+        )
+
+        if (
+          hand.unsupportedReason?.includes(
+            'third active participant',
+          )
+        ) {
+          multiwayRejected++
+
+          expect(hand.validFlop).toBe(false)
+          expect(participants.length).toBeLessThanOrEqual(2)
+        }
+
+        if (hand.validFlop) {
+          accepted++
+
+          expect(active).toHaveLength(2)
+          expect(participants).toHaveLength(2)
+        }
+      }
+
+      expect(
+        accepted,
+        `No accepted heads-up hands for ${players} players`,
+      ).toBeGreaterThan(0)
+
+      expect(
+        multiwayRejected,
+        `No multiway rejections observed for ${players} players`,
+      ).toBeGreaterThan(0)
+    },
+  )
+})
