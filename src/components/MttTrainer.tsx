@@ -140,6 +140,7 @@ interface SolverSession {
     pot: number
     stacks: [number, number]
     step?: MttSolverStep
+    playback?: { events: MttSolverEvent[]; index: number; finalStep: MttSolverStep }
     board?: string[]
     currentStreet?: string
     lastBotAction?: { position: Position; label: string }
@@ -173,19 +174,6 @@ function applySolverActionToBets(
   return { ...bets, [side]: Math.max(bets[side], amount) }
 }
 
-function applySolverEventsToBets(initial: SolverBets, events: readonly MttSolverEvent[]): SolverBets {
-  let bets = initial
-  for (const event of events) {
-    if (event.type === 'deal') {
-      bets = { ip: 0, oop: 0 }
-    } else if (event.type === 'decision') {
-      const action = event.actions[event.selected]
-      if (action) bets = applySolverActionToBets(bets, event.player, action, event.stacks)
-    }
-  }
-  return bets
-}
-
 function applyActualSolverEvents(
   initial: { bets: SolverBets; pot: number; stacks: [number, number] },
   events: readonly MttSolverEvent[],
@@ -214,6 +202,33 @@ function applyActualSolverEvents(
     pot += added
   }
   return { bets, pot, stacks }
+}
+
+function remainingSolverEvents(events: readonly MttSolverEvent[], selectedBranch?: { player: 0 | 1; index: number }): MttSolverEvent[] {
+  if (!selectedBranch) return [...events]
+  let skipped = false
+  return events.filter((event) => {
+    if (!skipped && event.type === 'decision' && event.player === selectedBranch.player && event.selected === selectedBranch.index) {
+      skipped = true
+      return false
+    }
+    return true
+  })
+}
+
+function receiveDynamicSolverStep(current: SolverSession, step: MttSolverStep, speed: BotSpeed, selectedBranch?: { player: 0 | 1; index: number }): SolverSession {
+  if (!current.dynamic) return current
+  const events = remainingSolverEvents(step.events, selectedBranch)
+  if (speed !== 'skip' && events.some((event) => event.type === 'decision')) {
+    return { ...current, status: 'bot', dynamic: { ...current.dynamic, playback: { events, index: 0, finalStep: step },
+      step: { events: [], decision: null, terminal: null }, selectedAction: undefined, selectedActionOverride: undefined } }
+  }
+  const ledger = applyActualSolverEvents({ bets: current.dynamic.bets, pot: current.dynamic.pot, stacks: current.dynamic.stacks }, events)
+  return { ...current, status: dynamicSolverStatus(step, current.dynamic.heroIsOop, ledger.stacks),
+    dynamic: { ...current.dynamic, ...ledger, step, playback: undefined,
+      board: step.decision?.board ?? [...events].reverse().find((event) => event.type === 'deal' || event.type === 'decision')?.board ?? current.dynamic.board,
+      currentStreet: step.decision?.street ?? [...events].reverse().find((event) => event.type === 'deal' || event.type === 'decision')?.street ?? current.dynamic.currentStreet,
+      selectedAction: undefined, selectedActionOverride: undefined } }
 }
 
 function previewSolverAction(bets: SolverBets, decision: MttSolverDecision, selected: number, override?: SolverActionOverride) {
@@ -607,22 +622,17 @@ export function MttTrainer() {
         void closeMttSolverSession(result.session_id)
         return
       }
-      setSolverSession((current) => current?.dynamic === dynamic
-        ? {
-            ...current,
-            status: dynamicSolverStatus(result.initial_step, dynamic.heroIsOop),
-            dynamic: {
-              ...dynamic,
-              bets: applySolverEventsToBets(dynamic.bets, result.initial_step.events),
-              pot: result.initial_step.decision?.pot ?? result.initial_step.terminal?.pot ?? dynamic.pot,
-              stacks: result.initial_step.decision?.stacks ?? [0, 0],
-              request: undefined,
-              sessionId: result.session_id,
-              step: result.initial_step,
-            },
-            message: `Generated MTT strategy · ${result.solve_seconds.toFixed(1)}s · ${result.iterations} iterations`,
-          }
-        : current)
+      setSolverSession((current) => {
+        if (current?.dynamic !== dynamic) return current
+        const firstDecision = result.initial_step.events.find((event) => event.type === 'decision')
+        const ready = { ...current, dynamic: {
+          ...dynamic,
+          stacks: firstDecision?.stacks ?? result.initial_step.decision?.stacks ?? [0, 0] as [number, number],
+          request: undefined,
+          sessionId: result.session_id,
+        }, message: `Generated MTT strategy · ${result.solve_seconds.toFixed(1)}s · ${result.iterations} iterations` }
+        return receiveDynamicSolverStep(ready, result.initial_step, botSpeedRef.current)
+      })
     }).catch((err: Error) => {
       if (cancelled && !activeDynamicSolvesRef.current.has(dynamic)) return
       setSolverSession((current) => current?.dynamic === dynamic
@@ -728,7 +738,7 @@ export function MttTrainer() {
   useEffect(() => {
     const dynamic = solverSession?.dynamic
     const decision = dynamic?.step?.decision
-    if (solverSession?.status !== 'bot' || !dynamic?.sessionId || !decision) return
+    if (solverSession?.status !== 'bot' || !dynamic?.sessionId || dynamic.playback || !decision) return
     const heroPlayer: 0 | 1 = dynamic.heroIsOop ? 0 : 1
     const heroAllIn = dynamic.stacks[heroPlayer] <= 1e-9
     const automaticAction = heroAllIn && decision.player === heroPlayer
@@ -745,16 +755,7 @@ export function MttTrainer() {
       void takeMttSolverAction(dynamic.sessionId!, selected).then((step) => {
         setSolverSession((current) => {
           if (current?.status !== 'advancing' || !current.dynamic) return current
-          const ledger = applyActualSolverEvents(
-            { bets: current.dynamic.bets, pot: current.dynamic.pot, stacks: current.dynamic.stacks },
-            step.events,
-            { player: decision.player, index: selected },
-          )
-          return {
-            ...current,
-            status: dynamicSolverStatus(step, current.dynamic.heroIsOop, ledger.stacks),
-            dynamic: { ...current.dynamic, step, ...ledger, selectedAction: undefined, selectedActionOverride: undefined },
-          }
+          return receiveDynamicSolverStep(current, step, botSpeedRef.current)
         })
       }).catch((err: Error) => {
         setSolverSession((current) => current?.status === 'advancing'
@@ -764,6 +765,38 @@ export function MttTrainer() {
     }, delay)
     return () => window.clearTimeout(timer)
   }, [solverSession, botSpeed])
+
+  useEffect(() => {
+    const playback = solverSession?.dynamic?.playback
+    if (solverSession?.status !== 'bot' || !playback) return
+    const event = playback.events[playback.index]
+    const delay = event?.type === 'decision' ? botDelayMs(botSpeed) : 0
+    const timer = window.setTimeout(() => {
+      setSolverSession((current) => {
+        if (current?.status !== 'bot' || !current.dynamic?.playback || current.dynamic.playback.index !== playback.index) return current
+        if (!event) return { ...current, status: dynamicSolverStatus(playback.finalStep, current.dynamic.heroIsOop, current.dynamic.stacks),
+          dynamic: { ...current.dynamic, playback: undefined, step: playback.finalStep } }
+        const ledger = applyActualSolverEvents({ bets: current.dynamic.bets, pot: current.dynamic.pot, stacks: current.dynamic.stacks }, [event])
+        const botPosition = event.type === 'decision'
+          ? event.player === (current.dynamic.heroIsOop ? 0 : 1) ? current.dynamic.heroPosition : current.dynamic.villainPosition
+          : undefined
+        const next = { ...current, dynamic: { ...current.dynamic, ...ledger,
+          playback: { ...playback, index: playback.index + 1 },
+          board: event.type === 'decision' || event.type === 'deal' ? event.board : current.dynamic.board,
+          currentStreet: event.type === 'decision' || event.type === 'deal' ? event.street : current.dynamic.currentStreet,
+          lastBotAction: event.type === 'decision' && botPosition
+            ? { position: botPosition, label: dynamicActionLabel(event.actions[event.selected], t) }
+            : current.dynamic.lastBotAction,
+        } }
+        if (playback.index + 1 < playback.events.length) return next
+        return { ...next, status: dynamicSolverStatus(playback.finalStep, next.dynamic.heroIsOop, next.dynamic.stacks),
+          dynamic: { ...next.dynamic, playback: undefined, step: playback.finalStep,
+            board: playback.finalStep.decision?.board ?? next.dynamic.board,
+            currentStreet: playback.finalStep.decision?.street ?? next.dynamic.currentStreet } }
+      })
+    }, delay)
+    return () => window.clearTimeout(timer)
+  }, [solverSession, botSpeed, t])
 
   useEffect(() => {
     if (solverSession?.status !== 'bot' || !solverSession.scripted || !solverSession.dynamic) return
@@ -1103,18 +1136,10 @@ export function MttTrainer() {
       void takeMttSolverAction(dynamic.sessionId, dynamic.selectedAction).then((step) => {
         setSolverSession((current) => {
           if (current?.status !== 'advancing' || !current.dynamic) return current
-          const ledger = applyActualSolverEvents(
-            { bets: current.dynamic.bets, pot: current.dynamic.pot, stacks: current.dynamic.stacks },
-            step.events,
-            current.dynamic.selectedAction === undefined || !current.dynamic.step?.decision
-              ? undefined
-              : { player: current.dynamic.step.decision.player, index: current.dynamic.selectedAction },
-          )
-          return {
-            ...current,
-            status: dynamicSolverStatus(step, current.dynamic.heroIsOop, ledger.stacks),
-            dynamic: { ...current.dynamic, step, ...ledger, selectedAction: undefined, selectedActionOverride: undefined },
-          }
+          const selectedBranch = current.dynamic.selectedAction === undefined || !current.dynamic.step?.decision
+            ? undefined
+            : { player: current.dynamic.step.decision.player, index: current.dynamic.selectedAction }
+          return receiveDynamicSolverStep(current, step, botSpeedRef.current, selectedBranch)
         })
       }).catch((err: Error) => {
         setSolverSession((current) => current?.status === 'advancing'
