@@ -199,6 +199,12 @@ const ua: Record<string, string> = {
 }
 
 Object.assign(ua, {
+  'SHARKY news': 'Новини SHARKY', 'Updates, new training features and important announcements.': 'Оновлення, нові можливості тренування та важливі оголошення.', 'Open news channel': 'Відкрити канал новин', 'News channel link will appear when configured.': 'Посилання на канал з’явиться після налаштування.',
+  'Coach recommendation': 'Рекомендація тренера', 'SHARKY is recommended by Ігор Попек as a tool for developing MTT poker skills.': 'Ігор Попек рекомендує SHARKY як інструмент для розвитку навичок MTT-покеру.', 'About SHARKY': 'Про SHARKY', 'Train on real poker situations, study Solver decisions, review mistakes and track progress.': 'Тренуйтеся на реальних покерних ситуаціях, вивчайте рішення Solver, аналізуйте помилки та відстежуйте прогрес.', 'Subscription': 'Підписка', 'Subscription benefits will be shown here when payment and access conditions are configured. No purchase is available yet.': 'Переваги підписки з’являться після налаштування оплати та умов доступу. Купівля поки недоступна.',
+  'Career progress': 'Прогрес кар’єри', 'next rank at': 'наступний ранг від', 'XP progress': 'Прогрес XP',
+  'Verified EV loss': 'Підтверджена втрата EV', 'Recommended training': 'Рекомендоване тренування',
+  'Tournament history': 'Історія турнірів', 'Tournament details': 'Деталі турніру', 'Not rated': 'Не оцінено', 'Review': 'Переглянути', 'No detailed Solver record': 'Немає детального запису Solver',
+  'Achievements': 'Досягнення', 'First 50 hands': 'Перші 50 роздач', 'Quality decisions': 'Якісні рішення', 'Flop progress': 'Прогрес на флопі', 'Turn progress': 'Прогрес на терні', 'River progress': 'Прогрес на рівері', 'EV recovery': 'Відновлення EV',
   'Pages': 'Розділи', 'Quick range type': 'Швидкий вибір типу діапазону',
   'Range type': 'Тип діапазону', 'Range Type': 'Тип діапазону', 'Range source': 'Джерело діапазонів',
   'Scenario': 'Сценарій', 'Hero position': 'Позиція героя', 'Villain position': 'Позиція суперника',

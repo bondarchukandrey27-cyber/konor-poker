@@ -78,7 +78,9 @@ export function ProfilePage() {
               </section>
               <section className={`card ${styles.archetype}`}>
                 <h2>{t('Career progress')}</h2>
+                <SeaCharacter species={data.stats.rank.toLowerCase() as 'fish' | 'octopus' | 'dolphin' | 'barracuda' | 'shark'} label={data.stats.rank} />
                 <strong>{data.stats.rank}</strong><p className="muted">{data.stats.xp} XP · {t('next rank at')} {rankRequirements.find((item) => item.xp > data.stats.xp)?.xp ?? 'MAX'} XP</p>
+                <div role="progressbar" aria-label={t('XP progress')} aria-valuenow={data.stats.xp} className={styles.xpBar}><span style={{ width: `${Math.min(100, ((data.stats.xp - (rankRequirements.find((item) => item.xp <= data.stats.xp)?.xp ?? 0)) / Math.max(1, (rankRequirements.find((item) => item.xp > data.stats.xp)?.xp ?? data.stats.xp + 1) - (rankRequirements.find((item) => item.xp <= data.stats.xp)?.xp ?? 0))) * 100)}%` }} /></div>
                 {tournamentRecommendation(data.stats) && <p className="muted">{t('Recommended training')}: {tournamentRecommendation(data.stats)?.replace('train:', '')}</p>}
               </section>
               <section className={`card ${styles.archetype}`}>

@@ -1789,6 +1789,15 @@ export function MttTrainer() {
               allIn={allInPositions}
             />
 
+            <div className="field" style={{ marginTop: 10, marginBottom: 8 }}>
+              <div className="field__label">{t('Bot speed')}</div>
+              <div className="actions">
+                {([['normal', t('Normal')], ['fast', t('Fast')], ['skip', t('Skip')]] as const).map(([speed, label]) => (
+                  <button key={speed} type="button" className={`btn ${botSpeed === speed ? 'btn--primary' : ''}`} onClick={() => { setBotSpeed(speed); try { saveBotSpeed(window.localStorage, speed) } catch { /* keep current speed */ } }}>{label}</button>
+                ))}
+              </div>
+            </div>
+
             {shownBoard.length > 0 && <BoardCards cards={shownBoard} animationKey={handAnimationId} />}
             <HoleCards key={handAnimationId} cards={hero.cards} folded={hero.folded} />
 
@@ -2078,32 +2087,6 @@ export function MttTrainer() {
               </button>
             ))}
           </div>
-        </div>
-
-        <div className="field" style={{ marginBottom: 12 }}>
-          <div className="field__label">{t('Bot speed')}</div>
-          <div className="actions">
-            {([
-              ['normal', t('Normal')],
-              ['fast', t('Fast')],
-              ['skip', t('Skip')],
-            ] as const).map(([speed, label]) => (
-              <button
-                key={speed}
-                className={`btn ${botSpeed === speed ? 'btn--primary' : ''}`}
-                onClick={() => { setBotSpeed(speed); try { saveBotSpeed(window.localStorage, speed) } catch { /* Keep current session speed. */ } }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <p className="editor__help">
-            {botSpeed === 'normal'
-              ? t('Bots act with a 2-second delay.')
-              : botSpeed === 'fast'
-                ? t('Bots show every action without a delay.')
-                : t('Skip directly to your next decision.')}
-          </p>
         </div>
 
         <div className="field" style={{ marginBottom: 16 }}>

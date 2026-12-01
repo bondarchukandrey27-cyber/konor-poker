@@ -39,6 +39,9 @@
 }
 
 .archetype p { margin-bottom: 0; }
+.archetype > svg { width: 150px; height: 96px; display: block; margin: 4px 0; }
+.xpBar { height: 8px; margin: 10px 0 4px; overflow: hidden; border-radius: 999px; background: rgba(120,147,170,.18); }
+.xpBar span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #527da2, #9dc9eb); transition: width .5s ease; }
 .ratingRow { display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;text-align:center; }
 .ratingRow > div { display:flex;min-width:0;flex-direction:column;align-items:center;gap:3px;padding:7px 2px;border:1px solid var(--border);border-radius:8px; }
 .ratingRow span {font-size:.68rem;color:var(--muted);overflow-wrap:anywhere}
