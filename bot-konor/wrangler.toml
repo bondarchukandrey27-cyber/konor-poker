@@ -1,0 +1,11 @@
+name = "konor-telegram-bot"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+MINI_APP_URL = "https://reliable-stardust-3bf1a1.netlify.app/play"
+
+# Set these with `wrangler secret put`; never commit values.
+# TELEGRAM_BOT_TOKEN
+# TELEGRAM_WEBHOOK_SECRET
+# SHARKY_NEWS_URL (optional)
