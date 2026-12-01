@@ -29,6 +29,8 @@ describe('MTT postflop betting ledger', () => {
     state = applyBettingAction(state, 'v2', legalPostflopActions(state, 'v2').find((action) => action.kind === 'call')!)
     expect(isBettingRoundComplete(state)).toBe(true)
     expect(nextBettingActor(state, 'v2')).toBeNull()
+    expect(legalPostflopActions(state, 'hero')).toEqual([])
+    expect(legalPostflopActions(state, 'v1')).toEqual([])
   })
 
   it('keeps the hero waiting after a multiway raise and closes after an all-in call', () => {

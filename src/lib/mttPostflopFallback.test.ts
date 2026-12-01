@@ -14,6 +14,7 @@ describe('postflop continuation without a matching Solver EV', () => {
     expect(callAmount(wagered.betting, '1')).toBe(2.8)
     const called = playFallbackPostflop(wagered, 1, chooseFallbackBotAction(wagered))
     expect(called.betting.pot).toBeCloseTo(13.6)
+    expect(fallbackLegalActions(called, 1)).toEqual([])
     expect(called.betting.seats.map((seat) => seat.streetCommitted)).toEqual(street === 'river' ? [2.8, 2.8] : [0, 0])
     expect(called.terminal).toBe(street === 'river' ? 'showdown' : null)
     expect(called.nextPlayer).toBe(street === 'river' ? null : 0)

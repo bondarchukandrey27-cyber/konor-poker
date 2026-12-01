@@ -85,10 +85,12 @@ export function legalPostflopActions(
 ): PostflopAction[] {
   const seat = state.seats.find((item) => item.id === seatId)
   if (!seat || seat.folded || seat.allIn || seat.stack <= 0) return []
+  if (isBettingRoundComplete(state)) return []
 
   const maxTo = seat.streetCommitted + seat.stack
   const wager = liveBet(state)
   const due = callAmount(state, seatId)
+  if (state.acted.includes(seatId) && due <= 0) return []
   const canBeCalled = state.seats.some((other) => other.id !== seatId && !other.folded && !other.allIn && other.stack > 0)
   const actions: PostflopAction[] = []
   if (due > 0) {
@@ -134,7 +136,9 @@ export function applyBettingAction(
   )
   const actorBefore = state.seats.find((seat) => seat.id === seatId)
   const wagerBefore = liveBet(state)
-  const customSize = actorBefore && (action.kind === 'bet' || action.kind === 'raise') &&
+  const customSize = actorBefore && !isBettingRoundComplete(state) &&
+    (!state.acted.includes(seatId) || callAmount(state, seatId) > 0) &&
+    (action.kind === 'bet' || action.kind === 'raise') &&
     actorBefore.raiseAllowed !== false && state.seats.some((other) => other.id !== seatId && !other.folded && !other.allIn && other.stack > 0) && Number.isFinite(action.amountTo) &&
     action.amountTo > wagerBefore && action.amountTo < actorBefore.streetCommitted + actorBefore.stack &&
     action.amountTo >= wagerBefore + Math.max(state.lastFullRaise, 1) - 1e-9 &&
