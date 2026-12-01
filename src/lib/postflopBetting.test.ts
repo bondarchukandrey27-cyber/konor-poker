@@ -4,8 +4,10 @@ import {
   applyBettingAction,
   callAmount,
   createBettingState,
+  isBettingRoundComplete,
   legalPostflopActions,
   liveBet,
+  nextBettingActor,
   refundUncalledContribution,
 } from './postflopBetting'
 
@@ -16,6 +18,34 @@ const handStart = () => createBettingState([
 ])
 
 describe('MTT postflop betting ledger', () => {
+  it.each(['flop', 'turn', 'river'] as const)('waits for every live player after a %s bet', (street) => {
+    let state = createBettingState(['hero', 'v1', 'v2'].map((id) => ({ id, stack: 20, committed: 4, streetCommitted: 0 })), street)
+    const bet = legalPostflopActions(state, 'hero').find((action) => action.kind === 'bet')!
+    state = applyBettingAction(state, 'hero', bet)
+    expect(nextBettingActor(state, 'hero')).toBe('v1')
+    state = applyBettingAction(state, 'v1', legalPostflopActions(state, 'v1').find((action) => action.kind === 'call')!)
+    expect(isBettingRoundComplete(state)).toBe(false)
+    expect(nextBettingActor(state, 'v1')).toBe('v2')
+    state = applyBettingAction(state, 'v2', legalPostflopActions(state, 'v2').find((action) => action.kind === 'call')!)
+    expect(isBettingRoundComplete(state)).toBe(true)
+    expect(nextBettingActor(state, 'v2')).toBeNull()
+  })
+
+  it('keeps the hero waiting after a multiway raise and closes after an all-in call', () => {
+    let state = createBettingState([
+      { id: 'hero', stack: 12, committed: 0, streetCommitted: 0 },
+      { id: 'raiser', stack: 12, committed: 0, streetCommitted: 0 },
+      { id: 'short', stack: 2, committed: 0, streetCommitted: 0 },
+    ], 'turn')
+    state = applyBettingAction(state, 'hero', { kind: 'bet', amountTo: 2.8, amount: 2.8, fullRaise: true })
+    state = applyBettingAction(state, 'raiser', legalPostflopActions(state, 'raiser').find((action) => action.kind === 'raise')!)
+    state = applyBettingAction(state, 'short', legalPostflopActions(state, 'short').find((action) => action.kind === 'call')!)
+    expect(state.seats.find((seat) => seat.id === 'short')?.allIn).toBe(true)
+    expect(nextBettingActor(state, 'short')).toBe('hero')
+    expect(callAmount(state, 'hero')).toBeGreaterThan(0)
+    state = applyBettingAction(state, 'hero', legalPostflopActions(state, 'hero').find((action) => action.kind === 'call')!)
+    expect(isBettingRoundComplete(state)).toBe(true)
+  })
   it.each(['flop', 'turn', 'river'] as const)('offers independent legal choices on the %s', (street) => {
     const state = createBettingState([
       { id: 'hero', stack: 20, committed: 0, streetCommitted: 0 },

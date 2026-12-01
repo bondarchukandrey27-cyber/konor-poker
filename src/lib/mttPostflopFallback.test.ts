@@ -1,9 +1,38 @@
 import { describe, expect, it } from 'vitest'
-import { chooseFallbackBotAction, completeFallbackBoard, fallbackBoard, fallbackLegalActions, playFallbackPostflop, startFallbackPostflop } from './mttPostflopFallback'
+import { chooseFallbackBotAction, completeFallbackBoard, fallbackActionFromSolver, fallbackBoard, fallbackLegalActions, playFallbackPostflop, startFallbackPostflop } from './mttPostflopFallback'
+import { callAmount } from './postflopBetting'
 
 const board = ['As', 'Kd', '7h', '4c', '2s']
 
 describe('postflop continuation without a matching Solver EV', () => {
+  it.each(['flop', 'turn', 'river'] as const)('closes %s after a 2.8 BB bet and opponent call', (street) => {
+    const start = startFallbackPostflop({ street, pot: 8, bets: [0, 0], stacks: [20, 20], heroPlayer: 0, board })
+    const bet = fallbackActionFromSolver(start, 'bet', 2.8)!
+    const wagered = playFallbackPostflop(start, 0, bet)
+    expect(wagered.betting.seats.map((seat) => seat.streetCommitted)).toEqual([2.8, 0])
+    expect(wagered.nextPlayer).toBe(1)
+    expect(callAmount(wagered.betting, '1')).toBe(2.8)
+    const called = playFallbackPostflop(wagered, 1, chooseFallbackBotAction(wagered))
+    expect(called.betting.pot).toBeCloseTo(13.6)
+    expect(called.betting.seats.map((seat) => seat.streetCommitted)).toEqual(street === 'river' ? [2.8, 2.8] : [0, 0])
+    expect(called.terminal).toBe(street === 'river' ? 'showdown' : null)
+    expect(called.nextPlayer).toBe(street === 'river' ? null : 0)
+    if (street !== 'river') expect(called.betting.street).toBe(street === 'flop' ? 'turn' : 'river')
+  })
+
+  it('offers the hero the correct call after a real raise, not after a call', () => {
+    const start = startFallbackPostflop({ street: 'flop', pot: 8, bets: [0, 0], stacks: [20, 20], heroPlayer: 0, board })
+    const bet = playFallbackPostflop(start, 0, fallbackActionFromSolver(start, 'bet', 2.8)!)
+    const raise = fallbackLegalActions(bet, 1).find((action) => action.kind === 'raise')!
+    if (!('amountTo' in raise)) throw new Error('Expected a sized raise')
+    const raised = playFallbackPostflop(bet, 1, raise)
+    expect(raised.nextPlayer).toBe(0)
+    expect(raised.betting.seats[0].streetCommitted).toBe(2.8)
+    expect(callAmount(raised.betting, '0')).toBeCloseTo(raise.amountTo - 2.8)
+    expect(fallbackLegalActions(raised, 1)).toEqual([])
+    const called = playFallbackPostflop(raised, 0, fallbackLegalActions(raised, 0).find((action) => action.kind === 'call')!)
+    expect(called.betting.street).toBe('turn')
+  })
   it('accepts a legal raise, waits for the bot, then reaches the next street', () => {
     const start = startFallbackPostflop({ street: 'flop', pot: 12, bets: [0, 3], stacks: [30, 27], heroPlayer: 0, board })
     const raise = fallbackLegalActions(start, 0).find((action) => action.kind === 'raise')!

@@ -30,27 +30,20 @@ import {
   loadMttTournamentCatalog,
   nextTournamentCursor,
   readTournamentCursor,
-  rememberTournamentNote,
   selectTournamentHand,
   tournamentKey,
-  tournamentNoteCopy,
   tournamentName,
-  tournamentGroupNotes,
-  revealedTournamentNotes,
-  tournamentNoteLabel,
-  tournamentPlayerId,
   recordTournamentHand,
   readTournamentProgress,
   tournamentTotals,
   type TournamentProgress,
-  type TournamentCatalog,
   tournamentStorageKey,
-  type TournamentNote,
   type TournamentSelection,
 } from '@/lib/mttTournaments'
 import {
   loadMttFullHand,
   loadMttFullHandIndex,
+  followsRecordedMttAction,
   nextMttFullHandSolverStep,
   pickMttFullHand,
   type MttFullHandScript,
@@ -85,7 +78,8 @@ import {
   type MttSolverDecision,
 } from '@/lib/mttSolverClient'
 import { resolvePostflopChoice, PRIMARY_POSTFLOP_ACTIONS, type PrimaryPostflopAction } from '@/lib/postflopActionChoices'
-import { chooseFallbackBotAction, completeFallbackBoard, fallbackBoard, fallbackLegalActions, playFallbackPostflop, startFallbackPostflop, type FallbackPostflopHand } from '@/lib/mttPostflopFallback'
+import { callAmount } from '@/lib/postflopBetting'
+import { chooseFallbackBotAction, completeFallbackBoard, fallbackActionFromSolver, fallbackBoard, fallbackLegalActions, playFallbackPostflop, startFallbackPostflop, type FallbackPostflopHand } from '@/lib/mttPostflopFallback'
 import { assessActionEv, assessStrategyFrequency, evHistoryFields, type EvHistoryFields } from '@/lib/strategyAssessment'
 import { loadPreflopEquityTable, terminalMttPreflopEv, type PreflopEquityTable, type MttTerminalEv } from '@/lib/mttPreflopEv'
 import { botDelayMs, readBotSpeed, saveBotSpeed, type BotSpeed } from '@/lib/botPacing'
@@ -290,10 +284,12 @@ function dynamicActionLabel(action: { kind: string; amount_to: number | null }, 
 function primaryActionLabel(
   choice: PrimaryPostflopAction,
   actions: readonly { kind: string }[],
-  t: (key: string) => string,
+  t: (key: string, params?: Record<string, string | number>) => string,
+  callDue = 0,
 ): string {
   if (choice === 'fold') return t('Fold')
-  if (choice === 'check-call') return actions.some((action) => action.kind.toLowerCase() === 'check') ? t('Check') : t('Call')
+  if (choice === 'check-call') return callDue <= 0 && actions.some((action) => action.kind.toLowerCase() === 'check')
+    ? t('Check') : t('Call {{amount}}bb', { amount: Number(callDue.toFixed(1)) })
   if (actions.some((action) => action.kind.toLowerCase() === 'bet')) return t('Bet')
   if (actions.some((action) => action.kind.toLowerCase() === 'raise')) return t('Raise')
   return `${t('Bet')} / ${t('Raise')}`
@@ -360,9 +356,6 @@ export function MttTrainer() {
   const [solverSession, setSolverSession] = useState<SolverSession | null>(null)
   const [fullHandScript, setFullHandScript] = useState<MttFullHandScript | null>(null)
   const [tournamentSelection, setTournamentSelection] = useState<TournamentSelection | null>(null)
-  const [tournamentCatalog, setTournamentCatalog] = useState<TournamentCatalog | null>(null)
-  const [shownTournamentNote, setShownTournamentNote] = useState<TournamentNote | null>(null)
-  const [selectedOpponent, setSelectedOpponent] = useState<Position | null>(null)
   const [completedTournament, setCompletedTournament] = useState<{ selection: TournamentSelection; progress: TournamentProgress } | null>(null)
   const [personalAdvice, setPersonalAdvice] = useState<string | null>(null)
   const personalStoreRef = useRef<PersonalCoachStore>({ events: [], total: 0 })
@@ -373,6 +366,7 @@ export function MttTrainer() {
   const [botSpeed, setBotSpeed] = useState<BotSpeed>('normal')
   const botSpeedRef = useRef<BotSpeed>('normal')
   useEffect(() => { try { setBotSpeed(readBotSpeed(window.localStorage)) } catch { /* Keep normal speed. */ } }, [])
+  useEffect(() => { try { window.localStorage.removeItem('sharky-mtt-opponent-notes-v1') } catch { /* Training works without browser storage. */ } }, [])
   useEffect(() => { botSpeedRef.current = botSpeed }, [botSpeed])
   const [botRunning, setBotRunning] = useState(false)
   const savedHandRef = useRef<MttHandState | null>(null)
@@ -452,7 +446,6 @@ export function MttTrainer() {
       if (rangeType === 'gto') {
         try {
           const catalog = await loadMttTournamentCatalog()
-          setTournamentCatalog(catalog)
           const key = tournamentKey(players, seat)
           let stored = tournamentCursorRef.current.get(key) ?? 0
           if (!tournamentCursorRef.current.has(key)) {
@@ -468,8 +461,6 @@ export function MttTrainer() {
             activeTournamentKeyRef.current = key
             try { window.localStorage.setItem(tournamentStorageKey(key), String(selected.cursor)) } catch { /* Training still works without local storage. */ }
             setTournamentSelection(selected)
-            setShownTournamentNote(null)
-            setSelectedOpponent(null)
             setFullHandScript(script)
             fullHandActionsRef.current = []
             setHandAnimationId((id) => id + 1)
@@ -498,8 +489,6 @@ export function MttTrainer() {
             const script = await loadMttFullHand(chosen.id)
             activeTournamentKeyRef.current = null
             setTournamentSelection(null)
-            setShownTournamentNote(null)
-            setSelectedOpponent(null)
             setFullHandScript(script)
             fullHandActionsRef.current = []
             setHandAnimationId((id) => id + 1)
@@ -523,8 +512,6 @@ export function MttTrainer() {
       const result = generateInteractiveMttHand(setup, ranges)
       activeTournamentKeyRef.current = null
       setTournamentSelection(null)
-      setShownTournamentNote(null)
-      setSelectedOpponent(null)
       savedHandRef.current = null
       setSolverSession(null)
       setHandAnimationId((id) => id + 1)
@@ -940,9 +927,6 @@ export function MttTrainer() {
         rating_version: item.grade === null ? 'unrated' : item.ev_loss_bb !== undefined ? 'action-ev-v1' : 'strategy-frequency-v1',
         ...(index === 0 && tournamentSelection ? {
           tournament: { number: tournamentSelection.number, handNumber: tournamentSelection.handNumber, handCount: tournamentSelection.handCount, handId: tournamentSelection.handId },
-          ...(shownTournamentNote ? { opponent_note: { ...shownTournamentNote,
-            playerId: tournamentPlayerId(tournamentSelection, shownTournamentNote.position),
-            playerName: tournamentSelection.names[shownTournamentNote.position] ?? shownTournamentNote.position } } : {}),
         } : {}),
       })),
       result: heroFoldedPostflop || hand.endReason === 'hero-fold' ? 'hero-fold' : solverSession?.status === 'complete'
@@ -977,7 +961,7 @@ export function MttTrainer() {
         }
         console.error('MTT history save failed:', err)
       })
-  }, [hand, hero, rangeType, players, solverSession, fullHandScript, tournamentSelection, shownTournamentNote])
+  }, [hand, hero, rangeType, players, solverSession, fullHandScript, tournamentSelection])
 
   const answer = useCallback((action: Action) => {
     if (!hand || !decision || verdict) return
@@ -1078,10 +1062,23 @@ export function MttTrainer() {
     const grade = assessment.grade
     const options = decision.actions.map((action) => dynamicActionLabel(action, t))
     const preview = previewSolverAction(dynamic.bets, decision, selected, actualAction)
-    setSolverSession((current) => current?.status === 'hero' && current.dynamic?.step?.decision
-      ? {
+    setSolverSession((current) => {
+      if (current?.status !== 'hero' || !current.dynamic?.step?.decision) return current
+      let fallback = current.fallback
+      if (current.scripted && fullHandScript &&
+        !followsRecordedMttAction(current.scripted.events, current.scripted.nextIndex, decision.player, selected)) {
+        const starting = startFallbackPostflop({ street: decision.street as 'flop' | 'turn' | 'river',
+          pot: decision.pot, bets: [current.dynamic.bets.oop, current.dynamic.bets.ip],
+          stacks: decision.stacks, heroPlayer: decision.player, board: fullHandScript.board })
+        const solverAction = decision.actions[selected]
+        const action = solverAction && fallbackActionFromSolver(starting, solverAction.kind, solverAction.amount_to)
+        if (!action) return current
+        fallback = playFallbackPostflop(starting, decision.player, action)
+      }
+      return {
           ...current,
           status: 'verdict',
+          fallback,
           dynamic: {
             ...current.dynamic,
             decision,
@@ -1112,8 +1109,8 @@ export function MttTrainer() {
             },
           ],
         }
-      : current)
-  }, [solverSession])
+    })
+  }, [solverSession, fullHandScript])
 
   const answerLegalWithoutSolverSize = useCallback((kind: string, amountTo?: number) => {
     if (solverSession?.status !== 'hero' || !hand) return
@@ -1198,7 +1195,16 @@ export function MttTrainer() {
     }
     if (solverSession?.status === 'verdict' && solverSession.scripted && dynamic) {
       setSolverSession((current) => current?.status === 'verdict' && current.scripted && current.dynamic
-        ? {
+        ? current.fallback ? {
+            ...current,
+            status: current.fallback.terminal ? 'complete'
+              : current.fallback.nextPlayer === current.fallback.heroPlayer ? 'hero' : 'bot',
+            dynamic: displayFallbackHand(current.dynamic, current.fallback,
+              fullHandScript?.postflop.result?.winner === 'split' ? 'split'
+                : fullHandScript?.postflop.result?.winner === 'hero' ? current.dynamic.heroPosition
+                  : fullHandScript?.postflop.result?.winner === 'villain' ? current.dynamic.villainPosition : undefined),
+            scripted: undefined, verdict: undefined,
+          } : {
             ...current,
             status: 'bot',
             dynamic: {
@@ -1261,7 +1267,7 @@ export function MttTrainer() {
         ? { ...current, status: 'unsupported', message: err.message }
         : current)
     })
-  }, [solverSession])
+  }, [solverSession, fullHandScript])
 
   const finalizeCurrentHand = useCallback(() => {
     if (advancingHandRef.current) return
@@ -1572,14 +1578,6 @@ export function MttTrainer() {
     ? dynamic.currentStreet ?? dynamic.step?.decision?.street ?? [...(dynamic.step?.events ?? [])].reverse().find((event) => event.type === 'deal')?.street ?? (dynamic.step?.terminal ? 'showdown' : 'flop')
     : solverSession?.play?.street ?? 'preflop'
   useEffect(() => {
-    const note = tournamentSelection?.note
-    if (note && fullHandScript?.id === tournamentSelection.handId && street === note.stage && shownTournamentNote?.id !== note.id) {
-      setShownTournamentNote(note)
-      setSelectedOpponent(note.position)
-      try { rememberTournamentNote(window.localStorage, tournamentSelection, note) } catch { /* The note remains visible without local storage. */ }
-    }
-  }, [tournamentSelection, fullHandScript, street, shownTournamentNote])
-  useEffect(() => {
     const raw = solverSession?.status === 'verdict' || solverSession?.status === 'fallback-verdict'
       ? solverSession.actions.at(-1)
       : verdict ? [...(hand?.actionHistory ?? [])].reverse().find((item) => item.position === hand?.hero) : null
@@ -1656,14 +1654,6 @@ export function MttTrainer() {
   const dynamicCoachMessage = dynamicCoachEvLoss !== undefined && dynamicCoachDecision && solverSession?.verdict && dynamicCoachBestIndex >= 0
     ? coachEvMessage(dynamicActionLabel(dynamicCoachDecision.actions[solverSession.verdict.selected], t), dynamicActionLabel(dynamicCoachDecision.actions[dynamicCoachBestIndex], t), dynamicCoachEvLoss, dynamicCoachDecision.pot)
     : null
-  const preparedNotes = tournamentGroupNotes(tournamentCatalog, tournamentSelection)
-  const revealedNotes = revealedTournamentNotes(preparedNotes, tournamentSelection?.handNumber ?? 0, shownTournamentNote?.id)
-  const notePositions = [...new Set(preparedNotes.map((note) => note.position))].filter((position) => position !== hand?.hero)
-  const seatNoteIndicators = Object.fromEntries(notePositions.map((position) => {
-    const known = revealedNotes.filter((note) => note.position === position)
-    return [position, { color: known.length ? tournamentNoteLabel(known[0].kind, language).color : '#8da3b8', count: known.length, revealed: known.length > 0 }]
-  })) as Partial<Record<Position, { color: string; count: number; revealed: boolean }>>
-
   if (loading) {
     return <section className="card"><p>{t('Loading MTT {{type}} ranges…', { type: rangeType.toUpperCase() })}</p></section>
   }
@@ -1775,36 +1765,12 @@ export function MttTrainer() {
               labels={dynamic?.lastBotAction ? { ...labels, [dynamic.lastBotAction.position]: dynamic.lastBotAction.label } : labels}
               seatNames={tournamentSelection ? { ...tournamentSelection.names, [hand.hero]: t('You') } : undefined}
               fixedSeatLayout={!!tournamentSelection}
-              seatNoteIndicators={seatNoteIndicators}
-              highlightedSeat={shownTournamentNote?.position}
-              clickable={new Set(notePositions)}
-              onSeatClick={(position) => setSelectedOpponent(position)}
               pot={tablePot}
               street={street}
               animationKey={handAnimationId}
               winner={winner}
               allIn={allInPositions}
             />
-
-            {tournamentSelection && notePositions.length > 0 && <div className="tournament-reads" aria-label={t('Opponent observations')}>
-              {notePositions.map((position) => {
-                const known = revealedNotes.filter((note) => note.position === position)
-                const marker = known[0] ? tournamentNoteLabel(known[0].kind, language) : null
-                return <button key={position} type="button" className="tournament-read-chip" onClick={() => setSelectedOpponent(position)} style={{ borderColor: marker?.color ?? '#8da3b8' }}>
-                  <b>{tournamentSelection.names[position]}</b><span>{marker ? `${marker.short}${known.length > 1 ? ` +${known.length - 1}` : ''}` : t('Read pending')}</span>
-                </button>
-              })}
-            </div>}
-            {selectedOpponent && tournamentSelection && <aside className="tournament-note" aria-live="polite">
-              <strong>SHARKY · {tournamentSelection.names[selectedOpponent]} · {selectedOpponent}</strong>
-              {revealedNotes.filter((note) => note.position === selectedOpponent).length === 0
-                ? <p>{t('Observation unlocks later in this training tournament.')}</p>
-                : revealedNotes.filter((note) => note.position === selectedOpponent).map((note) => {
-                  const copy = tournamentNoteCopy(note, tournamentSelection.names[selectedOpponent] ?? selectedOpponent, language)
-                  const marker = tournamentNoteLabel(note.kind, language)
-                  return <div key={note.id} className="tournament-note-row" style={{ borderLeftColor: marker.color }}><b style={{ color: marker.color }}>{marker.short}</b><p>{copy.observation}</p><small>{copy.advice}</small></div>
-                })}
-            </aside>}
 
             {shownBoard.length > 0 && <BoardCards cards={shownBoard} animationKey={handAnimationId} />}
             <HoleCards key={handAnimationId} cards={hero.cards} folded={hero.folded} />
@@ -1827,7 +1793,10 @@ export function MttTrainer() {
                         if (resolved.index !== null) answerDynamicSolver(resolved.index)
                         else if (resolved.fallback) answerLegalWithoutSolverSize(resolved.fallback.kind, 'amountTo' in resolved.fallback ? resolved.fallback.amountTo : undefined)
                       }}
-                    >{primaryActionLabel(choice, dynamicDecision.actions, t)}</button>
+                    >{primaryActionLabel(choice, dynamicDecision.actions, t,
+                      Math.min(solverSession.dynamic!.stacks[dynamicDecision.player], Math.max(0,
+                        (dynamicDecision.player === 0 ? solverSession.dynamic!.bets.ip - solverSession.dynamic!.bets.oop
+                          : solverSession.dynamic!.bets.oop - solverSession.dynamic!.bets.ip))))}</button>
                   })}
                 </div>
                 <p className="editor__help">{t('Experimental MTT solve using ranges reconstructed from this hand’s preflop actions. Payout pressure (ICM) is not included yet.')}</p>
@@ -1852,7 +1821,10 @@ export function MttTrainer() {
                         if (resolved.index !== null) answerSolver(resolved.index)
                         else if (resolved.fallback) answerLegalWithoutSolverSize(resolved.fallback.kind, 'amountTo' in resolved.fallback ? resolved.fallback.amountTo : undefined)
                       }}
-                    >{primaryActionLabel(choice, staticDecision.node.actions, t)}</button>
+                    >{primaryActionLabel(choice, staticDecision.node.actions, t,
+                      Math.min(stacks[hand.hero] ?? 0, Math.max(0, hand.hero === 'BB'
+                        ? solverSession.play!.bets.ip - solverSession.play!.bets.oop
+                        : solverSession.play!.bets.oop - solverSession.play!.bets.ip)))}</button>
                   })}
                 </div>
                 <p className="editor__help">{t('This solver line is for the GTO BTN vs BB 17 BB spot on Q♠ J♥ 2♥.')}</p>
@@ -1868,7 +1840,7 @@ export function MttTrainer() {
                       : legal.some((action) => action.kind === 'bet' || action.kind === 'raise' || action.kind === 'allin')
                   return <button key={choice} className={`btn decision-button decision-button--${choice === 'fold' ? 'fold' : choice === 'check-call' ? 'call' : 'raise'}`}
                     disabled={!available} onClick={() => answerFallbackAction(choice)}
-                  >{primaryActionLabel(choice, legal, t)}</button>
+                  >{primaryActionLabel(choice, legal, t, callAmount(solverSession.fallback!.betting, String(solverSession.fallback!.heroPlayer)))}</button>
                 })}
               </div>
             )}

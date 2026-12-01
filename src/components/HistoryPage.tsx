@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useLanguage } from '@/lib/i18n'
 import { TopNav } from './TopNav'
-import { readTournamentJournal, tournamentName, tournamentNoteCopy, type TournamentJournalEntry, type TournamentNote } from '@/lib/mttTournaments'
+import { tournamentName } from '@/lib/mttTournaments'
 
 interface HistoryAction {
   position?: string
@@ -11,7 +11,6 @@ interface HistoryAction {
   grade?: string | null
   street?: string
   tournament?: { number: number; handNumber: number; handCount: number; handId: string }
-  opponent_note?: TournamentNote & { playerName: string }
 }
 interface HistoryHand {
   id: string | number
@@ -33,11 +32,9 @@ export function HistoryPage({ embedded = false }: { embedded?: boolean }) {
   const [hands, setHands] = useState<HistoryHand[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [journal, setJournal] = useState<TournamentJournalEntry[]>([])
 
   useEffect(() => {
     let cancelled = false
-    try { setJournal(readTournamentJournal(window.localStorage)) } catch { /* Saved hand history remains available. */ }
     async function loadHistory() {
       const initData = window.Telegram?.WebApp?.initData
       if (!initData) {
@@ -73,26 +70,11 @@ export function HistoryPage({ embedded = false }: { embedded?: boolean }) {
         <h1>{t('Hand history')}</h1>
         <p className="muted">{t('Last 100 saved hands')}</p>
       </section>
-      {journal.length > 0 && <section className="card">
-        <details>
-          <summary>{t('Opponent notes')} ({journal.length})</summary>
-          {journal.map((entry) => {
-            const copy = tournamentNoteCopy(entry.note, entry.playerName, language)
-            return <div className="tournament-note" key={entry.id}>
-              <strong>{tournamentName(entry.number)} · {entry.playerName} · {entry.note.position}</strong>
-              <p>{copy.observation}</p>
-              <small>{copy.advice}</small>
-            </div>
-          })}
-        </details>
-      </section>}
       {loading ? <section className="card"><p>{t('Loading history…')}</p></section>
         : error ? <section className="card"><p>{t(error)}</p></section>
           : hands.length === 0 ? <section className="card"><p>{t('No hands saved yet.')}</p></section>
             : hands.map((hand) => {
               const tagged = hand.actions.find((value) => value && typeof value === 'object' && 'tournament' in value) as HistoryAction | undefined
-              const note = tagged?.opponent_note
-              const noteText = note ? tournamentNoteCopy(note, note.playerName, language) : null
               return (
               <section className="card" key={hand.id}>
                 <div className="row">
@@ -103,11 +85,6 @@ export function HistoryPage({ embedded = false }: { embedded?: boolean }) {
                 {tagged?.tournament && <p className="muted">{tournamentName(tagged.tournament.number)}</p>}
                 {hand.board.length > 0 && <p>{t('Board:')} {hand.board.join(' ')}</p>}
                 <p>{t('Result:')} {t(hand.result)}</p>
-                {noteText && note && <div className="tournament-note">
-                  <strong>SHARKY · {note.playerName} · {note.position}</strong>
-                  <p>{noteText.observation}</p>
-                  <small>{noteText.advice}</small>
-                </div>}
                 <p className="muted">{hand.created_at ? new Date(hand.created_at).toLocaleString(language === 'ua' ? 'uk-UA' : 'en-US') : ''}</p>
                 <details>
                   <summary>{t('Actions ({{count}})', { count: hand.actions.length })}</summary>

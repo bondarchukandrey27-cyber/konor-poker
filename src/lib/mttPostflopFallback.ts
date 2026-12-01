@@ -1,4 +1,4 @@
-import { advanceBettingStreet, applyBettingAction, createBettingState, legalPostflopActions, liveBet, refundUncalledContribution, type BettingState, type BettingStreet, type PostflopAction } from './postflopBetting'
+import { advanceBettingStreet, applyBettingAction, createBettingState, isBettingRoundComplete, legalPostflopActions, liveBet, refundUncalledContribution, type BettingState, type BettingStreet, type PostflopAction } from './postflopBetting'
 import { DECK } from './cards'
 
 export interface FallbackPostflopHand {
@@ -24,7 +24,20 @@ export function startFallbackPostflop(input: {
 }
 
 export function fallbackLegalActions(hand: FallbackPostflopHand, player: 0 | 1): PostflopAction[] {
-  return hand.terminal ? [] : legalPostflopActions(hand.betting, String(player))
+  return hand.terminal || hand.nextPlayer !== player ? [] : legalPostflopActions(hand.betting, String(player))
+}
+
+/** Preserve the Solver's exact legal amount when leaving a prerecorded line. */
+export function fallbackActionFromSolver(hand: FallbackPostflopHand, kind: string, amountTo: number | null): PostflopAction | null {
+  const player = hand.heroPlayer
+  const legal = fallbackLegalActions(hand, player)
+  const offered = legal.find((action) => action.kind === kind &&
+    (!('amountTo' in action) || amountTo === null || Math.abs(action.amountTo - amountTo) < 1e-9))
+  if (offered) return offered
+  if ((kind !== 'bet' && kind !== 'raise') || amountTo === null) return null
+  const current = hand.betting.seats[player].streetCommitted
+  return { kind, amountTo, amount: amountTo - current,
+    fullRaise: amountTo - liveBet(hand.betting) >= hand.betting.lastFullRaise } as PostflopAction
 }
 
 export function fallbackBoard(hand: FallbackPostflopHand): string[] {
@@ -48,10 +61,8 @@ export function playFallbackPostflop(hand: FallbackPostflopHand, player: 0 | 1, 
   let betting = applyBettingAction(hand.betting, String(player), action)
   if (action.kind === 'fold') return { ...hand, betting, nextPlayer: null, terminal: player === hand.heroPlayer ? 'hero-fold' : 'villain-fold' }
   const other = player === 0 ? 1 : 0
-  const everyoneActed = betting.acted.includes('0') && betting.acted.includes('1')
-  const equalBets = Math.abs(betting.seats[0].streetCommitted - betting.seats[1].streetCommitted) < 1e-9
   const otherAllIn = betting.seats[other].allIn
-  if ((everyoneActed && equalBets) || otherAllIn) {
+  if (isBettingRoundComplete(betting) || otherAllIn) {
     betting = refundUncalledContribution(betting)
     if (betting.street === 'river' || betting.seats.some((seat) => seat.allIn)) {
       return { ...hand, betting, nextPlayer: null, terminal: 'showdown' }

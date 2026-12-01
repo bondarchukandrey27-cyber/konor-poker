@@ -133,6 +133,12 @@ export function pickMttFullHand(
   return eligible[Math.floor(value * eligible.length)]
 }
 
+/** A saved continuation is valid only for the exact action taken at its parent node. */
+export function followsRecordedMttAction(events: readonly MttSolverEvent[], nextIndex: number, player: 0 | 1, selected: number): boolean {
+  const event = events[nextIndex - 1]
+  return event?.type === 'decision' && event.player === player && event.selected === selected
+}
+
 export function nextMttFullHandSolverStep(
   events: readonly MttSolverEvent[],
   fromIndex: number,
