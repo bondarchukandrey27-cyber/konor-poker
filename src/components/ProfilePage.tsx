@@ -18,6 +18,7 @@ interface Bucket {
 interface ProfileResponse {
   profile: { display_name: string | null; username: string | null; avatar_url: string | null }
   stats: Bucket & { accuracy: number | null; byPosition: Record<string, Bucket>; byStreet: Record<string, Bucket>; ratedDecisions: number; evLossBb: number; xp: number; rank: string; ratingCounts: { green: number; yellow: number; red: number }; creatureCounts: { fish: number; octopus: number; dolphin: number; barracuda: number; shark: number }; archetype?: { name: string; decisions: number; aggression: number | null; participation: number | null } }
+  tournaments?: { number: number; completedAt: string; hands: number; correct: number; wrong: number; evLossBb: number }[]
 }
 
 export function ProfilePage() {
@@ -106,6 +107,7 @@ export function ProfilePage() {
                   ))}
                 </div>
               </section>
+              {!!data.tournaments?.length && <section className="card"><h2>{t('Tournament history')}</h2><div className={styles.table}>{data.tournaments.map((item) => <div className={styles.tableRow} key={item.number}><strong>#{item.number}</strong><span>{item.hands} {t('Hands')}</span><span>{item.evLossBb.toFixed(2)} BB EV</span><span>{item.completedAt ? new Date(item.completedAt).toLocaleDateString() : '—'}</span></div>)}</div></section>}
             </>}
     </main>
   )

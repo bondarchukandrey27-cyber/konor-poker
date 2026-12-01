@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
     const rows: ProfileHistoryRow[] = []
     for (let start = 0; start < total; start += 1000) {
       const { data, error } = await supabase.from('hand_history')
-        .select('is_correct, hero_position, actions')
+        .select('id, created_at, is_correct, hero_position, actions')
         .eq('telegram_id', user.id)
         .order('created_at', { ascending: true })
         .range(start, Math.min(start + 999, total - 1))
@@ -42,6 +42,18 @@ export async function GET(request: NextRequest) {
       rows.push(...(data ?? []))
     }
 
+    const tournamentMap = new Map<number, { number: number; completedAt: string; hands: number; correct: number; wrong: number; evLossBb: number }>()
+    for (const row of rows) {
+      const tagged = Array.isArray(row.actions) ? row.actions.find((item) => item && typeof item === 'object' && 'tournament' in item) as { tournament?: { number?: unknown; handNumber?: unknown } } | undefined : undefined
+      const number = Number(tagged?.tournament?.number)
+      if (!Number.isInteger(number)) continue
+      const item = tournamentMap.get(number) ?? { number, completedAt: String((row as ProfileHistoryRow & { created_at?: string }).created_at ?? ''), hands: 0, correct: 0, wrong: 0, evLossBb: 0 }
+      item.hands++
+      if (row.is_correct === true) item.correct++
+      if (row.is_correct === false) item.wrong++
+      for (const action of Array.isArray(row.actions) ? row.actions : []) if (action && typeof action === 'object' && typeof (action as { ev_loss_bb?: unknown }).ev_loss_bb === 'number') item.evLossBb += Number((action as { ev_loss_bb: number }).ev_loss_bb)
+      tournamentMap.set(number, item)
+    }
     return NextResponse.json({
       profile: profile ?? {
         telegram_id: user.id,
@@ -50,6 +62,7 @@ export async function GET(request: NextRequest) {
         avatar_url: user.photo_url ?? null,
       },
       stats: computeProfileStats(rows),
+      tournaments: [...tournamentMap.values()].sort((a, b) => b.number - a.number),
     })
   } catch (error) {
     console.error('Profile API error:', error instanceof Error ? error.message : 'Unknown error')

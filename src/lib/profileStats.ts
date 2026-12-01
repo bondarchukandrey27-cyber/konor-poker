@@ -2,6 +2,8 @@ import { assessActionEv, assessStrategyFrequency, type EvHistoryFields } from '.
 import { progressFromXp, xpForDecision, type PlayerRank } from './playerProgress'
 
 export interface ProfileHistoryRow {
+  id?: string | number
+  created_at?: string
   is_correct: boolean | null
   hero_position: string | null
   actions: unknown

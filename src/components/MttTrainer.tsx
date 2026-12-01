@@ -40,6 +40,7 @@ import {
   tournamentStorageKey,
   type TournamentSelection,
 } from '@/lib/mttTournaments'
+import { summarizeTournament, achievementsFor } from '@/lib/tournamentAnalytics'
 import {
   loadMttFullHand,
   loadMttFullHandIndex,
@@ -1277,7 +1278,14 @@ export function MttTrainer() {
       const result = hand?.endReason === 'hero-fold' || solverSession?.actions.at(-1)?.action_kind === 'fold'
         ? 'hero-fold' : solverSession?.dynamic?.step?.terminal?.kind ?? hand?.endReason ?? 'complete'
       let progress: TournamentProgress = { hands: {} }
-      try { progress = recordTournamentHand(window.localStorage, tournamentSelection, grades, result) }
+      const decisionRecords = [...fullHandActionsRef.current, ...(solverSession?.actions ?? [])].map((item) => ({
+        street: 'street' in item ? item.street : undefined,
+        position: 'position' in item ? String(item.position) : hand?.hero,
+        grade: item.grade,
+        selected: 'selected' in item ? item.selected : undefined,
+      }))
+      const evLossBb = [...fullHandActionsRef.current, ...(solverSession?.actions ?? [])].reduce((sum, item) => sum + (typeof item.ev_loss_bb === 'number' ? item.ev_loss_bb : 0), 0)
+      try { progress = recordTournamentHand(window.localStorage, tournamentSelection, grades, result, { evLossBb, decisions: decisionRecords }) }
       catch { progress = readTournamentProgress({ getItem: () => null }, tournamentSelection) }
       if (tournamentSelection.handNumber === tournamentSelection.handCount) {
         setCompletedTournament({ selection: tournamentSelection, progress })
@@ -1670,6 +1678,8 @@ export function MttTrainer() {
 
   if (completedTournament) {
     const totals = tournamentTotals(completedTournament.progress)
+    const summary = summarizeTournament(completedTournament.progress)
+    const achievements = achievementsFor(summary)
     return <section className="card tournament-finish">
       <span className="tournament-finish__eyebrow">SHARKY · {t('Training tournament')}</span>
       <h2>{tournamentName(completedTournament.selection.number)}</h2>
@@ -1681,6 +1691,13 @@ export function MttTrainer() {
         <div className="score__item"><strong className="score__value">{totals.wrong}</strong><span className="score__label">{t('Review decisions')}</span></div>
       </div>
       <p className="editor__help">{t('Hero folds')}: {totals.folds} · {t('This is a training simulation, not an official tournament or a cash prize.')}</p>
+      <div className="table">
+        <div className="tableRow"><strong>{t('Verified EV loss')}</strong><span>{summary.evLossBb === null ? t('Not enough exact Solver data') : `${summary.evLossBb.toFixed(2)} BB`}</span></div>
+        <div className="tableRow"><strong>{t('Main weakness')}</strong><span>{summary.weakness ? t(summary.weakness) : t('Not enough data')}</span></div>
+        <div className="tableRow"><strong>{t('Common errors')}</strong><span>{summary.commonErrors.length ? summary.commonErrors.join(', ') : t('No repeated errors')}</span></div>
+        {Object.entries(summary.byStreet).map(([street, value]) => <div className="tableRow" key={street}><strong>{t(street)}</strong><span>{value.correct}/{value.decisions} {t('correct')}</span></div>)}
+      </div>
+      <div className="table"><strong>{t('Achievements')}</strong>{achievements.filter((item) => item.earned).map((item) => <div className="tableRow" key={item.id}><span>{t(item.title)}</span><span>{t(item.description)}</span></div>)}</div>
       <button className="btn btn--primary" onClick={() => { setCompletedTournament(null); advancingHandRef.current = false; void deal(true) }}>{t('Continue')}</button>
     </section>
   }

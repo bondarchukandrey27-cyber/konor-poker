@@ -22,7 +22,10 @@ export interface TournamentSelection {
 }
 
 export interface TournamentProgress {
-  hands: Record<string, { correct: number; partial: number; wrong: number; result: string }>
+  hands: Record<string, { correct: number; partial: number; wrong: number; result: string; evLossBb?: number; byStreet?: Record<string, { decisions: number; correct: number; wrong: number }>; byPosition?: Record<string, { decisions: number; correct: number; wrong: number }>; errors?: string[] }>
+  completedAt?: string
+  xp?: number
+  rank?: string
 }
 
 export function tournamentProgressKey(selection: TournamentSelection): string {
@@ -36,15 +39,35 @@ export function readTournamentProgress(storage: Pick<Storage, 'getItem'>, select
   } catch { return { hands: {} } }
 }
 
-export function recordTournamentHand(storage: Pick<Storage, 'getItem' | 'setItem'>, selection: TournamentSelection, grades: readonly (string | null)[], result: string): TournamentProgress {
+export interface TournamentHandMetrics {
+  evLossBb?: number
+  decisions?: readonly { street?: string; position?: string; grade?: string | null; selected?: string; expected?: string }[]
+}
+
+export function recordTournamentHand(storage: Pick<Storage, 'getItem' | 'setItem'>, selection: TournamentSelection, grades: readonly (string | null)[], result: string, metrics?: TournamentHandMetrics): TournamentProgress {
   const progress = readTournamentProgress(storage, selection)
   if (progress.hands[selection.handId]) return progress
+  const byStreet: NonNullable<TournamentProgress['hands'][string]['byStreet']> = {}
+  const byPosition: NonNullable<TournamentProgress['hands'][string]['byPosition']> = {}
+  const errors: string[] = []
+  for (const item of metrics?.decisions ?? []) {
+    const street = item.street ?? 'preflop'
+    const position = item.position ?? 'Unknown'
+    for (const [bucket, key] of [[byStreet, street], [byPosition, position]] as const) {
+      bucket[key] ??= { decisions: 0, correct: 0, wrong: 0 }
+      bucket[key].decisions++
+      if (item.grade === 'correct') bucket[key].correct++
+      if (item.grade === 'wrong') bucket[key].wrong++
+    }
+    if (item.grade === 'wrong' && item.selected) errors.push(item.selected)
+  }
   progress.hands[selection.handId] = {
     correct: grades.filter((grade) => grade === 'correct').length,
     partial: grades.filter((grade) => grade === 'partial').length,
     wrong: grades.filter((grade) => grade === 'wrong').length,
-    result,
+    result, evLossBb: metrics?.evLossBb, byStreet, byPosition, errors,
   }
+  if (selection.handNumber === selection.handCount) progress.completedAt = new Date().toISOString()
   storage.setItem(tournamentProgressKey(selection), JSON.stringify(progress))
   return progress
 }
