@@ -50,6 +50,6 @@ export async function handleUpdate(update, env) {
 export default { async fetch(request, env) {
   if (request.method !== 'POST') return new Response('Konor Telegram webhook', { status: 200 })
   if (env.TELEGRAM_WEBHOOK_SECRET && request.headers.get('X-Telegram-Bot-Api-Secret-Token') !== env.TELEGRAM_WEBHOOK_SECRET) return new Response('Unauthorized', { status: 401 })
-  try { await handleUpdate(await request.json(), env); return new Response('OK') } catch (error) { console.error('Konor bot webhook error', error); return new Response('OK') }
+  try { await handleUpdate(await request.json(), env); return new Response('OK') } catch (error) { console.error(JSON.stringify({ message: 'Konor bot webhook error', error: error instanceof Error ? error.message : String(error) })); return new Response('OK') }
 } }
 export { responseFor }

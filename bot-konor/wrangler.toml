@@ -2,6 +2,17 @@ name = "konor-telegram-bot"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
 
+[observability]
+enabled = true
+
+[observability.logs]
+enabled = true
+head_sampling_rate = 1
+
+[observability.traces]
+enabled = true
+head_sampling_rate = 0.01
+
 [vars]
 MINI_APP_URL = "https://reliable-stardust-3bf1a1.netlify.app/play"
 
