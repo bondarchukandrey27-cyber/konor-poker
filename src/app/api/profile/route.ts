@@ -42,16 +42,17 @@ export async function GET(request: NextRequest) {
       rows.push(...(data ?? []))
     }
 
-    const tournamentMap = new Map<number, { number: number; completedAt: string; hands: number; correct: number; wrong: number; evLossBb: number }>()
+    const tournamentMap = new Map<number, { number: number; completedAt: string; hands: number; correct: number; wrong: number; evLossBb: number; handDetails: { id: string | number; date: string; correct: boolean | null; actions: unknown[] }[] }>()
     for (const row of rows) {
       const tagged = Array.isArray(row.actions) ? row.actions.find((item) => item && typeof item === 'object' && 'tournament' in item) as { tournament?: { number?: unknown; handNumber?: unknown } } | undefined : undefined
       const number = Number(tagged?.tournament?.number)
       if (!Number.isInteger(number)) continue
-      const item = tournamentMap.get(number) ?? { number, completedAt: String((row as ProfileHistoryRow & { created_at?: string }).created_at ?? ''), hands: 0, correct: 0, wrong: 0, evLossBb: 0 }
+      const item = tournamentMap.get(number) ?? { number, completedAt: String((row as ProfileHistoryRow & { created_at?: string }).created_at ?? ''), hands: 0, correct: 0, wrong: 0, evLossBb: 0, handDetails: [] }
       item.hands++
       if (row.is_correct === true) item.correct++
       if (row.is_correct === false) item.wrong++
       for (const action of Array.isArray(row.actions) ? row.actions : []) if (action && typeof action === 'object' && typeof (action as { ev_loss_bb?: unknown }).ev_loss_bb === 'number') item.evLossBb += Number((action as { ev_loss_bb: number }).ev_loss_bb)
+      item.handDetails.push({ id: row.id ?? item.hands, date: String(row.created_at ?? ''), correct: row.is_correct, actions: Array.isArray(row.actions) ? row.actions : [] })
       tournamentMap.set(number, item)
     }
     return NextResponse.json({

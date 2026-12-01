@@ -18,7 +18,7 @@ interface Bucket {
 interface ProfileResponse {
   profile: { display_name: string | null; username: string | null; avatar_url: string | null }
   stats: Bucket & { accuracy: number | null; byPosition: Record<string, Bucket>; byStreet: Record<string, Bucket>; ratedDecisions: number; evLossBb: number; xp: number; rank: string; ratingCounts: { green: number; yellow: number; red: number }; creatureCounts: { fish: number; octopus: number; dolphin: number; barracuda: number; shark: number }; archetype?: { name: string; decisions: number; aggression: number | null; participation: number | null } }
-  tournaments?: { number: number; completedAt: string; hands: number; correct: number; wrong: number; evLossBb: number }[]
+  tournaments?: { number: number; completedAt: string; hands: number; correct: number; wrong: number; evLossBb: number; handDetails: { id: string | number; date: string; correct: boolean | null; actions: unknown[] }[] }[]
 }
 
 export function ProfilePage() {
@@ -26,6 +26,7 @@ export function ProfilePage() {
   const [data, setData] = useState<ProfileResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
+  const [selectedTournament, setSelectedTournament] = useState<number | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -107,7 +108,7 @@ export function ProfilePage() {
                   ))}
                 </div>
               </section>
-              {!!data.tournaments?.length && <section className="card"><h2>{t('Tournament history')}</h2><div className={styles.table}>{data.tournaments.map((item) => <div className={styles.tableRow} key={item.number}><strong>#{item.number}</strong><span>{item.hands} {t('Hands')}</span><span>{item.evLossBb.toFixed(2)} BB EV</span><span>{item.completedAt ? new Date(item.completedAt).toLocaleDateString() : '—'}</span></div>)}</div></section>}
+              {!!data.tournaments?.length && <section className="card"><h2>{t('Tournament history')}</h2><div className={styles.table}>{data.tournaments.map((item) => <button className={styles.tableRow} type="button" key={item.number} onClick={() => setSelectedTournament((current) => current === item.number ? null : item.number)}><strong>#{item.number}</strong><span>{item.hands} {t('Hands')}</span><span>{item.evLossBb.toFixed(2)} BB EV</span><span>{item.completedAt ? new Date(item.completedAt).toLocaleDateString() : '—'}</span></button>)}</div>{data.tournaments.filter((item) => item.number === selectedTournament).map((item) => <div key={`detail-${item.number}`} className="table"><h3>{t('Tournament details')}</h3><p className="muted">{item.correct} {t('correct')}, {item.wrong} {t('wrong')}, {item.evLossBb.toFixed(2)} BB EV</p>{item.handDetails.map((hand, index) => <div className={styles.tableRow} key={String(hand.id)}><strong>#{index + 1}</strong><span>{hand.correct === null ? t('Not rated') : hand.correct ? t('Correct') : t('Review')}</span><span>{hand.actions.filter((action) => action && typeof action === 'object' && 'street' in action).map((action) => { const value = action as { street?: unknown; selected?: unknown }; return `${String(value.street)}: ${String(value.selected ?? '')}` }).join(' · ') || t('No detailed Solver record')}</span></div>)}</div>)}</section>}
             </>}
     </main>
   )
