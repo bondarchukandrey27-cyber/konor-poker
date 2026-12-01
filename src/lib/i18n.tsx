@@ -144,6 +144,8 @@ const ua: Record<string, string> = {
   'Generated MTT hand complete.': 'Згенеровану роздачу МТТ завершено.', 'Solver line complete.': 'Лінію solver завершено.',
   'The solver followed your choices to showdown. This trainer does not display the winner yet.': 'Solver пройшов вашу лінію до шоудауну. Цей тренажер поки не показує переможця.',
   'The solver followed your choices to a fold.': 'Solver пройшов вашу лінію до фолду.',
+  'The hand reached showdown.': 'Роздача дійшла до шоудауну.',
+  'The hand ended with a fold.': 'Роздача завершилася фолдом.',
   'The training line reached the end of the exported river tree. This limited solver data does not calculate the showdown winner.': 'Лінія тренування дійшла до кінця збереженого дерева ріверу. Ці обмежені дані solver не визначають переможця шоудауну.',
   'Postflop solver unavailable for this hand.': 'Постфлоп-solver недоступний для цієї роздачі.',
   'That legal action is outside this Solver line, so there is no matching continuation.': 'Ця дозволена дія відсутня в лінії Solver, тому продовження для неї немає.',

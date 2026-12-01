@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { nextTournamentCursor, readTournamentCursor, readTournamentJournal, rememberTournamentNote, selectTournamentHand, tournamentKey, tournamentNoteCopy, tournamentName, tournamentGroupNotes, revealedTournamentNotes, tournamentNoteLabel, recordTournamentHand, readTournamentProgress, tournamentTotals, type TournamentCatalog, type TournamentNote } from './mttTournaments'
+import { nextTournamentCursor, readTournamentCursor, readTournamentJournal, rememberTournamentNote, selectTournamentHand, tournamentKey, tournamentNoteCopy, tournamentName, tournamentGroupNotes, revealedTournamentNotes, tournamentNoteLabel, tournamentPlayerId, recordTournamentHand, readTournamentProgress, tournamentTotals, type TournamentCatalog, type TournamentNote } from './mttTournaments'
 
 const folder = path.join(process.cwd(), 'public', 'mtt-full-hands')
 const catalog = JSON.parse(readFileSync(path.join(process.cwd(), 'public', 'mtt-tournaments', 'catalog.json'), 'utf8')) as TournamentCatalog
@@ -19,6 +19,10 @@ function evidenceMatches(note: TournamentNote, id: string): boolean {
     action.position === note.position && action.scenario === 'vs-raise' && action.action === 'call')
   if (note.kind === 'late_open') return hand.preflop.completed.actionHistory.some((action: { position: string; scenario: string; action: string }) =>
     action.position === note.position && action.scenario === 'open' && action.action === 'raise')
+  if (note.kind === 'preflop_open') return hand.preflop.completed.actionHistory.some((action: { position: string; scenario: string; action: string }) =>
+    action.position === note.position && action.scenario === 'open' && action.action === 'raise')
+  if (note.kind === 'preflop_fold') return hand.preflop.completed.actionHistory.some((action: { position: string; scenario: string; action: string }) =>
+    action.position === note.position && action.scenario === 'vs-raise' && action.action === 'fold')
   const order = ['SB', 'BB', 'UTG', 'UTG1', 'UTG2', 'LJ', 'HJ', 'CO', 'BTN']
   const heroPlayer = order.indexOf(hand.hero) < order.indexOf(hand.villain) ? 0 : 1
   const target = note.kind.split('_')[1]
@@ -42,11 +46,14 @@ describe('prepared MTT tournaments', () => {
     }
   })
 
-  it('uses only repeated actions from earlier hands and gives 2–3 notes per full tournament', () => {
+  it('retains the 126 original reads and verifies every early scouting observation against saved actions', () => {
+    let originalCount = 0
     for (const [key, groups] of Object.entries(catalog.groups)) {
       for (const group of groups) {
-        if (group.handIds.length === 50) expect(group.notes.length, key).toBeGreaterThanOrEqual(2)
-        expect(group.notes.length, key).toBeLessThanOrEqual(3)
+        const original = group.notes.filter((note) => !note.preparedScouting)
+        originalCount += original.length
+        if (group.handIds.length === 50) expect(original.length, key).toBeGreaterThanOrEqual(2)
+        expect(original.length, key).toBeLessThanOrEqual(3)
         for (const note of group.notes) {
           expect(group.handIds[note.triggerHand - 1]).toBe(note.handId)
           expect(indexed.get(note.handId)?.villain).toBe(note.position)
@@ -56,10 +63,26 @@ describe('prepared MTT tournaments', () => {
           expect(note.hits / note.observed).toBeGreaterThanOrEqual(0.6)
           expect(new Set(note.evidenceIds).size).toBe(note.evidenceIds.length)
           for (const id of note.evidenceIds) {
-            expect(group.handIds.indexOf(id)).toBeLessThan(note.triggerHand - 1)
+            if (!note.preparedScouting) expect(group.handIds.indexOf(id)).toBeLessThan(note.triggerHand - 1)
+            else expect(id).not.toBe(note.handId)
+            expect(indexed.get(id)?.players).toBe(indexed.get(note.handId)?.players)
             expect(indexed.get(id)?.villain).toBe(note.position)
             expect(evidenceMatches(note, id), `${key}: ${note.id} cites ${id}`).toBe(true)
           }
+        }
+      }
+    }
+    expect(originalCount).toBe(126)
+  })
+
+  it('has a verified read for each of the first five hands in every tournament', () => {
+    for (const [key, groups] of Object.entries(catalog.groups)) {
+      for (const group of groups) {
+        for (let handNumber = 1; handNumber <= Math.min(5, group.handIds.length); handNumber++) {
+          const note = group.notes.find((item) => item.triggerHand === handNumber && item.handId === group.handIds[handNumber - 1])
+          expect(note, `${key}: hand ${handNumber}`).toBeDefined()
+          expect(note?.preparedScouting).toBe(true)
+          expect(note?.stage).toBe('preflop')
         }
       }
     }
@@ -81,6 +104,24 @@ describe('prepared MTT tournaments', () => {
     const next = selectTournamentHand(catalog, 8, 'random', 50)!
     expect(first.names).toEqual(later.names)
     expect(next.names).not.toEqual(first.names)
+    expect(tournamentPlayerId(first, 'BB')).toBe(tournamentPlayerId(later, 'BB'))
+    expect(tournamentPlayerId(first, 'BB')).not.toBe(tournamentPlayerId(next, 'BB'))
+    for (const [key, groups] of Object.entries(catalog.groups)) {
+      const [players, seat] = key.split(':')
+      let cursor = 0
+      for (const group of groups) {
+        const roster = selectTournamentHand(catalog, Number(players) as 6 | 8 | 9, seat as 'random' | 'BB', cursor)!
+        for (let offset = 0; offset < group.handIds.length; offset++) {
+          const hand = selectTournamentHand(catalog, Number(players) as 6 | 8 | 9, seat as 'random' | 'BB', cursor + offset)!
+          expect(hand.names).toEqual(roster.names)
+          for (const note of group.notes.filter((item) => item.triggerHand === offset + 1)) {
+            expect(tournamentPlayerId(hand, note.position)).toBe(tournamentPlayerId(roster, note.position))
+            expect(hand.names[note.position]).toBe(roster.names[note.position])
+          }
+        }
+        cursor += group.handIds.length
+      }
+    }
     const note = catalog.groups['8:random'].flatMap((group) => group.notes)[0]
     expect(tournamentNoteCopy(note, 'Mira', 'en').observation).toContain(`${note.hits}/${note.observed}`)
     expect(tournamentNoteCopy(note, 'Mira', 'ua').advice.length).toBeGreaterThan(20)
@@ -94,6 +135,7 @@ describe('prepared MTT tournaments', () => {
     rememberTournamentNote(storage, selection, first)
     rememberTournamentNote(storage, selection, first)
     expect(readTournamentJournal(storage)).toHaveLength(1)
+    expect(readTournamentJournal(storage)[0].playerId).toBe(tournamentPlayerId(selection, first.position))
     const second = catalog.groups['8:random'][1].notes[0]
     const nextSelection = selectTournamentHand(catalog, 8, 'random', 50 + second.triggerHand - 1)!
     rememberTournamentNote(storage, nextSelection, second)

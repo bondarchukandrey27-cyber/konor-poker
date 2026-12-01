@@ -9,6 +9,8 @@ const order = ['SB', 'BB', 'UTG', 'UTG1', 'UTG2', 'LJ', 'HJ', 'CO', 'BTN']
 const patterns = [
   { kind: 'blind_call', stage: 'preflop' },
   { kind: 'late_open', stage: 'preflop' },
+  { kind: 'preflop_open', stage: 'preflop' },
+  { kind: 'preflop_fold', stage: 'preflop' },
   ...['flop', 'turn', 'river'].flatMap((stage) => [
     { kind: `${stage}_bet`, stage },
     { kind: `${stage}_check`, stage },
@@ -18,14 +20,18 @@ const patterns = [
 
 function feature(hand, kind) {
   const villain = hand.villain
-  if (kind === 'blind_call' || kind === 'late_open') {
+  if (kind === 'blind_call' || kind === 'late_open' || kind === 'preflop_open' || kind === 'preflop_fold') {
     const actions = hand.preflop.completed.actionHistory.filter((action) => action.position === villain)
     if (kind === 'blind_call') {
       if (villain !== 'BB' && villain !== 'SB') return null
       const facing = actions.find((action) => action.scenario === 'vs-raise')
       return facing ? { hit: facing.action === 'call' } : null
     }
-    if (villain !== 'BTN' && villain !== 'CO') return null
+    if (kind === 'preflop_fold') {
+      const facing = actions.find((action) => action.scenario === 'vs-raise')
+      return facing ? { hit: facing.action === 'fold' } : null
+    }
+    if (kind === 'late_open' && villain !== 'BTN' && villain !== 'CO') return null
     const opening = actions.find((action) => action.scenario === 'open')
     return opening ? { hit: opening.action === 'raise' } : null
   }
@@ -49,12 +55,13 @@ function supportsStage(hand, stage) {
   return stage === 'preflop' || hand.postflop.events.some((event) => event.type === 'decision' && event.street === stage)
 }
 
-function candidateAt(group, indexInGroup, pattern) {
+function candidateAt(group, indexInGroup, pattern, preparedScouting = false, scoutingPool = group) {
   const current = group[indexInGroup]
   const hand = hands.get(current.id)
   if (!supportsStage(hand, pattern.stage)) return null
-  const prior = group.slice(0, indexInGroup).filter((entry) => entry.villain === current.villain)
-  const observations = prior.map((entry) => ({ id: entry.id, value: feature(hands.get(entry.id), pattern.kind) })).filter((item) => item.value !== null)
+  const evidence = (preparedScouting ? scoutingPool.filter((entry) => entry.id !== current.id) : group.slice(0, indexInGroup))
+    .filter((entry) => entry.villain === current.villain)
+  const observations = evidence.map((entry) => ({ id: entry.id, value: feature(hands.get(entry.id), pattern.kind) })).filter((item) => item.value !== null)
   const evidenceIds = observations.filter((item) => item.value.hit).map((item) => item.id)
   if (observations.length < 4 || evidenceIds.length < 3 || evidenceIds.length / observations.length < 0.6) return null
   return {
@@ -67,27 +74,38 @@ function candidateAt(group, indexInGroup, pattern) {
     hits: evidenceIds.length,
     observed: observations.length,
     evidenceIds,
+    ...(preparedScouting ? { preparedScouting: true } : {}),
   }
 }
 
-function notesFor(group) {
+function notesFor(group, scoutingPool) {
   const notes = []
+  const originalNotes = []
+  // Scouting reads are prepared from this tournament's saved hands, so an early
+  // read may cite a later hand in the deck. The evidence is never invented.
+  for (let index = 0; index < Math.min(5, group.length); index++) {
+    const earlyPatterns = patterns.filter((pattern) => pattern.stage === 'preflop')
+    let candidates = earlyPatterns.map((pattern) => candidateAt(group, index, pattern, true)).filter(Boolean)
+    if (!candidates.length) candidates = earlyPatterns.map((pattern) => candidateAt(group, index, pattern, true, scoutingPool)).filter(Boolean)
+    candidates.sort((a, b) => b.hits - a.hits || b.hits / b.observed - a.hits / a.observed)
+    if (candidates[0]) notes.push(candidates[0])
+  }
   const windows = [[9, 21], [22, 35], [36, 50]]
   for (const [first, last] of windows) {
     const candidates = []
     for (let handNumber = first; handNumber <= Math.min(last, group.length); handNumber++) {
-      for (const pattern of patterns) {
+      for (const pattern of patterns.filter((item) => item.kind !== 'preflop_open' && item.kind !== 'preflop_fold')) {
         const note = candidateAt(group, handNumber - 1, pattern)
-        if (!note || notes.some((previous) => previous.kind === note.kind && previous.position === note.position)) continue
-        const diversity = notes.some((previous) => previous.position === note.position) ? 0 : 5
+        if (!note || originalNotes.some((previous) => previous.kind === note.kind && previous.position === note.position)) continue
+        const diversity = originalNotes.some((previous) => previous.position === note.position) ? 0 : 5
         const score = note.hits + note.hits / note.observed * 3 + diversity - Math.abs(handNumber - (first + last) / 2) * 0.12
         candidates.push({ note, score })
       }
     }
     candidates.sort((a, b) => b.score - a.score || a.note.triggerHand - b.note.triggerHand)
-    if (candidates[0]) notes.push(candidates[0].note)
+    if (candidates[0]) originalNotes.push(candidates[0].note)
   }
-  return notes.sort((a, b) => a.triggerHand - b.triggerHand)
+  return [...notes, ...originalNotes].sort((a, b) => a.triggerHand - b.triggerHand)
 }
 
 const catalog = { version: 1, sourceCount: index.hands.length, handSize: 50, groups: {} }
@@ -98,7 +116,7 @@ for (const players of [6, 8, 9]) {
     const groups = []
     for (let offset = 0; offset < eligible.length; offset += 50) {
       const group = eligible.slice(offset, offset + 50)
-      groups.push({ handIds: group.map((hand) => hand.id), notes: notesFor(group) })
+      groups.push({ handIds: group.map((hand) => hand.id), notes: notesFor(group, index.hands.filter((hand) => hand.players === players)) })
     }
     catalog.groups[`${players}:${seat}`] = groups
   }

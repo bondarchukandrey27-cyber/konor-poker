@@ -12,6 +12,7 @@ acting?: Position
 folded?: ReadonlySet<Position>
 labels?: Partial<Record<Position, string>>
 seatNames?: Partial<Record<Position, string>>
+fixedSeatLayout?: boolean
 seatNoteIndicators?: Partial<Record<Position, { color: string; count: number; revealed: boolean }>>
 highlightedSeat?: Position
 pot?: number
@@ -51,6 +52,7 @@ acting,
 folded,
 labels,
 seatNames,
+fixedSeatLayout = false,
 seatNoteIndicators,
 highlightedSeat,
 pot,
@@ -70,7 +72,7 @@ const flightTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 const previous = useRef<{ bets: Partial<Record<Position, number>>; pot: number; street: string; animationKey: number; folded: string; winner?: Position | 'split' } | null>(null)
 
 const seats = order.map((position, i) => {
-const k = (i - heroIdx + order.length) % order.length
+const k = fixedSeatLayout ? i : (i - heroIdx + order.length) % order.length
 const angle = Math.PI / 2 + (k * 2 * Math.PI) / order.length
 
 return {
