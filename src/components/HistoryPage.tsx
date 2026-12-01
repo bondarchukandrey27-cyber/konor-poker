@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useLanguage } from '@/lib/i18n'
 import { TopNav } from './TopNav'
-import { readTournamentJournal, tournamentNoteCopy, type TournamentJournalEntry, type TournamentNote } from '@/lib/mttTournaments'
+import { readTournamentJournal, tournamentName, tournamentNoteCopy, type TournamentJournalEntry, type TournamentNote } from '@/lib/mttTournaments'
 
 interface HistoryAction {
   position?: string
@@ -79,7 +79,7 @@ export function HistoryPage({ embedded = false }: { embedded?: boolean }) {
           {journal.map((entry) => {
             const copy = tournamentNoteCopy(entry.note, entry.playerName, language)
             return <div className="tournament-note" key={entry.id}>
-              <strong>{t('Tournament #{{number}} · Hand {{hand}}/{{count}}', { number: entry.number, hand: entry.handNumber, count: entry.handCount })} · {entry.playerName} · {entry.note.position}</strong>
+              <strong>{tournamentName(entry.number)} · {entry.playerName} · {entry.note.position}</strong>
               <p>{copy.observation}</p>
               <small>{copy.advice}</small>
             </div>
@@ -100,7 +100,7 @@ export function HistoryPage({ embedded = false }: { embedded?: boolean }) {
                   <span>{hand.is_correct === null ? t('Not graded') : hand.is_correct ? t('All decisions correct') : t('Mistakes found')}</span>
                 </div>
                 <p>{hand.hero_hand} · {hand.stack_bb} BB · {hand.players} {t('players')}</p>
-                {tagged?.tournament && <p className="muted">{t('Tournament #{{number}} · Hand {{hand}}/{{count}}', { number: tagged.tournament.number, hand: tagged.tournament.handNumber, count: tagged.tournament.handCount })}</p>}
+                {tagged?.tournament && <p className="muted">{tournamentName(tagged.tournament.number)}</p>}
                 {hand.board.length > 0 && <p>{t('Board:')} {hand.board.join(' ')}</p>}
                 <p>{t('Result:')} {t(hand.result)}</p>
                 {noteText && note && <div className="tournament-note">

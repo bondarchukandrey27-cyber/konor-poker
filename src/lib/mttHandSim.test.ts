@@ -11,6 +11,9 @@ import {
   nextMttActorIndex,
   scenarioFor,
   startMttHand,
+  replayRecordedMttBotAction,
+  rewindMttHandBeforeRecordedActions,
+  generateInteractiveMttHand,
   stackProfile,
   type MttRangeSets,
   type MttHandState,
@@ -477,7 +480,7 @@ describe('interactive MTT trainer', () => {
     const hand = sim.generateInteractiveMttHand(setup, rangeSets, seededRng(123), 1000).hand
     expect(sim.playMttBotAction(hand, setup, rangeSets, seededRng(456))).toEqual(hand)
   })
-  it('applies Hero fold and continues the simulation', async () => {
+  it('ends immediately after Hero folds and never gives another bot a turn', async () => {
     const sim = await import('./mttHandSim')
     const rangeSets = loadRealMttGtoRanges()
 
@@ -507,11 +510,37 @@ describe('interactive MTT trainer', () => {
     )!
 
     expect(heroAfter.folded).toBe(true)
-    expect(
-      next.ended ||
-      next.toAct === null ||
-      next.seats[next.toAct].position !== hand.hero,
-    ).toBe(true)
+    expect(next).toMatchObject({ ended: true, toAct: null, endReason: 'hero-fold', validFlop: false })
+    expect(next.actionHistory.at(-1)).toMatchObject({ position: hand.hero, action: 'fold' })
+    expect(sim.playMttBotAction(next, setup, rangeSets, seededRng(456))).toBe(next)
+  })
+
+  it('replays a recorded bot action once without resampling its strategy', () => {
+    const ranges = loadRealMttGtoRanges()
+    const setup = { players: 6 as const, rangeType: 'gto' as const, seat: positionsFor(6)[0] }
+    const hand = generateInteractiveMttHand(setup, ranges, seededRng(12), 1000).hand
+    const bot = hand.seats.find((seat) => seat.position !== hand.hero && !seat.folded)!
+    const record = { position: bot.position, action: 'fold' as const, label: 'Fold', amount: 0,
+      stack_before: bot.remainingStack, stack_after: bot.remainingStack, scenario: 'open' as const,
+      effective_stack: 20 as const, weights: { raise: 0, call: 0, fold: 1 }, grade: null }
+    const next = replayRecordedMttBotAction(hand, record)
+    expect(next.seats.find((seat) => seat.position === bot.position)?.folded).toBe(true)
+    expect(next.actionHistory.at(-1)).toEqual(record)
+    expect(hand.seats.find((seat) => seat.position === bot.position)?.folded).toBe(false)
+  })
+
+  it('replays initial Full Hands bot actions in recorded order without changing cards or the final pot', () => {
+    const script = JSON.parse(readFileSync(path.join(process.cwd(), 'public/mtt-full-hands/mtt-20-6-hj-46eedbc16033748f.json'), 'utf8'))
+    const target = script.preflop.decisions[0].state as MttHandState
+    let state = rewindMttHandBeforeRecordedActions(target)
+    expect(state.actionHistory).toHaveLength(0)
+    for (const [index, action] of target.actionHistory.entries()) {
+      state = replayRecordedMttBotAction(state, action, target.actionHistory[index + 1]?.position)
+    }
+    expect(state.actionHistory.map((action) => action.position)).toEqual(target.actionHistory.map((action) => action.position))
+    expect(state.pot).toBeCloseTo(target.pot)
+    expect(state.seats.map((seat) => [seat.position, seat.committed, seat.remainingStack, seat.folded, seat.hand]))
+      .toEqual(target.seats.map((seat) => [seat.position, seat.committed, seat.remainingStack, seat.folded, seat.hand]))
   })
 
   it('preserves the original automatic simulator', () => {

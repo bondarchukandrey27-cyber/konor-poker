@@ -87,6 +87,45 @@ export interface MttActionRecord extends EvHistoryFields {
   strategy_frequency?: number
 }
 
+/** Show a recorded Full Hands bot action without sampling a new strategy. */
+export function replayRecordedMttBotAction(state: MttHandState, record: MttActionRecord, nextActor?: Position): MttHandState {
+  if (state.ended || record.position === state.hero) return state
+  const index = state.seats.findIndex((seat) => seat.position === record.position)
+  if (index < 0) return state
+  const seats = state.seats.map((seat) => ({ ...seat }))
+  const seat = seats[index]
+  seat.folded = record.action === 'fold'
+  seat.enteredPot = !seat.folded
+  seat.committed += record.amount
+  seat.streetCommitted += record.amount
+  seat.remainingStack = Math.max(0, record.stack_after)
+  seat.allIn = !seat.folded && seat.remainingStack <= 0
+  seat.lastAction = record.label
+  return { ...state, seats, pot: state.pot + record.amount,
+    actionHistory: [...state.actionHistory, record],
+    toAct: nextActor ? seats.findIndex((item) => item.position === nextActor) : null }
+}
+
+/** Rewind only the recorded actions before the first Hero decision. Cards and stacks stay identical. */
+export function rewindMttHandBeforeRecordedActions(state: MttHandState): MttHandState {
+  const seats = state.seats.map((seat) => ({ ...seat }))
+  for (const record of state.actionHistory) {
+    const seat = seats.find((item) => item.position === record.position)
+    if (!seat) continue
+    seat.committed -= record.amount
+    seat.streetCommitted -= record.amount
+    seat.remainingStack = seat.startingStack - seat.committed
+    seat.folded = false
+    seat.enteredPot = false
+    seat.allIn = seat.remainingStack <= 0
+    seat.lastAction = undefined
+    seat.lastDecision = undefined
+  }
+  return { ...state, seats, toAct: seats.findIndex((seat) => seat.position === state.actionHistory[0]?.position),
+    raises: 0, opener: undefined, aggressor: undefined, responder: undefined, acted: [],
+    pot: seats.reduce((sum, seat) => sum + seat.committed, 0), ended: false, validFlop: false, actionHistory: [] }
+}
+
 export interface MttHandState {
   seats: MttSeat[]
   hero: Position
@@ -510,18 +549,11 @@ function applyAction(
   if (action === 'raise') {
     seat.enteredPot = true
 
-    const requested = betSize(state, setup, decision)
-
-    if (requested === null) {
-      return finish(
-        next,
-        'unsupported-action',
-        `No valid raise size for ${decision.scenario}.`,
-      )
-    }
-
     const maximumTarget =
       seat.streetCommitted + available
+
+    // A short all-in remains legal when the chart has no named raise size.
+    const requested = betSize(state, setup, decision) ?? maximumTarget
 
     const target = Math.min(requested, maximumTarget)
 
@@ -980,6 +1012,8 @@ export function applyMttHeroActionStep(
   const heroIndex = state.toAct
   const next = applyAction(state, setup, heroIndex, action, decision, grade)
 
+  if (action === 'fold' && !next.ended) return finish(next, 'hero-fold')
+
   if (next.ended) return next
 
   return {
@@ -1009,6 +1043,8 @@ export function playMttHeroAction(
     action,
     decision,
   )
+
+  if (action === 'fold' && !next.ended) return finish(next, 'hero-fold')
 
   if (next.ended) return next
 

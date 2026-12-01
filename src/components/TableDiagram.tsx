@@ -12,6 +12,7 @@ acting?: Position
 folded?: ReadonlySet<Position>
 labels?: Partial<Record<Position, string>>
 seatNames?: Partial<Record<Position, string>>
+seatNoteIndicators?: Partial<Record<Position, { color: string; count: number; revealed: boolean }>>
 highlightedSeat?: Position
 pot?: number
 street?: string
@@ -50,6 +51,7 @@ acting,
 folded,
 labels,
 seatNames,
+seatNoteIndicators,
 highlightedSeat,
 pot,
 street = 'preflop',
@@ -159,6 +161,7 @@ return (
       const isSelected = position === selected
       const label = labels?.[position]
       const seatName = seatNames?.[position]
+      const noteIndicator = seatNoteIndicators?.[position]
       const bet = bets[position]
       const stack = stacks?.[position]
       const labelBelow = Math.sin(angle) >= 0
@@ -172,11 +175,11 @@ return (
       return (
         <g
           key={position}
-          opacity={isFolded && !isSelected ? 0.35 : 1}
+          opacity={isFolded && !isSelected ? noteIndicator ? 0.78 : 0.35 : 1}
           className={`seat${isClickable ? ' seat--clickable' : ''}${isFolded ? ' seat--folded' : ''}${position === acting ? ' seat--acting' : ''}${winner === position ? ' seat--winner' : ''}${allIn?.has(position) ? ' seat--all-in' : ''}`}
           role={isClickable ? 'button' : undefined}
           tabIndex={isClickable ? 0 : undefined}
-          aria-label={isClickable ? `Show ${POSITION_LABELS[position]} range` : undefined}
+          aria-label={isClickable ? noteIndicator ? `Show ${seatName ?? POSITION_LABELS[position]} observations` : `Show ${POSITION_LABELS[position]} range` : undefined}
           aria-pressed={isClickable ? isSelected : undefined}
           onClick={isClickable ? () => onSeatClick(position) : undefined}
           onKeyDown={
@@ -246,6 +249,10 @@ return (
           </text>
 
           {seatName && <text x={x} y={labelBelow ? y - 25 : y + 28} textAnchor="middle" fontSize={8.5} fontWeight={700} fill={position === highlightedSeat ? '#f2c94c' : 'var(--muted)'}>{seatName}</text>}
+          {noteIndicator && <g aria-hidden="true">
+            <circle cx={x + 21} cy={y - 17} r={9} fill={noteIndicator.color} stroke="#101b2b" strokeWidth={2} />
+            <text x={x + 21} y={y - 14} textAnchor="middle" fontSize={8} fontWeight={800} fill="#101b2b">{noteIndicator.revealed ? noteIndicator.count : '?'}</text>
+          </g>}
 
           {label && (
             <text

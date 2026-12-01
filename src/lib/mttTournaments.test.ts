@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { nextTournamentCursor, readTournamentCursor, readTournamentJournal, rememberTournamentNote, selectTournamentHand, tournamentKey, tournamentNoteCopy, type TournamentCatalog, type TournamentNote } from './mttTournaments'
+import { nextTournamentCursor, readTournamentCursor, readTournamentJournal, rememberTournamentNote, selectTournamentHand, tournamentKey, tournamentNoteCopy, tournamentName, tournamentGroupNotes, revealedTournamentNotes, tournamentNoteLabel, recordTournamentHand, readTournamentProgress, tournamentTotals, type TournamentCatalog, type TournamentNote } from './mttTournaments'
 
 const folder = path.join(process.cwd(), 'public', 'mtt-full-hands')
 const catalog = JSON.parse(readFileSync(path.join(process.cwd(), 'public', 'mtt-tournaments', 'catalog.json'), 'utf8')) as TournamentCatalog
@@ -98,5 +98,34 @@ describe('prepared MTT tournaments', () => {
     const nextSelection = selectTournamentHand(catalog, 8, 'random', 50 + second.triggerHand - 1)!
     rememberTournamentNote(storage, nextSelection, second)
     expect(readTournamentJournal(storage).map((entry) => entry.number)).toEqual([2, 1])
+  })
+
+  it('names every tournament group and unlocks notes only at the matching moment', () => {
+    for (const groups of Object.values(catalog.groups)) {
+      for (let number = 1; number <= groups.length; number++) expect(tournamentName(number).length).toBeGreaterThan(5)
+    }
+    expect(tournamentName(1)).toBe('WSOP Main Event')
+    expect(tournamentName(16)).toBe('WSOP Main Event')
+    const selection = selectTournamentHand(catalog, 8, 'random', 0)!
+    const notes = tournamentGroupNotes(catalog, selection)
+    const note = notes[0]
+    expect(notes.length).toBeGreaterThan(0)
+    expect(revealedTournamentNotes(notes, 1)).toEqual([])
+    expect(revealedTournamentNotes(notes, note.triggerHand).some((item) => item.id === note.id)).toBe(false)
+    expect(revealedTournamentNotes(notes, note.triggerHand, note.id)).toContainEqual(note)
+    expect(revealedTournamentNotes(notes, note.triggerHand + 1)).toContainEqual(note)
+    expect(tournamentNoteLabel(note.kind, 'ua').color).toMatch(/^#/)
+  })
+
+  it('deduplicates completed hands and keeps the final tournament summary separate', () => {
+    const selection = selectTournamentHand(catalog, 8, 'random', 49)!
+    const values = new Map<string, string>()
+    const storage = { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value) } }
+    recordTournamentHand(storage, selection, ['correct', 'partial', 'wrong'], 'hero-fold')
+    recordTournamentHand(storage, selection, ['wrong'], 'hero-fold')
+    expect(tournamentTotals(readTournamentProgress(storage, selection))).toEqual({ played: 1, correct: 1, partial: 1, wrong: 1, folds: 1 })
+    const next = selectTournamentHand(catalog, 8, 'random', nextTournamentCursor(catalog, selection.key, selection.cursor))!
+    expect(next.number).toBe(2)
+    expect(tournamentTotals(readTournamentProgress(storage, next)).played).toBe(0)
   })
 })

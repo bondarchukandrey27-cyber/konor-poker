@@ -2,6 +2,8 @@ export type PrimaryPostflopAction = 'fold' | 'check-call' | 'bet-raise'
 
 export const PRIMARY_POSTFLOP_ACTIONS: readonly PrimaryPostflopAction[] = ['fold', 'check-call', 'bet-raise']
 
+import { createBettingState, legalPostflopActions, type PostflopAction, type BettingStreet } from './postflopBetting'
+
 type SolverAction = { kind: string }
 
 function matches(kind: string, choice: PrimaryPostflopAction): boolean {
@@ -35,5 +37,68 @@ export function choosePrimaryPostflopAction(
   if (supported.length) {
     return supported.reduce((best, index) => frequencies[index] > frequencies[best] ? index : best)
   }
-  return null
+  // The action is still a real, legal Solver size even when its profile is missing.
+  return indices[0]
+}
+
+export interface PostflopChoice {
+  legal: boolean
+  index: number | null
+  fallback?: PostflopAction
+}
+
+export function applyPostflopChoiceToLedger(input: {
+  bets: readonly [number, number]; stacks: readonly [number, number]; pot: number;
+  heroPlayer: 0 | 1; kind: string; amountTo?: number
+}) {
+  const { bets, stacks, pot, heroPlayer, kind, amountTo } = input
+  const current = bets[heroPlayer]
+  const other = bets[heroPlayer === 0 ? 1 : 0]
+  const maximum = current + stacks[heroPlayer]
+  const target = kind === 'call' ? Math.min(other, maximum)
+    : kind === 'fold' || kind === 'check' ? current
+      : Math.min(Math.max(current, amountTo ?? current), maximum)
+  const added = Math.max(0, target - current)
+  const nextBets: [number, number] = [...bets]
+  const nextStacks: [number, number] = [...stacks]
+  nextBets[heroPlayer] = target
+  nextStacks[heroPlayer] = Math.max(0, nextStacks[heroPlayer] - added)
+  return { bets: nextBets, stacks: nextStacks, pot: pot + added, added }
+}
+
+/** Legality comes from the game's betting rules; Solver only picks an available size. */
+export function resolvePostflopChoice(input: {
+  actions: readonly { kind: string; amount_to?: number | null; amount?: number }[]
+  frequencies: readonly number[]
+  evs?: readonly number[]
+  choice: PrimaryPostflopAction
+  street: BettingStreet
+  pot: number
+  bets: readonly [number, number]
+  stacks: readonly [number, number]
+  heroPlayer: 0 | 1
+}): PostflopChoice {
+  const { actions, frequencies, evs, choice, street, pot, bets, stacks, heroPlayer } = input
+  const state = createBettingState([
+    { id: 'oop', stack: stacks[0], committed: 0, streetCommitted: bets[0] },
+    { id: 'ip', stack: stacks[1], committed: 0, streetCommitted: bets[1] },
+  ], street, Math.max(1, Math.abs(bets[0] - bets[1])))
+  state.pot = pot
+  const legal = legalPostflopActions(state, heroPlayer === 0 ? 'oop' : 'ip')
+  const candidates = legal.filter((action) => matches(action.kind, choice))
+  if (!candidates.length) return { legal: false, index: null }
+  const index = choosePrimaryPostflopAction(actions, frequencies, evs, choice)
+  if (index !== null) {
+    const selected = actions[index]
+    const amount = selected.amount_to ?? selected.amount
+    const maxTo = bets[heroPlayer] + stacks[heroPlayer]
+    const wager = Math.max(...bets)
+    const validSize = choice !== 'bet-raise' || selected.kind === 'allin' ||
+      (typeof amount === 'number' && Number.isFinite(amount) && amount > wager && amount <= maxTo + 1e-6)
+    if (validSize) return { legal: true, index }
+  }
+  const fallback = choice === 'bet-raise'
+    ? candidates.find((action) => action.kind === 'bet' || action.kind === 'raise') ?? candidates[0]
+    : candidates[0]
+  return { legal: true, index: null, fallback }
 }

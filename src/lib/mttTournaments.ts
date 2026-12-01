@@ -48,9 +48,69 @@ export interface TournamentJournalEntry {
   note: TournamentNote
 }
 
+export interface TournamentProgress {
+  hands: Record<string, { correct: number; partial: number; wrong: number; result: string }>
+}
+
+export function tournamentProgressKey(selection: TournamentSelection): string {
+  return `sharky-mtt-tournament-progress-v1:${selection.key}:${selection.number}`
+}
+
+export function readTournamentProgress(storage: Pick<Storage, 'getItem'>, selection: TournamentSelection): TournamentProgress {
+  try {
+    const parsed = JSON.parse(storage.getItem(tournamentProgressKey(selection)) ?? '{}') as TournamentProgress
+    return parsed && parsed.hands && typeof parsed.hands === 'object' ? parsed : { hands: {} }
+  } catch { return { hands: {} } }
+}
+
+export function recordTournamentHand(storage: Pick<Storage, 'getItem' | 'setItem'>, selection: TournamentSelection, grades: readonly (string | null)[], result: string): TournamentProgress {
+  const progress = readTournamentProgress(storage, selection)
+  if (progress.hands[selection.handId]) return progress
+  progress.hands[selection.handId] = {
+    correct: grades.filter((grade) => grade === 'correct').length,
+    partial: grades.filter((grade) => grade === 'partial').length,
+    wrong: grades.filter((grade) => grade === 'wrong').length,
+    result,
+  }
+  storage.setItem(tournamentProgressKey(selection), JSON.stringify(progress))
+  return progress
+}
+
+export function tournamentTotals(progress: TournamentProgress) {
+  const hands = Object.values(progress.hands)
+  return { played: hands.length, correct: hands.reduce((sum, hand) => sum + hand.correct, 0),
+    partial: hands.reduce((sum, hand) => sum + hand.partial, 0), wrong: hands.reduce((sum, hand) => sum + hand.wrong, 0),
+    folds: hands.filter((hand) => hand.result === 'hero-fold').length }
+}
+
 const NAMES = ['Mira', 'Leon', 'Nika', 'Omar', 'Luna', 'Ivo', 'Tara', 'Kai', 'Sasha']
+const TOURNAMENT_NAMES = [
+  'WSOP Main Event', 'WPT World Championship', 'European Poker Tour (EPT)',
+  'Triton Super High Roller Series', 'Irish Poker Open', 'Asian Poker Tour (APT)',
+  'PokerGO Tour', 'PCA Main Event', 'WSOP Europe', 'WSOP Paradise',
+  'Poker Masters', 'US Poker Open', 'PokerStars Sunday Million', 'WCOOP', 'SCOOP',
+] as const
 const JOURNAL_KEY = 'sharky-mtt-opponent-notes-v1'
 let pendingCatalog: Promise<TournamentCatalog> | null = null
+
+export function tournamentName(number: number): string {
+  return TOURNAMENT_NAMES[(Math.max(1, number) - 1) % TOURNAMENT_NAMES.length]
+}
+
+export function tournamentGroupNotes(catalog: TournamentCatalog | null, selection: TournamentSelection | null): TournamentNote[] {
+  return selection ? catalog?.groups[selection.key]?.[selection.number - 1]?.notes ?? [] : []
+}
+
+export function revealedTournamentNotes(notes: readonly TournamentNote[], handNumber: number, currentNoteId?: string): TournamentNote[] {
+  return notes.filter((note) => note.triggerHand < handNumber || (note.triggerHand === handNumber && note.id === currentNoteId))
+}
+
+export function tournamentNoteLabel(kind: TournamentNoteKind, language: 'en' | 'ua'): { short: string; color: string } {
+  if (kind === 'late_open') return { short: language === 'ua' ? 'Відкриття' : 'Opens', color: '#f2c94c' }
+  if (kind === 'blind_call' || kind.endsWith('_call')) return { short: language === 'ua' ? 'Коли' : 'Calls', color: '#67b7ff' }
+  if (kind.endsWith('_bet')) return { short: language === 'ua' ? 'Агресія' : 'Aggression', color: '#fa8c70' }
+  return { short: language === 'ua' ? 'Чеки' : 'Checks', color: '#85d5a6' }
+}
 
 export function tournamentKey(players: PlayerCount, seat: Position | 'random'): string {
   return `${players}:${seat}`

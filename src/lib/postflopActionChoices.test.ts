@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
-import { choosePrimaryPostflopAction } from './postflopActionChoices'
+import { applyPostflopChoiceToLedger, choosePrimaryPostflopAction, resolvePostflopChoice } from './postflopActionChoices'
 
 describe('primary postflop actions', () => {
   it('uses only exact actions from the current solver node', () => {
@@ -23,14 +23,43 @@ describe('primary postflop actions', () => {
     const actions = [{ kind: 'check' }, { kind: 'bet' }, { kind: 'bet' }]
     expect(choosePrimaryPostflopAction(actions, [1, 0, 0], [1.2, 0.7, 0.9], 'bet-raise')).toBe(2)
     expect(choosePrimaryPostflopAction(actions, [0.5, 0.5, 0], [1.2, 0.7, 9], 'bet-raise')).toBe(1)
-    expect(choosePrimaryPostflopAction(actions, [1, 0, 0], undefined, 'bet-raise')).toBeNull()
-    expect(choosePrimaryPostflopAction(actions, [1, 0, 0], [1.2, Number.NaN, 0.9], 'bet-raise')).toBeNull()
+    expect(choosePrimaryPostflopAction(actions, [1, 0, 0], undefined, 'bet-raise')).toBe(1)
+    expect(choosePrimaryPostflopAction(actions, [1, 0, 0], [1.2, Number.NaN, 0.9], 'bet-raise')).toBe(1)
   })
 
   it('does not invent a size from invalid strategy data', () => {
     const actions = [{ kind: 'check' }, { kind: 'bet' }, { kind: 'bet' }]
-    expect(choosePrimaryPostflopAction(actions, [0.8, 0.2], undefined, 'bet-raise')).toBeNull()
+    expect(choosePrimaryPostflopAction(actions, [0.8, 0.2], undefined, 'bet-raise')).toBe(1)
     expect(choosePrimaryPostflopAction(actions, [0.8, 0.1, 0.1], [0, 1, 2], 'bet-raise')).toBe(2)
+  })
+
+  it('keeps legal betting available when the Solver node contains only a check', () => {
+    const base = { actions: [{ kind: 'check' }], frequencies: [1], street: 'turn' as const, pot: 10,
+      bets: [0, 0] as const, stacks: [8, 8] as const, heroPlayer: 0 as const }
+    expect(resolvePostflopChoice({ ...base, choice: 'fold' })).toMatchObject({ legal: false })
+    expect(resolvePostflopChoice({ ...base, choice: 'check-call' })).toMatchObject({ legal: true, index: 0 })
+    expect(resolvePostflopChoice({ ...base, choice: 'bet-raise' })).toMatchObject({ legal: true, index: null, fallback: { kind: 'bet', amountTo: 3.3 } })
+  })
+
+  it('allows a response to a bet but blocks a raise when the hero can only call all-in', () => {
+    const base = { actions: [{ kind: 'fold' }, { kind: 'call' }], frequencies: [0.4, 0.6], street: 'river' as const, pot: 8,
+      bets: [1, 5] as const, stacks: [4, 10] as const, heroPlayer: 0 as const }
+    expect(resolvePostflopChoice({ ...base, choice: 'fold' }).legal).toBe(true)
+    expect(resolvePostflopChoice({ ...base, choice: 'check-call' }).legal).toBe(true)
+    expect(resolvePostflopChoice({ ...base, choice: 'bet-raise' }).legal).toBe(false)
+  })
+
+  it('rejects a Solver bet above the remaining stack and uses a legal game size', () => {
+    const choice = resolvePostflopChoice({ actions: [{ kind: 'check' }, { kind: 'bet', amount_to: 20 }], frequencies: [.5, .5],
+      street: 'flop', pot: 10, bets: [0, 0], stacks: [5, 5], heroPlayer: 0, choice: 'bet-raise' })
+    expect(choice).toMatchObject({ legal: true, index: null, fallback: { kind: 'bet' } })
+  })
+
+  it('commits only available chips for a short all-in call and records a fallback bet exactly', () => {
+    expect(applyPostflopChoiceToLedger({ bets: [1, 6], stacks: [3, 10], pot: 12, heroPlayer: 0, kind: 'call' }))
+      .toEqual({ bets: [4, 6], stacks: [0, 10], pot: 15, added: 3 })
+    expect(applyPostflopChoiceToLedger({ bets: [0, 0], stacks: [8, 8], pot: 10, heroPlayer: 1, kind: 'bet', amountTo: 3.3 }))
+      .toEqual({ bets: [0, 3.3], stacks: [8, 4.7], pot: 13.3, added: 3.3 })
   })
 
   it('keeps the exact action and EV index on real flop, turn and mixed river nodes', () => {
