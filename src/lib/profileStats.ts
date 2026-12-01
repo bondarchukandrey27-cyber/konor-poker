@@ -1,4 +1,5 @@
 import { assessActionEv, assessStrategyFrequency, type EvHistoryFields } from './strategyAssessment'
+import { progressFromXp, xpForDecision, type PlayerRank } from './playerProgress'
 
 export interface ProfileHistoryRow {
   is_correct: boolean | null
@@ -24,6 +25,9 @@ export interface ProfileStats extends StatBucket {
   ratedDecisions: number
   ratingCounts: { green: number; yellow: number; red: number }
   creatureCounts: { fish: number; octopus: number; dolphin: number; barracuda: number; shark: number }
+  evLossBb: number
+  xp: number
+  rank: PlayerRank
 }
 
 export type ArchetypeName = 'developing' | 'maniac' | 'nit' | 'tag' | 'lag' | 'fish' | 'whale' | 'calling_station' | 'rock' | 'shark'
@@ -45,6 +49,8 @@ export function computeProfileStats(rows: readonly ProfileHistoryRow[]): Profile
   const ratingCounts = { green: 0, yellow: 0, red: 0 }
   const creatureCounts = { fish: 0, octopus: 0, dolphin: 0, barracuda: 0, shark: 0 }
   let ratedDecisions = 0
+  let evLossBb = 0
+  let xp = 0
 
   for (const row of rows) {
     const position = row.hero_position || 'Unknown'
@@ -63,7 +69,7 @@ export function computeProfileStats(rows: readonly ProfileHistoryRow[]): Profile
     if (!Array.isArray(row.actions)) continue
     for (const value of row.actions) {
       if (!value || typeof value !== 'object') continue
-      const action = value as EvHistoryFields & { position?: unknown; grade?: unknown; street?: unknown; selected?: unknown; action?: unknown; rating_version?: unknown; strategy_frequency?: unknown }
+      const action = value as EvHistoryFields & { position?: unknown; grade?: unknown; street?: unknown; selected?: unknown; action?: unknown; rating_version?: unknown; strategy_frequency?: unknown; ev_loss_bb?: unknown }
       if (typeof action.position === 'string' && action.position !== position) continue
       const label = String(action.selected ?? action.action ?? '').toLowerCase()
       const kind = /fold/.test(label) ? 'fold' : /call/.test(label) ? 'call' : /raise|bet|all.?in/.test(label) ? 'raise' : /check/.test(label) ? 'check' : 'other'
@@ -78,6 +84,9 @@ export function computeProfileStats(rows: readonly ProfileHistoryRow[]): Profile
           ? assessActionEv(action.action_evs, action.action_frequencies ?? [], action.selected_action ?? -1, action.decision_pot_bb ?? 0)
           : assessStrategyFrequency(frequency === null ? null : frequency * 100)
         if (assessment?.tier) creatureCounts[assessment.tier]++
+        const loss = typeof action.ev_loss_bb === 'number' && Number.isFinite(action.ev_loss_bb) ? Math.max(0, action.ev_loss_bb) : undefined
+        evLossBb += loss ?? 0
+        xp += xpForDecision(action.grade, loss, frequency ?? undefined)
       }
       if (action.grade !== 'correct' && action.grade !== 'partial' && action.grade !== 'wrong') continue
       const street = typeof action.street === 'string' ? action.street.toLowerCase() : 'preflop'
@@ -114,6 +123,9 @@ export function computeProfileStats(rows: readonly ProfileHistoryRow[]): Profile
     ratedDecisions,
     ratingCounts,
     creatureCounts,
+    evLossBb: Number(evLossBb.toFixed(2)),
+    xp,
+    rank: progressFromXp(xp).rank,
     archetype: { name: archetype, decisions, aggression, participation },
   }
 }

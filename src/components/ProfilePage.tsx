@@ -5,6 +5,7 @@ import { useLanguage } from '@/lib/i18n'
 import styles from './ProfilePage.module.css'
 import { TopNav } from './TopNav'
 import { SeaCharacter } from './KonorCoach'
+import { rankRequirements, tournamentRecommendation } from '@/lib/playerProgress'
 
 interface Bucket {
   hands: number
@@ -16,7 +17,7 @@ interface Bucket {
 }
 interface ProfileResponse {
   profile: { display_name: string | null; username: string | null; avatar_url: string | null }
-  stats: Bucket & { accuracy: number | null; byPosition: Record<string, Bucket>; byStreet: Record<string, Bucket>; ratedDecisions: number; ratingCounts: { green: number; yellow: number; red: number }; creatureCounts: { fish: number; octopus: number; dolphin: number; barracuda: number; shark: number }; archetype?: { name: string; decisions: number; aggression: number | null; participation: number | null } }
+  stats: Bucket & { accuracy: number | null; byPosition: Record<string, Bucket>; byStreet: Record<string, Bucket>; ratedDecisions: number; evLossBb: number; xp: number; rank: string; ratingCounts: { green: number; yellow: number; red: number }; creatureCounts: { fish: number; octopus: number; dolphin: number; barracuda: number; shark: number }; archetype?: { name: string; decisions: number; aggression: number | null; participation: number | null } }
 }
 
 export function ProfilePage() {
@@ -71,6 +72,12 @@ export function ProfilePage() {
               <section className={`card ${styles.stats}`}>
                 <div className={styles.stat}><strong>{data.stats.hands}</strong><span>{t('Played hands')}</span></div>
                 <div className={styles.stat}><strong>{data.stats.ratedDecisions}</strong><span>{t('Rated decisions')}</span></div>
+                <div className={styles.stat}><strong>{data.stats.evLossBb.toFixed(2)} BB</strong><span>{t('Verified EV loss')}</span></div>
+              </section>
+              <section className={`card ${styles.archetype}`}>
+                <h2>{t('Career progress')}</h2>
+                <strong>{data.stats.rank}</strong><p className="muted">{data.stats.xp} XP · {t('next rank at')} {rankRequirements.find((item) => item.xp > data.stats.xp)?.xp ?? 'MAX'} XP</p>
+                {tournamentRecommendation(data.stats) && <p className="muted">{t('Recommended training')}: {tournamentRecommendation(data.stats)?.replace('train:', '')}</p>}
               </section>
               <section className={`card ${styles.archetype}`}>
                 <h2>{t('Player style')}</h2>

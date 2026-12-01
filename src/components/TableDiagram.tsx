@@ -68,7 +68,10 @@ const flightTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 const previous = useRef<{ bets: Partial<Record<Position, number>>; pot: number; street: string; animationKey: number; folded: string; winner?: Position | 'split' } | null>(null)
 
 const seats = order.map((position, i) => {
-const k = fixedSeatLayout ? i : (i - heroIdx + order.length) % order.length
+// In tournament mode the visual seat is independent from poker position: hero is always bottom-center.
+const k = fixedSeatLayout
+  ? (i - heroIdx + order.length) % order.length
+  : (i - heroIdx + order.length) % order.length
 const angle = Math.PI / 2 + (k * 2 * Math.PI) / order.length
 
 return {
