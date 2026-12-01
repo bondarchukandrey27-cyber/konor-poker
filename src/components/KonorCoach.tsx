@@ -21,8 +21,9 @@ export function SeaCharacter({ species, label }: { species: SeaRating; label?: s
 }
 
 /** SHARKY is an original, illustrated poker coach; expression changes preserve the same portrait. */
-export function KonorCoach({ message, rating = 'unavailable', coachTier, position, street, action, frequency, evActions, evLoss, evUnavailable, evSource }: {
+export function KonorCoach({ message, personalAdvice, rating = 'unavailable', coachTier, position, street, action, frequency, evActions, evLoss, evUnavailable, evSource }: {
   message: string
+  personalAdvice?: string | null
   rating?: CoachRating
   coachTier?: SeaRating | null
   position?: string
@@ -96,6 +97,7 @@ export function KonorCoach({ message, rating = 'unavailable', coachTier, positio
       </div>
       <div className={styles.ratingRow}><span className={`${styles.rating} ${styles[`rating--${displayRating}`]}`}><i />{coachTier ? t(coachTier.toUpperCase()) : rating === 'unavailable' ? t('Review') : t(rating.toUpperCase())}</span><span className={styles.context}>{[action, position, street].filter(Boolean).join(' · ')}</span></div>
       <p key={message} className={styles.comment}>{message}</p>
+      {personalAdvice && <p className={styles.comment}><strong>{t('Personal Coach')} · </strong>{personalAdvice}</p>}
       {evActions && evActions.length > 0 && evLoss !== undefined && <div className={styles.evPanel}>
         <div className={styles.evHeader}><strong>{t('Decision EV')}</strong><span>{t('EV loss')}: {evLoss.toFixed(2)} BB</span></div>
         <div className={styles.evRows}>

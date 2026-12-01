@@ -11,6 +11,8 @@ stacks?: Partial<Record<Position, number>>
 acting?: Position
 folded?: ReadonlySet<Position>
 labels?: Partial<Record<Position, string>>
+seatNames?: Partial<Record<Position, string>>
+highlightedSeat?: Position
 pot?: number
 street?: string
 animationKey?: number
@@ -47,6 +49,8 @@ stacks,
 acting,
 folded,
 labels,
+seatNames,
+highlightedSeat,
 pot,
 street = 'preflop',
 animationKey = 0,
@@ -154,6 +158,7 @@ return (
       const isClickable = (clickable?.has(position) ?? false) && !!onSeatClick
       const isSelected = position === selected
       const label = labels?.[position]
+      const seatName = seatNames?.[position]
       const bet = bets[position]
       const stack = stacks?.[position]
       const labelBelow = Math.sin(angle) >= 0
@@ -197,6 +202,10 @@ return (
             />
           )}
 
+          {position === highlightedSeat && (
+            <circle cx={x} cy={y} r={26} fill="none" stroke="#f2c94c" strokeWidth={2.5} className="seat-note-ring" />
+          )}
+
           {!isFolded && (
             <g key={`${animationKey}-${position}`} className="dealt-card-backs" aria-hidden="true" style={{ '--deal-delay': `${i * 32}ms` } as CSSProperties}>
               <rect x={x - 30 * Math.cos(angle) - 5} y={y - 30 * Math.sin(angle) - 6} width={8} height={12} rx={1.5} fill="#233c59" stroke="#91a7c4" strokeWidth={0.7} transform={`rotate(-12 ${x - 26 * Math.cos(angle)} ${y - 24 * Math.sin(angle)})`} />
@@ -235,6 +244,8 @@ return (
           >
             {POSITION_LABELS[position]}
           </text>
+
+          {seatName && <text x={x} y={labelBelow ? y - 25 : y + 28} textAnchor="middle" fontSize={8.5} fontWeight={700} fill={position === highlightedSeat ? '#f2c94c' : 'var(--muted)'}>{seatName}</text>}
 
           {label && (
             <text

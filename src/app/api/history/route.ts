@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
       .select('id, format, range_type, players, hero_position, stack_bb, hero_hand, board, actions, result, is_correct, created_at')
       .eq('telegram_id', user.id)
       .order('created_at', { ascending: false })
-      .limit(100)
+      .limit(request.nextUrl.searchParams.get('coach') === '1' ? 500 : 100)
 
     if (error) {
       console.error('Hand history loading failed:', error.message)

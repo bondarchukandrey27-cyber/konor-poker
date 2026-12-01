@@ -1,0 +1,102 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { nextTournamentCursor, readTournamentCursor, readTournamentJournal, rememberTournamentNote, selectTournamentHand, tournamentKey, tournamentNoteCopy, type TournamentCatalog, type TournamentNote } from './mttTournaments'
+
+const folder = path.join(process.cwd(), 'public', 'mtt-full-hands')
+const catalog = JSON.parse(readFileSync(path.join(process.cwd(), 'public', 'mtt-tournaments', 'catalog.json'), 'utf8')) as TournamentCatalog
+const index = JSON.parse(readFileSync(path.join(folder, 'index.json'), 'utf8')) as { hands: { id: string; players: number; hero: string; villain: string }[] }
+const indexed = new Map(index.hands.map((hand) => [hand.id, hand]))
+const sourceCache = new Map<string, any>()
+
+function evidenceMatches(note: TournamentNote, id: string): boolean {
+  let hand = sourceCache.get(id)
+  if (!hand) {
+    hand = JSON.parse(readFileSync(path.join(folder, id + '.json'), 'utf8'))
+    sourceCache.set(id, hand)
+  }
+  if (note.kind === 'blind_call') return hand.preflop.completed.actionHistory.some((action: { position: string; scenario: string; action: string }) =>
+    action.position === note.position && action.scenario === 'vs-raise' && action.action === 'call')
+  if (note.kind === 'late_open') return hand.preflop.completed.actionHistory.some((action: { position: string; scenario: string; action: string }) =>
+    action.position === note.position && action.scenario === 'open' && action.action === 'raise')
+  const order = ['SB', 'BB', 'UTG', 'UTG1', 'UTG2', 'LJ', 'HJ', 'CO', 'BTN']
+  const heroPlayer = order.indexOf(hand.hero) < order.indexOf(hand.villain) ? 0 : 1
+  const target = note.kind.split('_')[1]
+  return hand.postflop.events.some((event: { type: string; player: number; street: string; actions: { kind: string }[]; selected: number }) => {
+    if (event.type !== 'decision' || event.player === heroPlayer || event.street !== note.stage) return false
+    const selected = event.actions[event.selected]?.kind
+    return target === 'bet' ? ['bet', 'raise', 'allin'].includes(selected)
+      : target === 'check' ? selected === 'check' : selected === 'call'
+  })
+}
+
+describe('prepared MTT tournaments', () => {
+  it('partitions every eligible saved hand exactly once, preserving player and hero filters', () => {
+    for (const [key, groups] of Object.entries(catalog.groups)) {
+      const [players, seat] = key.split(':')
+      const actual = groups.flatMap((group) => group.handIds)
+      const expected = index.hands.filter((hand) => hand.players === Number(players) && (seat === 'random' || hand.hero === seat)).map((hand) => hand.id)
+      expect(actual, key).toEqual(expected)
+      expect(new Set(actual).size, key).toBe(actual.length)
+      expect(groups.every((group) => group.handIds.length > 0 && group.handIds.length <= 50)).toBe(true)
+    }
+  })
+
+  it('uses only repeated actions from earlier hands and gives 2–3 notes per full tournament', () => {
+    for (const [key, groups] of Object.entries(catalog.groups)) {
+      for (const group of groups) {
+        if (group.handIds.length === 50) expect(group.notes.length, key).toBeGreaterThanOrEqual(2)
+        expect(group.notes.length, key).toBeLessThanOrEqual(3)
+        for (const note of group.notes) {
+          expect(group.handIds[note.triggerHand - 1]).toBe(note.handId)
+          expect(indexed.get(note.handId)?.villain).toBe(note.position)
+          expect(note.hits).toBe(note.evidenceIds.length)
+          expect(note.hits).toBeGreaterThanOrEqual(3)
+          expect(note.observed).toBeGreaterThanOrEqual(note.hits)
+          expect(note.hits / note.observed).toBeGreaterThanOrEqual(0.6)
+          expect(new Set(note.evidenceIds).size).toBe(note.evidenceIds.length)
+          for (const id of note.evidenceIds) {
+            expect(group.handIds.indexOf(id)).toBeLessThan(note.triggerHand - 1)
+            expect(indexed.get(id)?.villain).toBe(note.position)
+            expect(evidenceMatches(note, id), `${key}: ${note.id} cites ${id}`).toBe(true)
+          }
+        }
+      }
+    }
+  })
+
+  it('moves from hand 50 to the next tournament and wraps only after the saved deck ends', () => {
+    const key = tournamentKey(8, 'random')
+    expect(selectTournamentHand(catalog, 8, 'random', 49)).toMatchObject({ number: 1, handNumber: 50, handCount: 50 })
+    expect(selectTournamentHand(catalog, 8, 'random', 50)).toMatchObject({ number: 2, handNumber: 1 })
+    const total = catalog.groups[key].reduce((count, group) => count + group.handIds.length, 0)
+    expect(nextTournamentCursor(catalog, key, total - 1)).toBe(0)
+    const saved = new Map([['sharky-mtt-tournament-v1:8:random', '50']])
+    expect(readTournamentCursor({ getItem: (name) => saved.get(name) ?? null }, key)).toBe(50)
+  })
+
+  it('keeps opponent names stable within a tournament and changes them in the next', () => {
+    const first = selectTournamentHand(catalog, 8, 'random', 0)!
+    const later = selectTournamentHand(catalog, 8, 'random', 49)!
+    const next = selectTournamentHand(catalog, 8, 'random', 50)!
+    expect(first.names).toEqual(later.names)
+    expect(next.names).not.toEqual(first.names)
+    const note = catalog.groups['8:random'].flatMap((group) => group.notes)[0]
+    expect(tournamentNoteCopy(note, 'Mira', 'en').observation).toContain(`${note.hits}/${note.observed}`)
+    expect(tournamentNoteCopy(note, 'Mira', 'ua').advice.length).toBeGreaterThan(20)
+  })
+
+  it('keeps shown notes in a deduplicated local journal across tournament changes', () => {
+    const values = new Map<string, string>()
+    const storage = { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value) } }
+    const first = catalog.groups['8:random'][0].notes[0]
+    const selection = selectTournamentHand(catalog, 8, 'random', first.triggerHand - 1)!
+    rememberTournamentNote(storage, selection, first)
+    rememberTournamentNote(storage, selection, first)
+    expect(readTournamentJournal(storage)).toHaveLength(1)
+    const second = catalog.groups['8:random'][1].notes[0]
+    const nextSelection = selectTournamentHand(catalog, 8, 'random', 50 + second.triggerHand - 1)!
+    rememberTournamentNote(storage, nextSelection, second)
+    expect(readTournamentJournal(storage).map((entry) => entry.number)).toEqual([2, 1])
+  })
+})

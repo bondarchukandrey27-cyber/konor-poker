@@ -744,6 +744,36 @@ button {
   white-space: nowrap;
 }
 
+.tournament-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 14px;
+  margin: 4px 0 12px;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--control);
+}
+
+.tournament-strip strong { color: var(--text); font-size: 0.85rem; }
+.tournament-strip span { color: var(--muted); font-size: 0.75rem; }
+
+.tournament-note {
+  margin: 10px 0 14px;
+  padding: 10px 13px;
+  border: 1px solid rgba(242, 201, 76, 0.4);
+  border-left: 3px solid #f2c94c;
+  border-radius: 9px;
+  background: var(--control);
+}
+
+.tournament-note strong { color: #f2c94c; font-size: 0.82rem; }
+.tournament-note p { margin: 6px 0 4px; font-size: 0.86rem; }
+.tournament-note small { color: var(--muted); font-size: 0.78rem; line-height: 1.4; }
+.seat-note-ring { animation: seat-pulse 1.5s ease-in-out infinite; }
+
 .verdict__muted {
   color: var(--muted);
 }
