@@ -765,10 +765,6 @@ button {
 .tournament-finish__eyebrow { color: var(--muted); font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; }
 .tournament-finish .score { margin: 22px 0; }
 .tournament-finish .btn { margin-top: 14px; min-width: 160px; }
-.info-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; }
-.info-grid article { padding:12px; border:1px solid var(--border); border-radius:10px; }
-.info-grid h3 { margin:0 0 6px; }
-.info-grid p { margin:0 0 8px; color:var(--muted); font-size:.88rem; }
 
 .verdict__muted {
   color: var(--muted);
