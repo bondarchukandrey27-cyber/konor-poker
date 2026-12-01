@@ -1,0 +1,57 @@
+import { describe, expect, it } from 'vitest'
+import { computeProfileStats } from './profileStats'
+
+describe('profile statistics', () => {
+  it('counts only saved, graded hero decisions and groups real hand history', () => {
+    const stats = computeProfileStats([
+      {
+        is_correct: true, hero_position: 'BTN',
+        actions: [
+          { position: 'BTN', street: 'flop', grade: 'correct' },
+          { position: 'BB', street: 'flop', grade: 'wrong' },
+          { position: 'BTN', street: 'turn', grade: 'partial' },
+        ],
+      },
+      { is_correct: false, hero_position: 'BB', actions: [{ position: 'BB', grade: 'wrong' }] },
+      { is_correct: null, hero_position: 'BTN', actions: [] },
+    ])
+    expect(stats.hands).toBe(3)
+    expect(stats.gradedHands).toBe(2)
+    expect(stats.correctHands).toBe(1)
+    expect(stats.decisions).toBe(3)
+    expect(stats.correctDecisions).toBe(1)
+    expect(stats.partialDecisions).toBe(1)
+    expect(stats.accuracy).toBeCloseTo(1 / 3)
+    expect(stats.byPosition.BTN.hands).toBe(2)
+    expect(stats.byStreet.flop.decisions).toBe(1)
+    expect(stats.byStreet.turn.partialDecisions).toBe(1)
+    expect(stats.byStreet.preflop.decisions).toBe(1)
+  })
+
+  it('keeps low-volume players developing and derives style from saved actions only', () => {
+    const rows = Array.from({ length: 120 }, (_, i) => ({
+      is_correct: true,
+      hero_position: 'BTN',
+      actions: [{ position: 'BTN', grade: 'correct', selected: i % 3 === 0 ? 'Raise to 2.5 BB' : i % 3 === 1 ? 'Call' : 'Fold' }],
+    }))
+    const stats = computeProfileStats(rows)
+    expect(stats.archetype.name).not.toBe('developing')
+    expect(stats.actionCounts.raise).toBe(40)
+    expect(stats.actionCounts.call).toBe(40)
+    expect(stats.actionCounts.fold).toBe(40)
+    expect(computeProfileStats(rows.slice(0, 20)).archetype.name).toBe('developing')
+  })
+
+  it('counts only explicitly versioned new strategy ratings, never retroactively labels legacy rows', () => {
+    const stats = computeProfileStats([{ is_correct: false, hero_position: 'BTN', actions: [
+      { position: 'BTN', grade: 'wrong', selected: 'Fold' },
+      { position: 'BTN', grade: 'correct', selected: 'Call', rating_version: 'strategy-frequency-v1', strategy_frequency: 0.44 },
+      { position: 'BTN', grade: 'partial', selected: 'Raise', rating_version: 'strategy-frequency-v1', strategy_frequency: 0.1 },
+    ] }])
+    expect(stats.ratedDecisions).toBe(2)
+    expect(stats.ratingCounts).toEqual({ green: 1, yellow: 1, red: 0 })
+    expect(stats.creatureCounts.dolphin).toBe(1)
+    expect(stats.creatureCounts.octopus).toBe(1)
+    expect(stats.creatureCounts.fish).toBe(0)
+  })
+})

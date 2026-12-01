@@ -1,0 +1,105 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { useLanguage } from '@/lib/i18n'
+import styles from './ProfilePage.module.css'
+import { TopNav } from './TopNav'
+import { SeaCharacter } from './KonorCoach'
+
+interface Bucket {
+  hands: number
+  gradedHands: number
+  correctHands: number
+  decisions: number
+  correctDecisions: number
+  partialDecisions: number
+}
+interface ProfileResponse {
+  profile: { display_name: string | null; username: string | null; avatar_url: string | null }
+  stats: Bucket & { accuracy: number | null; byPosition: Record<string, Bucket>; byStreet: Record<string, Bucket>; ratedDecisions: number; ratingCounts: { green: number; yellow: number; red: number }; creatureCounts: { fish: number; octopus: number; dolphin: number; barracuda: number; shark: number }; archetype?: { name: string; decisions: number; aggression: number | null; participation: number | null } }
+}
+
+export function ProfilePage() {
+  const { t } = useLanguage()
+  const [data, setData] = useState<ProfileResponse | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    let cancelled = false
+    async function load() {
+      const initData = window.Telegram?.WebApp?.initData
+      if (!initData) {
+        setError('Profile data is available only inside Telegram.')
+        setLoading(false)
+        return
+      }
+      try {
+        const response = await fetch('/api/profile', { headers: { 'X-Telegram-Init-Data': initData } })
+        const result = await response.json()
+        if (!response.ok) throw new Error(result.error || 'Could not load profile data')
+        if (!cancelled) setData(result as ProfileResponse)
+      } catch (loadError) {
+        if (!cancelled) setError(loadError instanceof Error ? loadError.message : 'Could not load profile data')
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    }
+    void load()
+    return () => { cancelled = true }
+  }, [])
+
+  const formatStreet = (street: string) => t(street[0]?.toUpperCase() + street.slice(1))
+
+  return (
+    <main className="page">
+      <TopNav active="profile" setupParams={new URLSearchParams()} />
+      <section className="card">
+        <div className={styles.profileHead}>
+          {data?.profile.avatar_url ? <img className={styles.avatar} src={data.profile.avatar_url} alt="" /> : <div className={`${styles.avatar} ${styles.avatarEmpty}`} aria-hidden>♠</div>}
+          <div>
+            <h1>{data?.profile.display_name || t('Your profile')}</h1>
+            {data?.profile.username && <p className="muted">@{data.profile.username}</p>}
+            <p className="muted">{t('Statistics are based on saved training results.')}</p>
+          </div>
+        </div>
+      </section>
+      {loading ? <section className="card"><p>{t('Loading history…')}</p></section>
+        : error ? <section className="card"><p>{t(error)}</p></section>
+          : !data || data.stats.hands === 0 ? <section className="card"><p>{t('No saved hands yet. Play a hand to start your statistics.')}</p></section>
+            : <>
+              <section className={`card ${styles.stats}`}>
+                <div className={styles.stat}><strong>{data.stats.hands}</strong><span>{t('Played hands')}</span></div>
+                <div className={styles.stat}><strong>{data.stats.ratedDecisions}</strong><span>{t('Rated decisions')}</span></div>
+              </section>
+              <section className={`card ${styles.archetype}`}>
+                <h2>{t('Player style')}</h2>
+                <strong>{t(data.stats.archetype?.name ?? 'developing')}</strong>
+                <p className="muted">{t(data.stats.archetype?.name === 'developing' ? 'Play at least 100 decisions to reveal a style.' : 'Style is estimated from your saved action frequencies and updates as you play.')}</p>
+              </section>
+              <section className="card">
+                <h2>{t('Decision ratings')}</h2>
+                <p className="muted">{data.stats.ratedDecisions ? t('Ratings summarize how often saved strategy charts recommend your choices.') : t('New ratings will appear as you play. Older history is not reclassified.')}</p>
+                <div className={styles.colorRatings}><span>{t('GREEN')} <strong>{data.stats.ratingCounts.green}</strong></span><span>{t('YELLOW')} <strong>{data.stats.ratingCounts.yellow}</strong></span><span>{t('RED')} <strong>{data.stats.ratingCounts.red}</strong></span></div>
+                <div className={styles.ratingRow}>{(['fish', 'octopus', 'dolphin', 'barracuda', 'shark'] as const).map((rating) => <div key={rating}><SeaCharacter species={rating} label={t(rating)} /><span>{t(rating)}</span><strong>{data.stats.creatureCounts[rating]}</strong></div>)}</div>
+              </section>
+              <section className="card">
+                <h2>{t('By position')}</h2>
+                <div className={styles.table}>
+                  {Object.entries(data.stats.byPosition).sort(([a], [b]) => a.localeCompare(b)).map(([position, stats]) => (
+                    <div className={styles.tableRow} key={position}><strong>{position}</strong><span>{stats.hands} {t('Hands')}</span><span>{stats.decisions} {t('Decisions')}</span></div>
+                  ))}
+                </div>
+              </section>
+              <section className="card">
+                <h2>{t('By street')}</h2>
+                <div className={styles.table}>
+                  {Object.entries(data.stats.byStreet).sort(([a], [b]) => a.localeCompare(b)).map(([street, stats]) => (
+                    <div className={styles.tableRow} key={street}><strong>{formatStreet(street)}</strong><span>{stats.decisions} {t('Decisions')}</span></div>
+                  ))}
+                </div>
+              </section>
+            </>}
+    </main>
+  )
+}

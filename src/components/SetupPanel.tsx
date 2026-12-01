@@ -1,18 +1,16 @@
 'use client'
 
 import { useState } from 'react'
+import { useLanguage } from '@/lib/i18n'
 import type { RangeEntry } from '@/data/types'
 import { PLAYER_COUNTS } from '@/lib/positions'
 import {
-  FORMAT_LABELS,
-  FORMATS,
   hasOpenSizeChoice,
   OPEN_SIZES,
   RANGE_TYPE_DESCRIPTIONS,
   RANGE_TYPE_LABELS,
   rangeTypeOptions,
   stackOptions,
-  type Format,
   type RangeType,
 } from '@/lib/scenarios'
 import { THEMES, THEME_SWATCHES, type Theme } from '@/lib/theme'
@@ -32,31 +30,32 @@ interface Props {
 }
 
 export function SetupPanel({ state, onChange, theme, onTheme, userRangesText, onUserRangesText, template }: Props) {
+  const { t } = useLanguage()
   const [open, setOpen] = useState(false)
   const description = RANGE_TYPE_DESCRIPTIONS[state.rangeType]
-  const stacks = stackOptions(state.format)
+  const stacks = stackOptions('mtt')
 
   return (
     <div className="card" style={{ padding: 0 }}>
       <button type="button" className="setup-toggle" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
         <span className="setup-toggle__left">
           <SlidersIcon />
-          Customize setup
+          {t('Customize setup')}
         </span>
         <span aria-hidden>{open ? '︿' : '﹀'}</span>
       </button>
 
       {open && (
         <div className="setup-body">
-          <div className="setup-section">RANGE SOURCE</div>
+          <div className="setup-section">{t('RANGE SOURCE')}</div>
           <div className="subcard">
             <div className="field">
-              <div className="field__label">Source</div>
+              <div className="field__label">{t('Source')}</div>
               <Segmented<Source>
-                ariaLabel="Range source"
+                ariaLabel={t('Range source')}
                 options={[
-                  { value: 'builtin', label: 'Built-in' },
-                  { value: 'user', label: 'Your ranges' },
+                  { value: 'builtin', label: t('Built-in') },
+                  { value: 'user', label: t('Your ranges') },
                 ]}
                 value={state.source}
                 onChange={(source) => onChange({ source })}
@@ -65,31 +64,12 @@ export function SetupPanel({ state, onChange, theme, onTheme, userRangesText, on
           </div>
           {state.source === 'user' && <UserRangesEditor text={userRangesText} onSave={onUserRangesText} template={template} />}
 
-          <div className="setup-section">GAME SETUP</div>
+          <div className="setup-section">{t('GAME SETUP')}</div>
           <div className="subcard">
             <div className="field">
-              <div className="field__label">
-                Format
-                <span
-                  className="info"
-                  title="Cash sets are 100bb deep without antes. MTT sets assume a big blind ante and come in five stack depths."
-                >
-                  i
-                </span>
-              </div>
-              <Segmented<Format>
-                ariaLabel="Format"
-                options={FORMATS.map((f) => ({ value: f, label: FORMAT_LABELS[f] }))}
-                value={state.format}
-                onChange={(format) => onChange({ format })}
-              />
-            </div>
-          </div>
-          <div className="subcard">
-            <div className="field">
-              <div className="field__label">Players</div>
+              <div className="field__label">{t('Players')}</div>
               <Segmented<number>
-                ariaLabel="Players"
+                ariaLabel={t('Players')}
                 options={PLAYER_COUNTS.map((p) => ({ value: p, label: String(p) }))}
                 value={state.players}
                 onChange={(players) => onChange({ players: players as ViewerState['players'] })}
@@ -99,15 +79,15 @@ export function SetupPanel({ state, onChange, theme, onTheme, userRangesText, on
           <div className="subcard">
             <div className="field">
               <div className="field__label">
-                Stack
+                {t('Stack')}
                 {stacks.length === 1 && (
-                  <span className="info" title="Cash charts are only available at 100bb. Switch to MTT for shorter stacks.">
+                  <span className="info" title={t('MTT stack depth.')}>
                     i
                   </span>
                 )}
               </div>
               <Segmented<number>
-                ariaLabel="Stack"
+                ariaLabel={t('Stack')}
                 options={stacks.map((s) => ({ value: s, label: `${s} bb` }))}
                 value={state.stack}
                 onChange={(stack) => onChange({ stack: stack as ViewerState['stack'] })}
@@ -117,33 +97,33 @@ export function SetupPanel({ state, onChange, theme, onTheme, userRangesText, on
           <div className="subcard">
             <div className="field">
               <div className="field__label">
-                Range Type
-                <span className="info" title="How mixed solver strategies are simplified into a chart. Simple and Pro exist for cash only.">
+                {t('Range Type')}
+                <span className="info" title={t('How solver strategies are simplified into a chart.')}>
                   i
                 </span>
               </div>
               <Segmented<RangeType>
-                ariaLabel="Range type"
-                options={rangeTypeOptions(state.format).map((t) => ({ value: t, label: RANGE_TYPE_LABELS[t] }))}
+                ariaLabel={t('Range type')}
+                options={rangeTypeOptions('mtt').map((t) => ({ value: t, label: RANGE_TYPE_LABELS[t] }))}
                 value={state.rangeType}
                 onChange={(rangeType) => onChange({ rangeType })}
               />
               <div className="callout">
-                <strong>{description.lead}</strong> {description.text}
+                <strong>{t(description.lead)}</strong> {t(description.text)}
               </div>
             </div>
           </div>
-          {hasOpenSizeChoice(state) && (
+          {hasOpenSizeChoice({ ...state, format: 'mtt' }) && (
             <div className="subcard">
               <div className="field">
                 <div className="field__label">
-                  Open size
-                  <span className="info" title="The cash GTO sets were solved for three raise-first-in sizes. The small blind opens 0.5bb larger.">
+                  {t('Open size')}
+                  <span className="info" title={t('Open size.')}>
                     i
                   </span>
                 </div>
                 <Segmented<number>
-                  ariaLabel="Open size"
+                  ariaLabel={t('Open size')}
                   options={OPEN_SIZES.map((s) => ({ value: s, label: `${s} bb` }))}
                   value={state.openSize}
                   onChange={(openSize) => onChange({ openSize: openSize as ViewerState['openSize'] })}
@@ -152,22 +132,22 @@ export function SetupPanel({ state, onChange, theme, onTheme, userRangesText, on
             </div>
           )}
 
-          <div className="setup-section">THEME</div>
+          <div className="setup-section">{t('THEME')}</div>
           <div className="theme-picker">
             <div className="theme-picker__box">
-              <div className="theme-picker__title">Select theme</div>
+              <div className="theme-picker__title">{t('Select theme')}</div>
               <div className="theme-picker__row">
-                {THEMES.map((t) => (
+                {THEMES.map((themeName) => (
                   <button
-                    key={t}
+                    key={themeName}
                     type="button"
-                    className={`theme-swatch${t === theme ? ' theme-swatch--active' : ''}`}
-                    onClick={() => onTheme(t)}
-                    aria-label={`${t} theme`}
-                    aria-pressed={t === theme}
+                    className={`theme-swatch${themeName === theme ? ' theme-swatch--active' : ''}`}
+                    onClick={() => onTheme(themeName)}
+                    aria-label={t(`${themeName} theme`)}
+                    aria-pressed={themeName === theme}
                   >
-                    <span style={{ background: THEME_SWATCHES[t].raise }} />
-                    <span style={{ background: THEME_SWATCHES[t].call }} />
+                    <span style={{ background: THEME_SWATCHES[themeName].raise }} />
+                    <span style={{ background: THEME_SWATCHES[themeName].call }} />
                   </button>
                 ))}
               </div>

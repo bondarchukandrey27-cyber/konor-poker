@@ -1,3 +1,4 @@
+import type { EvHistoryFields } from './strategyAssessment'
 import type { RangeEntry } from '@/data/types'
 import {
   dealTable,
@@ -63,6 +64,27 @@ export interface MttHandSetup {
   players: PlayerCount
   rangeType: MttRangeType
   seat?: Position
+  /** Optional tournament stack assignment, used by offline hand generation. */
+  stacks?: readonly number[]
+}
+
+export interface MttActionRecord extends EvHistoryFields {
+  position: Position
+  action: Action
+  label: string
+  amount: number
+  stack_before: number
+  stack_after: number
+  scenario: Scenario
+  villain?: Position
+  effective_stack: Stack
+  weights: {
+    raise: number
+    call: number
+    fold: number
+  }
+  grade: 'correct' | 'partial' | 'wrong' | null
+  strategy_frequency?: number
 }
 
 export interface MttHandState {
@@ -79,6 +101,7 @@ export interface MttHandState {
   endReason?: string
   validFlop: boolean
   unsupportedReason?: string
+  actionHistory: MttActionRecord[]
 }
 
 export type MttRangeSets = Partial<Record<Stack, RangeEntry[]>>
@@ -131,9 +154,19 @@ function shuffle<T>(items: T[], rng: Rng): T[] {
 export function createMttStackAssignments(
   players: PlayerCount,
   rng: Rng = Math.random,
+  stackOverrides?: readonly number[],
 ): MttStackProfile[] {
   const positions = positionsFor(players)
-  const stacks = shuffle(stackProfile(players), rng)
+  if (stackOverrides && (
+    stackOverrides.length !== players ||
+    stackOverrides.some((stack) => !Number.isFinite(stack) || stack <= 0)
+  )) {
+    throw new Error(`Expected ${players} positive finite stack values.`)
+  }
+  const stacks = shuffle(
+    stackOverrides ? [...stackOverrides] : stackProfile(players),
+    rng,
+  )
 
   return positions.map((position, index) => ({
     position,
@@ -195,6 +228,11 @@ function currentBet(state: MttHandState): number {
     0,
     ...state.seats.map((seat) => seat.streetCommitted),
   )
+}
+
+/** Chips needed to match the live street wager; dead antes are excluded. */
+export function callContribution(targetBet: number, streetContribution: number, availableStack: number): number {
+  return Math.min(Math.max(0, targetBet - streetContribution), Math.max(0, availableStack))
 }
 
 function updatePot(state: MttHandState): number {
@@ -429,6 +467,7 @@ function applyAction(
   index: number,
   action: Action,
   decision: MttDecision,
+  grade: 'correct' | 'partial' | 'wrong' | null = null,
 ): MttHandState {
   const seats = state.seats.map((seat) => ({ ...seat }))
   const seat = seats[index]
@@ -437,6 +476,7 @@ function applyAction(
     ...state,
     seats,
     acted: [...state.acted],
+    actionHistory: [...state.actionHistory],
   }
 
   seat.lastDecision = decision
@@ -453,10 +493,7 @@ function applyAction(
   if (action === 'call') {
     seat.enteredPot = true
 
-    const amount = Math.min(
-      Math.max(0, bet - seat.streetCommitted),
-      available,
-    )
+    const amount = callContribution(bet, seat.streetCommitted, available)
 
     seat.committed += amount
     seat.streetCommitted += amount
@@ -523,6 +560,115 @@ function applyAction(
 
   next.pot = updatePot(next)
 
+  next.actionHistory.push({
+    position: seat.position,
+    action,
+    label: seat.lastAction ?? action,
+    amount: seat.committed - state.seats[index].committed,
+    stack_before: state.seats[index].remainingStack,
+    stack_after: seat.remainingStack,
+    scenario: decision.scenario,
+    villain: decision.villain,
+    effective_stack: decision.effectiveStack,
+    weights: { ...decision.weights },
+    grade,
+    strategy_frequency: decision.weights[action],
+  })
+
+  return next
+}
+
+export function playMttBotAction(
+  state: MttHandState,
+  setup: MttHandSetup,
+  rangeSets: MttRangeSets,
+  rng: Rng = Math.random,
+): MttHandState {
+  if (state.ended) return state
+
+  const active = activeSeats(state)
+  const able = playersAbleToAct(state)
+
+  if (active.length <= 1) return finish(state, 'uncontested')
+  if (able.length === 0) return finish(state, 'all-in')
+
+  const bet = currentBet(state)
+  const needsAction = able.some(
+    (seat) =>
+      !state.acted.includes(seat.position) ||
+      seat.streetCommitted < bet,
+  )
+
+  if (!needsAction) return finish(state, 'preflop-complete')
+
+  const selectedIndex = nextMttActorIndex(state)
+  if (selectedIndex < 0) return finish(state, 'preflop-complete')
+
+  const seat = state.seats[selectedIndex]
+
+  if (
+    state.raises === 0 &&
+    seat.position === 'BB' &&
+    state.acted.length === 0
+  ) {
+    return finish(state, 'walk')
+  }
+
+  if (isUnsupportedMultiwaySpot(state, seat.position)) {
+    return finish(
+      state,
+      'unsupported-range',
+      `Multiway pot is unsupported: ${seat.position} would be the third active participant.`,
+    )
+  }
+
+  const decision = decisionForMtt(
+    state,
+    setup,
+    rangeSets,
+    seat.position,
+  )
+
+  if (!decision) {
+    return finish(
+      state,
+      'unsupported-range',
+      `No supported range for ${seat.position} after ${state.raises} raises.`,
+    )
+  }
+
+  if (seat.position === state.hero) {
+    return {
+      ...state,
+      toAct: selectedIndex,
+      pot: updatePot(state),
+    }
+  }
+
+  let action: Action
+
+  try {
+    action = chooseMttAction(decision.weights, rng)
+  } catch (error) {
+    return finish(
+      state,
+      'invalid-random',
+      error instanceof Error ? error.message : 'Invalid RNG.',
+    )
+  }
+
+  const next = applyAction(
+    state,
+    setup,
+    selectedIndex,
+    action,
+    decision,
+  )
+
+  if (next.ended) return next
+
+  next.toAct = (selectedIndex + 1) % next.seats.length
+
   return next
 }
 
@@ -531,6 +677,7 @@ function advanceMttHand(
   setup: MttHandSetup,
   rangeSets: MttRangeSets,
   rng: Rng,
+  stopAtHero = false,
 ): MttHandState {
   let state = initial
   const count = state.seats.length
@@ -601,6 +748,14 @@ function advanceMttHand(
       )
     }
 
+    if (stopAtHero && seat.position === state.hero) {
+      return {
+        ...state,
+        toAct: selectedIndex,
+        pot: updatePot(state),
+      }
+    }
+
     let action: Action
 
     try {
@@ -640,10 +795,12 @@ export function startMttHand(
   setup: MttHandSetup,
   rng: Rng = Math.random,
   rangeSets: MttRangeSets = {},
+  stopAtHero = false,
 ): MttHandState {
   const assignments = createMttStackAssignments(
     setup.players,
     rng,
+    setup.stacks,
   )
 
   const cards = dealTable(setup.players, rng)
@@ -696,6 +853,7 @@ export function startMttHand(
     pot: 0,
     ended: false,
     validFlop: false,
+    actionHistory: [],
   }
 
   state.pot = updatePot(state)
@@ -705,6 +863,7 @@ export function startMttHand(
     setup,
     rangeSets,
     rng,
+    stopAtHero,
   )
 }
 
@@ -778,3 +937,134 @@ export function mttTableSummary(
     .join('\n')
 }
 
+
+// ------------------------------------------------------------------
+// Interactive MTT trainer
+
+export function startInteractiveMttHand(
+  setup: MttHandSetup,
+  rng: Rng = Math.random,
+  rangeSets: MttRangeSets = {},
+): MttHandState {
+  return startMttHand(setup, rng, rangeSets, true)
+}
+
+export function getMttHeroDecision(
+  state: MttHandState,
+  setup: MttHandSetup,
+  rangeSets: MttRangeSets,
+): MttDecision | null {
+  if (state.ended || state.toAct === null) return null
+
+  const seat = state.seats[state.toAct]
+
+  if (!seat || seat.position !== state.hero) return null
+  if (isUnsupportedMultiwaySpot(state, seat.position)) return null
+
+  return decisionForMtt(state, setup, rangeSets, state.hero)
+}
+
+export function applyMttHeroActionStep(
+  state: MttHandState,
+  setup: MttHandSetup,
+  rangeSets: MttRangeSets,
+  action: Action,
+  grade: 'correct' | 'partial' | 'wrong' | null = null,
+): MttHandState {
+  const decision = getMttHeroDecision(state, setup, rangeSets)
+
+  if (!decision || state.toAct === null) {
+    throw new Error('It is not Hero’s turn or the MTT spot is unsupported.')
+  }
+
+  const heroIndex = state.toAct
+  const next = applyAction(state, setup, heroIndex, action, decision, grade)
+
+  if (next.ended) return next
+
+  return {
+    ...next,
+    toAct: (heroIndex + 1) % next.seats.length,
+  }
+}
+export function playMttHeroAction(
+  state: MttHandState,
+  setup: MttHandSetup,
+  rangeSets: MttRangeSets,
+  action: Action,
+  rng: Rng = Math.random,
+): MttHandState {
+  const decision = getMttHeroDecision(state, setup, rangeSets)
+
+  if (!decision || state.toAct === null) {
+    throw new Error('It is not Hero’s turn or the MTT spot is unsupported.')
+  }
+
+  const heroIndex = state.toAct
+
+  let next = applyAction(
+    state,
+    setup,
+    heroIndex,
+    action,
+    decision,
+  )
+
+  if (next.ended) return next
+
+  next = {
+    ...next,
+    toAct: (heroIndex + 1) % next.seats.length,
+  }
+
+  return advanceMttHand(
+    next,
+    setup,
+    rangeSets,
+    rng,
+    true,
+  )
+}
+
+export function generateInteractiveMttHand(
+  setup: MttHandSetup,
+  rangeSets: MttRangeSets,
+  rng: Rng = Math.random,
+  maxAttempts = 1000,
+): {
+  hand: MttHandState
+  stats: MttGenerationStats
+} {
+  const stats: MttGenerationStats = {
+    attempts: 0,
+    accepted: 0,
+    rejected: 0,
+    rejectionReasons: {},
+  }
+
+  for (let i = 0; i < maxAttempts; i++) {
+    stats.attempts++
+
+    const hand = startInteractiveMttHand(setup, rng, rangeSets)
+    const decision = getMttHeroDecision(hand, setup, rangeSets)
+
+    if (decision) {
+      stats.accepted++
+      return { hand, stats }
+    }
+
+    stats.rejected++
+
+    const reason =
+      hand.unsupportedReason ??
+      hand.endReason ??
+      'hero-no-supported-decision'
+
+    stats.rejectionReasons[reason] =
+      (stats.rejectionReasons[reason] ?? 0) + 1
+  }
+
+  throw new Error(
+    `Could not generate an interactive MTT hand after ${maxAttempts} attempts.`,
+  )
+}

@@ -47,6 +47,36 @@ push to `main` triggers a production deploy. No configuration is needed: the
 build regenerates `public/ranges/` from `data/openSourcePokerData/` and serves
 the files as static assets.
 
+## Experimental MTT solver service
+
+The Rust service in `solver-service/` is a separate experimental backend for
+future MTT postflop solves. It is pinned to the upstream engine revision listed
+in `solver-service/THIRD-PARTY-NOTICES.md`. The trainer uses the exported
+BTN-vs-BB scenario where available; other eligible heads-up MTT hands can deal a
+new flop, reconstruct both ranges from the recorded preflop actions, and play
+through an interactive generated solver session. This is an experimental
+chipEV solve: it does not model payout pressure (ICM), multiway postflop, or
+showdown winners. The service holds the solved tree in memory and allows one
+active session at a time; abandoned sessions expire after 30 minutes.
+
+For local backend development, install Rust, then run these in separate
+terminals:
+
+```bash
+npm run solver:service
+npm run dev
+```
+
+The service listens on localhost port 8787 by default. Next.js proxies
+asynchronous job endpoints and requires valid Telegram Mini App authentication.
+For remote deployment, host the Rust service separately on a machine with
+sufficient memory, set `SOLVER_SERVICE_TOKEN` on that service, and configure
+`MTT_SOLVER_SERVICE_URL` and the matching `MTT_SOLVER_SERVICE_TOKEN` on the
+Next.js server. Do not bind the Rust service publicly without a token. A full
+flop solve can require multiple gigabytes of memory and take minutes. The
+service estimates memory before allocating solver storage and rejects a job
+that exceeds its configured limit.
+
 ## Range data
 
 Built-in charts are generated, not hand-written. `scripts/build-ranges.mjs` reads

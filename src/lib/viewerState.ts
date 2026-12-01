@@ -48,9 +48,17 @@ export function normalize(state: ViewerState): ViewerState {
   const heroes = heroOptions(state.scenario, state.players)
   const hero = heroes.includes(state.hero) ? state.hero : heroes[heroes.length - 1]
   const base = { ...state, stack, rangeType, hero }
-  if (!SCENARIO_SHAPE[state.scenario].needsVillain) return { ...base, villain: undefined }
+
+  if (!SCENARIO_SHAPE[state.scenario].needsVillain) {
+    return { ...base, villain: undefined }
+  }
+
   const villains = villainOptions(state.scenario, state.players, hero)
-  const villain = state.villain && villains.includes(state.villain) ? state.villain : villains[0]
+  const villain =
+    state.villain && villains.includes(state.villain)
+      ? state.villain
+      : villains[0]
+
   return { ...base, villain }
 }
 
@@ -64,6 +72,7 @@ export function fromSearchParams(params: URLSearchParams): ViewerState {
   const scenario = params.get('scenario')
   const hero = params.get('hero')
   const villain = params.get('villain')
+
   return normalize({
     source: source === 'user' ? 'user' : 'builtin',
     format: isFormat(format) ? format : DEFAULT_STATE.format,
@@ -78,22 +87,37 @@ export function fromSearchParams(params: URLSearchParams): ViewerState {
 }
 
 /** Only the parameters that select a range set and table size. Shared between the viewer and the game modes. */
-export function toSetupSearchParams(state: Pick<ViewerState, keyof GameSetup | 'players'>): URLSearchParams {
+export function toSetupSearchParams(
+  state: Pick<ViewerState, keyof GameSetup | 'players'>,
+): URLSearchParams {
   const params = new URLSearchParams()
+
   params.set('format', state.format)
   params.set('rangeType', state.rangeType)
-  if (hasOpenSizeChoice(state)) params.set('open', String(state.openSize))
+
+  if (hasOpenSizeChoice(state)) {
+    params.set('open', String(state.openSize))
+  }
+
   params.set('players', String(state.players))
   params.set('stack', String(state.stack))
+
   return params
 }
 
 export function toSearchParams(state: ViewerState): URLSearchParams {
   const params = toSetupSearchParams(state)
-  if (state.source !== 'builtin') params.set('source', state.source)
+
+  if (state.source !== 'builtin') {
+    params.set('source', state.source)
+  }
+
   params.set('scenario', state.scenario)
   params.set('hero', state.hero)
-  if (state.villain) params.set('villain', state.villain)
+
+  if (state.villain) {
+    params.set('villain', state.villain)
+  }
+
   return params
 }
-

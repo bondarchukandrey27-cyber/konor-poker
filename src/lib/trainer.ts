@@ -18,13 +18,12 @@ export function bestIndex(probs: number[]): number {
   return best
 }
 
-/**
- * Correct when the guess is the most frequent option, partial when the chart
- * plays it some of the time (mixed strategies), wrong otherwise.
- */
+/** Strategy-conformity bands, not EV: >=20% green, >0..<20% yellow, absent red. */
 export function gradeIndex(probs: number[], guess: number): Grade {
-  if (guess === bestIndex(probs)) return 'correct'
-  return probs[guess] > 0 ? 'partial' : 'wrong'
+  const raw = probs[guess]
+  if (!Number.isFinite(raw) || raw <= 0) return 'wrong'
+  const percent = raw <= 1 ? raw * 100 : raw
+  return percent >= 20 ? 'correct' : 'partial'
 }
 
 export interface Score {

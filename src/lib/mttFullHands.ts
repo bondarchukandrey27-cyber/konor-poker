@@ -1,0 +1,174 @@
+import type { MttTerminalEv } from './mttPreflopEv'
+import type { MttHandState } from './mttHandSim'
+import type { MttSolverDecision, MttSolverEvent, MttSolverStep } from './mttSolverClient'
+import type { Action } from './range'
+import type { Stack } from './scenarios'
+import type { PlayerCount, Position } from './positions'
+
+export interface MttFullHandPreflopDecision {
+  ev?: MttTerminalEv
+  state: MttHandState
+  scenario: string
+  villain?: Position
+  effectiveStack: number
+  weights: { raise: number; call: number; fold: number }
+  expectedAction: Action
+}
+
+export interface MttFullHandScript {
+  version: 1
+  id: string
+  format: 'mtt'
+  rangeType: 'gto'
+  stack: Stack
+  players: PlayerCount
+  hero: Position
+  villain: Position
+  heroCards: string[]
+  villainCards: string[]
+  board: string[]
+  preflop: {
+    decisions: MttFullHandPreflopDecision[]
+    completed: MttHandState
+  }
+  postflop: {
+    allInPreflop: boolean
+    events: MttSolverEvent[]
+    result?: { winner: 'hero' | 'villain' | 'split'; heroHand: string; villainHand: string }
+    solver: {
+      iterations: number
+      exploitability_pct_of_pot: number | null
+      payoff_unit: 'chips' | 'cste'
+    } | null
+  }
+}
+
+export interface MttFullHandIndexEntry {
+  id: string
+  stack: Stack
+  players: PlayerCount
+  hero: Position
+  villain: Position
+  board: string[]
+  allInPreflop: boolean
+}
+
+export interface MttFullHandIndex {
+  format: 'konor-mtt-full-hands'
+  version: 1
+  count: number
+  rangeType: 'gto'
+  solver: 'chipEV'
+  includesICM: false
+  hands: MttFullHandIndexEntry[]
+}
+
+const BASE = '/mtt-full-hands'
+const cache = new Map<string, Promise<unknown>>()
+
+function loadJson<T>(url: string): Promise<T> {
+  let pending = cache.get(url) as Promise<T> | undefined
+  if (!pending) {
+    pending = fetch(url).then(async (response) => {
+      if (!response.ok) throw new Error(`Could not load ${url} (${response.status}).`)
+      return response.json() as Promise<T>
+    })
+    pending.catch(() => cache.delete(url))
+    cache.set(url, pending)
+  }
+  return pending
+}
+
+/** Restore the flop/turn/river display order when the solver canonicalizes a board's card order. */
+export function normalizeMttFullHandBoards(hand: MttFullHandScript): MttFullHandScript {
+  let dealtBoard = hand.board.slice(0, 3)
+  const events = hand.postflop.events.map((event): MttSolverEvent => {
+    if (event.type === 'deal') {
+      const expected = new Set(dealtBoard)
+      const eventBoard = new Set(event.board)
+      const board = eventBoard.size === expected.size && [...expected].every((card) => eventBoard.has(card))
+        ? [...dealtBoard]
+        : event.board
+      dealtBoard = [...dealtBoard, event.card]
+      return { ...event, board }
+    }
+
+    if (event.type === 'decision') {
+      const expected = new Set(dealtBoard)
+      const eventBoard = new Set(event.board)
+      if (eventBoard.size === expected.size && [...expected].every((card) => eventBoard.has(card))) {
+        return { ...event, board: [...dealtBoard] }
+      }
+    }
+    return event
+  })
+
+  return { ...hand, postflop: { ...hand.postflop, events } }
+}
+
+export function loadMttFullHandIndex(): Promise<MttFullHandIndex> {
+  return loadJson<MttFullHandIndex>(`${BASE}/index.json`)
+}
+
+export function loadMttFullHand(id: string): Promise<MttFullHandScript> {
+  if (!/^[a-z0-9-]+$/i.test(id)) throw new Error('Invalid MTT hand id.')
+  return loadJson<MttFullHandScript>(`${BASE}/${id}.json`).then(normalizeMttFullHandBoards)
+}
+
+export function pickMttFullHand(
+  index: MttFullHandIndex,
+  filter: { stack?: Stack; players?: PlayerCount; hero?: Position } = {},
+  rng: () => number = Math.random,
+): MttFullHandIndexEntry | null {
+  const eligible = index.hands.filter((hand) =>
+    (filter.stack === undefined || hand.stack === filter.stack) &&
+    (filter.players === undefined || hand.players === filter.players) &&
+    (filter.hero === undefined || hand.hero === filter.hero),
+  )
+  if (eligible.length === 0) return null
+  const value = rng()
+  if (!Number.isFinite(value) || value < 0 || value >= 1) {
+    throw new Error('Random generator must return a value in [0, 1).')
+  }
+  return eligible[Math.floor(value * eligible.length)]
+}
+
+export function nextMttFullHandSolverStep(
+  events: readonly MttSolverEvent[],
+  fromIndex: number,
+  heroPlayer: 0 | 1,
+): { step: MttSolverStep; nextIndex: number } {
+  let index = fromIndex
+  const preceding: MttSolverEvent[] = []
+
+  while (index < events.length) {
+    const event = events[index]
+    index++
+    if (event.type === 'decision' && event.player === heroPlayer) {
+      const decision: MttSolverDecision = {
+        street: event.street,
+        board: event.board,
+        pot: event.pot,
+        stacks: event.stacks,
+        player: event.player,
+        combo: event.combo,
+        actions: event.actions,
+        frequencies: event.frequencies,
+        expected: event.expected,
+        action_evs: event.action_evs,
+        best_ev: event.best_ev,
+        action_ev_losses: event.action_ev_losses,
+        ev_unit: event.ev_unit,
+        solver_node_id: event.solver_node_id,
+      }
+      return { step: { events: preceding, decision, terminal: null }, nextIndex: index }
+    }
+
+    preceding.push(event)
+    if (event.type === 'terminal') {
+      return { step: { events: preceding, decision: null, terminal: event.result }, nextIndex: index }
+    }
+  }
+
+  return { step: { events: preceding, decision: null, terminal: null }, nextIndex: index }
+}

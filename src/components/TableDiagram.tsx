@@ -1,3 +1,5 @@
+import { useEffect, useRef, useState } from 'react'
+import type { CSSProperties } from 'react'
 import { POSITION_LABELS, positionsFor, type PlayerCount, type Position } from '@/lib/positions'
 
 interface Props {
@@ -10,6 +12,10 @@ acting?: Position
 folded?: ReadonlySet<Position>
 labels?: Partial<Record<Position, string>>
 pot?: number
+street?: string
+animationKey?: number
+winner?: Position | 'split'
+allIn?: ReadonlySet<Position>
 clickable?: ReadonlySet<Position>
 selected?: Position
 onSeatClick?: (position: Position) => void
@@ -42,12 +48,20 @@ acting,
 folded,
 labels,
 pot,
+street = 'preflop',
+animationKey = 0,
+winner,
+allIn,
 clickable,
 selected,
 onSeatClick,
 }: Props) {
 const order = positionsFor(players)
 const heroIdx = order.indexOf(hero)
+const [flights, setFlights] = useState<Array<{ id: number; from: [number, number]; to: [number, number]; kind: string; moving: boolean }>>([])
+const flightId = useRef(0)
+const flightTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+const previous = useRef<{ bets: Partial<Record<Position, number>>; pot: number; street: string; animationKey: number; folded: string; winner?: Position | 'split' } | null>(null)
 
 const seats = order.map((position, i) => {
 const k = (i - heroIdx + order.length) % order.length
@@ -62,13 +76,66 @@ return {
 
 })
 
+useEffect(() => {
+  const prior = previous.current
+  const foldedKey = [...(folded ?? [])].sort().join(',')
+  previous.current = { bets: { ...bets }, pot: pot ?? 0, street, animationKey, folded: foldedKey, winner }
+  if (!prior || prior.animationKey !== animationKey) {
+    setFlights([])
+    return
+  }
+
+  const nextFlights: typeof flights = []
+  const seatPoint = (position: Position) => seats.find((seat) => seat.position === position)
+  for (const position of order) {
+    const seat = seatPoint(position)
+    if (!seat) continue
+    const oldBet = prior.bets[position] ?? 0
+    const newBet = bets[position] ?? 0
+    const bx = CX + RX * 0.7 * Math.cos(seat.angle)
+    const by = CY + RY * 0.68 * Math.sin(seat.angle)
+    if (newBet > oldBet) {
+      nextFlights.push({ id: ++flightId.current, from: [seat.x, seat.y], to: [bx, by], kind: allIn?.has(position) ? 'all-in' : 'bet', moving: false })
+    } else if (newBet < oldBet && street !== 'preflop' && prior.street !== street) {
+      nextFlights.push({ id: ++flightId.current, from: [bx, by], to: [CX, CY], kind: 'collect', moving: false })
+    }
+  }
+  if (winner && winner !== prior.winner && winner !== 'split') {
+    const seat = seatPoint(winner)
+    if (seat) nextFlights.push({ id: ++flightId.current, from: [CX, CY], to: [seat.x, seat.y], kind: 'payout', moving: false })
+  }
+  if (foldedKey !== prior.folded) {
+    for (const position of order) {
+      if ((folded?.has(position) ?? false) && !prior.folded.split(',').includes(position)) {
+        const seat = seatPoint(position)
+        if (seat) nextFlights.push({ id: ++flightId.current, from: [seat.x, seat.y], to: [seat.x + Math.cos(seat.angle) * 24, seat.y + Math.sin(seat.angle) * 24], kind: 'fold', moving: false })
+      }
+    }
+  }
+  if (nextFlights.length === 0) return
+
+  if (flightTimer.current) clearTimeout(flightTimer.current)
+  setFlights(nextFlights)
+  const frame = window.requestAnimationFrame(() => {
+    setFlights((current) => current.map((flight) => ({ ...flight, moving: true })))
+  })
+  flightTimer.current = setTimeout(() => setFlights([]), 850)
+  return () => {
+    window.cancelAnimationFrame(frame)
+    if (flightTimer.current) clearTimeout(flightTimer.current)
+  }
+}, [bets, pot, street, animationKey, folded, winner, allIn, players, hero])
+
 return (
 <div className="table-wrap">
 <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Table with ${players} players, hero ${hero}`}>
 <ellipse        cx={CX}        cy={CY}        rx={RX}        ry={RY}        fill="none"        stroke="var(--accent)"        strokeWidth={1.5}      />
+    {winner && winner !== 'split' && <ellipse className="table-winner-ring" cx={CX} cy={CY} rx={RX - 5} ry={RY - 5} fill="none" stroke="var(--ok)" strokeWidth={2} />}
 
     {pot !== undefined && (
       <text
+        key={pot}
+        className="table-pot"
         x={CX}
         y={CY + 4}
         textAnchor="middle"
@@ -80,7 +147,7 @@ return (
       </text>
     )}
 
-    {seats.map(({ position, angle, x, y }) => {
+    {seats.map(({ position, angle, x, y }, i) => {
       const isHero = position === hero
       const isVillain = position === villain
       const isFolded = folded?.has(position) ?? false
@@ -101,7 +168,7 @@ return (
         <g
           key={position}
           opacity={isFolded && !isSelected ? 0.35 : 1}
-          className={isClickable ? 'seat seat--clickable' : 'seat'}
+          className={`seat${isClickable ? ' seat--clickable' : ''}${isFolded ? ' seat--folded' : ''}${position === acting ? ' seat--acting' : ''}${winner === position ? ' seat--winner' : ''}${allIn?.has(position) ? ' seat--all-in' : ''}`}
           role={isClickable ? 'button' : undefined}
           tabIndex={isClickable ? 0 : undefined}
           aria-label={isClickable ? `Show ${POSITION_LABELS[position]} range` : undefined}
@@ -128,6 +195,13 @@ return (
               strokeWidth={2}
               className="seat-pulse"
             />
+          )}
+
+          {!isFolded && (
+            <g key={`${animationKey}-${position}`} className="dealt-card-backs" aria-hidden="true" style={{ '--deal-delay': `${i * 32}ms` } as CSSProperties}>
+              <rect x={x - 30 * Math.cos(angle) - 5} y={y - 30 * Math.sin(angle) - 6} width={8} height={12} rx={1.5} fill="#233c59" stroke="#91a7c4" strokeWidth={0.7} transform={`rotate(-12 ${x - 26 * Math.cos(angle)} ${y - 24 * Math.sin(angle)})`} />
+              <rect x={x - 23 * Math.cos(angle) - 5} y={y - 23 * Math.sin(angle) - 6} width={8} height={12} rx={1.5} fill="#304d6e" stroke="#c1d0df" strokeWidth={0.7} transform={`rotate(8 ${x - 19 * Math.cos(angle)} ${y - 18 * Math.sin(angle)})`} />
+            </g>
           )}
 
           {isSelected && (
@@ -207,6 +281,7 @@ return (
           {bet !== undefined && (
             <g>
               <text
+                className="seat-wager"
                 x={bx - 7}
                 y={by + 4}
                 textAnchor="end"
@@ -231,6 +306,15 @@ return (
       )
     })}
   </svg>
+  <div className="table-chip-flights" aria-hidden="true">
+    {flights.map((flight) => (
+      <span
+        key={flight.id}
+        className={`table-chip-flight table-chip-flight--${flight.kind}${flight.moving ? ' table-chip-flight--moving' : ''}`}
+        style={{ left: `${(flight.moving ? flight.to[0] : flight.from[0]) / W * 100}%`, top: `${(flight.moving ? flight.to[1] : flight.from[1]) / H * 100}%` }}
+      ><i /><i /><i /></span>
+    ))}
+  </div>
 </div>
 
 )

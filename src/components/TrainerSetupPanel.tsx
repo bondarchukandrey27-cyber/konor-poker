@@ -20,6 +20,7 @@ import {
   type RangeType,
 } from "@/lib/scenarios";
 import { Segmented } from "./Segmented";
+import { useLanguage } from '@/lib/i18n';
 
 interface Props {
   setup: TrainerSetup;
@@ -29,6 +30,7 @@ interface Props {
 }
 
 export function TrainerSetupPanel({ setup, onChange, seatOnly }: Props) {
+  const { t } = useLanguage()
   const [open, setOpen] = useState(true);
   const stacks = stackOptions(setup.format);
 
@@ -40,7 +42,7 @@ export function TrainerSetupPanel({ setup, onChange, seatOnly }: Props) {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
       >
-        <span className="setup-toggle__left">Game setup</span>
+        <span className="setup-toggle__left">{t('Game setup')}</span>
         <span aria-hidden>{open ? "︿" : "﹀"}</span>
       </button>
 
@@ -48,19 +50,18 @@ export function TrainerSetupPanel({ setup, onChange, seatOnly }: Props) {
         <div className="setup-body">
           {seatOnly && (
             <p className="editor__help">
-              Full hands are generated from the Cash 100bb PTO charts at a 6-max
-              table.
+              {t('Full hands are generated from the Cash 100bb PTO charts at a 6-max table.')}
             </p>
           )}
           {!seatOnly && (
             <div className="subcard">
               <div className="field">
-                <div className="field__label">Format</div>
+                <div className="field__label">{t('Format')}</div>
                 <Segmented<Format>
-                  ariaLabel="Format"
+                  ariaLabel={t('Format')}
                   options={FORMATS.map((f) => ({
                     value: f,
-                    label: FORMAT_LABELS[f],
+                    label: t(FORMAT_LABELS[f]),
                   }))}
                   value={setup.format}
                   onChange={(format) => onChange({ format })}
@@ -71,9 +72,9 @@ export function TrainerSetupPanel({ setup, onChange, seatOnly }: Props) {
           {!seatOnly && (
             <div className="subcard">
               <div className="field">
-                <div className="field__label">Players</div>
+                <div className="field__label">{t('Players')}</div>
                 <Segmented<number>
-                  ariaLabel="Players"
+                  ariaLabel={t('Players')}
                   options={PLAYER_COUNTS.map((p) => ({
                     value: p,
                     label: String(p),
@@ -88,11 +89,11 @@ export function TrainerSetupPanel({ setup, onChange, seatOnly }: Props) {
           )}
           <div className="subcard">
             <div className="field">
-              <div className="field__label">Your seat</div>
+              <div className="field__label">{t('Your seat')}</div>
               <Segmented<Position | "random">
-                ariaLabel="Your seat"
+                ariaLabel={t('Your seat')}
                 options={[
-                  { value: "random", label: "Random" },
+                  { value: "random", label: t('Random') },
                   ...positionsFor(setup.players).map((p) => ({
                     value: p,
                     label: POSITION_LABELS[p],
@@ -108,9 +109,9 @@ export function TrainerSetupPanel({ setup, onChange, seatOnly }: Props) {
           {!seatOnly && stacks.length > 1 && (
             <div className="subcard">
               <div className="field">
-                <div className="field__label">Stack</div>
+                <div className="field__label">{t('Stack')}</div>
                 <Segmented<number>
-                  ariaLabel="Stack"
+                  ariaLabel={t('Stack')}
                   options={stacks.map((s) => ({ value: s, label: `${s} bb` }))}
                   value={setup.stack}
                   onChange={(stack) =>
@@ -124,16 +125,16 @@ export function TrainerSetupPanel({ setup, onChange, seatOnly }: Props) {
             <div className="subcard">
               <div className="field">
                 <div className="field__label">
-                  Range Type
+                  {t('Range Type')}
                   <span
                     className="info"
-                    title="PTO charts play one action per hand, so every question has a single right answer. Mixed charts grade a less frequent action as partially correct."
+                    title={t('PTO charts play one action per hand, so every question has a single right answer. Mixed charts grade a less frequent action as partially correct.')}
                   >
                     i
                   </span>
                 </div>
                 <Segmented<RangeType>
-                  ariaLabel="Range type"
+                  ariaLabel={t('Range type')}
                   options={rangeTypeOptions(setup.format).map((t) => ({
                     value: t,
                     label: RANGE_TYPE_LABELS[t],
@@ -147,9 +148,9 @@ export function TrainerSetupPanel({ setup, onChange, seatOnly }: Props) {
           {!seatOnly && hasOpenSizeChoice(setup) && (
             <div className="subcard">
               <div className="field">
-                <div className="field__label">Open size</div>
+                <div className="field__label">{t('Open size')}</div>
                 <Segmented<number>
-                  ariaLabel="Open size"
+                  ariaLabel={t('Open size')}
                   options={OPEN_SIZES.map((s) => ({
                     value: s,
                     label: `${s} bb`,

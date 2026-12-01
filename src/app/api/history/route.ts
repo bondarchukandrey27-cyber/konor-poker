@@ -4,6 +4,53 @@ import { verifyTelegramData } from '@/lib/telegramAuth'
 
 export const runtime = 'nodejs'
 
+export async function GET(request: NextRequest) {
+  try {
+    const initData = request.headers.get('x-telegram-init-data')
+
+    if (!initData) {
+      return NextResponse.json(
+        { error: 'Open Konor Poker inside Telegram to view your history' },
+        { status: 401 }
+      )
+    }
+
+    const user = verifyTelegramData(initData)
+
+    if (!user) {
+      return NextResponse.json(
+        { error: 'Invalid Telegram authentication' },
+        { status: 401 }
+      )
+    }
+
+    const supabaseAdmin = getSupabaseAdmin()
+
+    const { data, error } = await supabaseAdmin
+      .from('hand_history')
+      .select('id, format, range_type, players, hero_position, stack_bb, hero_hand, board, actions, result, is_correct, created_at')
+      .eq('telegram_id', user.id)
+      .order('created_at', { ascending: false })
+      .limit(100)
+
+    if (error) {
+      console.error('Hand history loading failed:', error.message)
+      return NextResponse.json(
+        { error: 'Could not load hand history' },
+        { status: 500 }
+      )
+    }
+
+    return NextResponse.json({ hands: data ?? [] })
+  } catch (error) {
+    console.error('History API error:', error)
+    return NextResponse.json(
+      { error: 'Internal server error' },
+      { status: 500 }
+    )
+  }
+}
+
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
@@ -76,7 +123,6 @@ export async function POST(request: NextRequest) {
 
     if (profileError) {
       console.error('Profile update failed:', profileError.message)
-
       return NextResponse.json(
         { error: 'Could not update profile' },
         { status: 500 }
@@ -105,7 +151,6 @@ export async function POST(request: NextRequest) {
 
     if (error) {
       console.error('Hand history save failed:', error.message)
-
       return NextResponse.json(
         { error: 'Could not save hand history' },
         { status: 500 }
@@ -118,7 +163,6 @@ export async function POST(request: NextRequest) {
     })
   } catch (error) {
     console.error('History API error:', error)
-
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }

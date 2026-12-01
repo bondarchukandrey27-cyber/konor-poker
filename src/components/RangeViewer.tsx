@@ -28,6 +28,7 @@ import { Segmented } from './Segmented'
 import { SetupPanel } from './SetupPanel'
 import { TableDiagram } from './TableDiagram'
 import { TopNav } from './TopNav'
+import { useLanguage } from '@/lib/i18n'
 
 interface LoadedSet {
   id: string
@@ -35,6 +36,7 @@ interface LoadedSet {
 }
 
 export function RangeViewer() {
+  const { t } = useLanguage()
   const searchParams = useSearchParams()
   const [state, setState] = useState<ViewerState>(() => fromSearchParams(new URLSearchParams(searchParams.toString())))
   const [theme, setTheme] = useState<Theme>('classic')
@@ -96,7 +98,7 @@ export function RangeViewer() {
   const head = headline(state.scenario, state, state.hero, state.villain)
   const bets = tableBets(state.scenario, state, state.hero, state.villain)
   const setLabel = set ? rangeSetLabel(set) : 'Built-in'
-  const subtitle = [head.subtitle, state.source === 'builtin' ? setLabel : 'Your ranges'].filter(Boolean).join(' · ')
+  const subtitle = [t(head.subtitle), state.source === 'builtin' ? t(setLabel) : t('Your ranges')].filter(Boolean).join(' · ')
 
   function update(patch: Partial<ViewerState>) {
     setState((prev) => normalize({ ...prev, ...patch }))
@@ -116,13 +118,13 @@ export function RangeViewer() {
 
   let emptyMessage: string
   if (state.source === 'user') {
-    emptyMessage = 'No chart in your ranges covers this spot. Add an entry in Customize setup → Your ranges.'
+    emptyMessage = t('No chart in your ranges covers this spot. Add an entry in Customize setup → Your ranges.')
   } else if (loadError) {
-    emptyMessage = `Could not load the built-in charts. ${loadError}`
+    emptyMessage = t('Could not load the built-in charts. {{error}}', { error: loadError ? t(loadError) : '' })
   } else if (!entries) {
-    emptyMessage = 'Loading charts…'
+    emptyMessage = t('Loading charts…')
   } else {
-    emptyMessage = `The ${setLabel} set has no chart for this spot.`
+    emptyMessage = t('The {{set}} set has no chart for this spot.', { set: t(setLabel) })
   }
 
   return (
@@ -132,12 +134,12 @@ export function RangeViewer() {
       <section className="card range-card">
         <div className="range-card__head">
           <div className="range-card__title">
-            <h2>{head.title}</h2>
+            <h2>{t(head.title)}</h2>
             {subtitle && <span>{subtitle}</span>}
           </div>
           <Segmented<RangeType>
             mini
-            ariaLabel="Quick range type"
+            ariaLabel={t('Quick range type')}
             options={[
               { value: 'pto', label: 'PTO' },
               { value: 'gto', label: 'GTO' },
@@ -154,11 +156,11 @@ export function RangeViewer() {
             <div className="hover-info" aria-live="polite">
               {hovered && hoveredWeights ? (
                 <>
-                  <strong>{hovered.label}</strong> · raise {Math.round(hoveredWeights.raise * 100)}% · call{' '}
-                  {Math.round(hoveredWeights.call * 100)}% · fold {Math.round(hoveredWeights.fold * 100)}%
+                  <strong>{hovered.label}</strong> · {t('Raise')} {Math.round(hoveredWeights.raise * 100)}% · {t('Call')}{' '}
+                  {Math.round(hoveredWeights.call * 100)}% · {t('Fold')} {Math.round(hoveredWeights.fold * 100)}%
                 </>
               ) : (
-                'Hover a hand for details'
+                t('Hover a hand for details')
               )}
             </div>
           </>
@@ -171,7 +173,7 @@ export function RangeViewer() {
         {resolved && resolved.notes.length > 0 && (
           <div className="notes">
             {resolved.notes.map((note) => (
-              <p key={note}>{note}</p>
+              <p key={note}>{t(note)}</p>
             ))}
           </div>
         )}
@@ -179,12 +181,12 @@ export function RangeViewer() {
 
       <section className="card">
         <div className="field">
-          <div className="field__label">Scenario</div>
+          <div className="field__label">{t('Scenario')}</div>
           <Segmented<Scenario>
-            ariaLabel="Scenario"
+            ariaLabel={t('Scenario')}
             options={SCENARIOS.map((s) => ({
               value: s,
-              label: SCENARIO_LABELS[s],
+              label: t(SCENARIO_LABELS[s]),
               disabled: entries !== null && !availableScenarios.has(s),
             }))}
             value={state.scenario}
@@ -195,9 +197,9 @@ export function RangeViewer() {
 
       <section className="card">
         <div className="field">
-          <div className="field__label">Hero position</div>
+          <div className="field__label">{t('Hero position')}</div>
           <Segmented<Position>
-            ariaLabel="Hero position"
+            ariaLabel={t('Hero position')}
             options={heroes.map((p) => ({ value: p, label: POSITION_LABELS[p] }))}
             value={state.hero}
             onChange={(hero) => update({ hero })}
@@ -208,9 +210,9 @@ export function RangeViewer() {
       {SCENARIO_SHAPE[state.scenario].needsVillain && (
         <section className="card">
           <div className="field">
-            <div className="field__label">Villain position</div>
+            <div className="field__label">{t('Villain position')}</div>
             <Segmented<Position>
-              ariaLabel="Villain position"
+              ariaLabel={t('Villain position')}
               options={villains.map((p) => ({ value: p, label: POSITION_LABELS[p] }))}
               value={state.villain}
               onChange={(villain) => update({ villain })}
@@ -232,9 +234,9 @@ export function RangeViewer() {
       />
 
       <footer className="footer">
-        Preflop charts for study only. Frequencies in spots after the open are shown given that the hero reached that spot.
+        {t('Preflop charts for study only. Frequencies in spots after the open are shown given that the hero reached that spot.')}
         <br />
-        MIT licensed. Contributions welcome.
+        {t('MIT licensed. Contributions welcome.')}
       </footer>
     </main>
   )

@@ -9,11 +9,12 @@ describe('grading', () => {
     expect(bestIndex([50, 50, 0])).toBe(0)
     expect(bestIndex([20, 50, 30])).toBe(1)
   })
-  it('grades the best option as correct, a played option as partial, and an unplayed one as wrong', () => {
-    const mixed = [0, 50, 50]
-    expect(gradeIndex(mixed, 1)).toBe('correct')
-    expect(gradeIndex(mixed, 2)).toBe('partial')
-    expect(gradeIndex(mixed, 0)).toBe('wrong')
+  it('grades by strategy support bands and does not penalize a substantial mixed action', () => {
+    expect(gradeIndex([0, 0.44, 0.56], 1)).toBe('correct')
+    expect(gradeIndex([0, 0.44, 0.56], 2)).toBe('correct')
+    expect(gradeIndex([19, 81], 0)).toBe('partial')
+    expect(gradeIndex([20, 80], 0)).toBe('correct')
+    expect(gradeIndex([0, 100], 0)).toBe('wrong')
   })
 })
 

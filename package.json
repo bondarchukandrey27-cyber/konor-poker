@@ -13,7 +13,13 @@
     "test": "vitest run",
     "check": "tsc --noEmit && vitest run",
     "build:hands": "node scripts/generate-hands.mjs",
-    "solve:flops": "node scripts/solve-postflop.mjs"
+    "solve:flops": "node scripts/solve-postflop.mjs",
+    "solver:service": "cargo run --release --manifest-path solver-service/Cargo.toml",
+    "generate:mtt-hands": "vite-node --config vitest.config.ts scripts/generate-mtt-hands.ts",
+    "generate:mtt-ev": "vite-node --config vitest.config.ts scripts/generate-mtt-action-evs.ts",
+    "generate:mtt-preflop-ev": "vite-node --config vitest.config.ts scripts/generate-mtt-preflop-ev.ts",
+    "audit:mtt-ev": "node scripts/audit-mtt-ev.mjs",
+    "audit:static-ev": "node scripts/audit-static-ev.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",

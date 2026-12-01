@@ -113,9 +113,13 @@ function convertSet(set) {
 
     const prevKey = def.prev ? keyName(def.prev, srcHero, def.prevHasVillain ? srcVillain : undefined) : null
     const prev = prevKey ? src[prevKey] : null
-    const raise = def.raise ? toNotation(conditional(src[keyName(def.raise, srcHero, srcVillain)], prev)) : ''
-    const call = def.call ? toNotation(conditional(src[keyName(def.call, srcHero, srcVillain)], prev)) : ''
-    if (!raise && !call) continue
+    const raiseSource = def.raise ? src[keyName(def.raise, srcHero, srcVillain)] : null
+    const callSource = def.call ? src[keyName(def.call, srcHero, srcVillain)] : null
+    const raise = def.raise ? toNotation(conditional(raiseSource, prev)) : ''
+    const call = def.call ? toNotation(conditional(callSource, prev)) : ''
+    const previousReachable = !prevKey || Boolean(prev && Object.values(prev).some((weight) => weight > 0))
+    const allFold = set.format === 'mtt' && previousReachable && Boolean(raiseSource || callSource) && !raise && !call
+    if (!raise && !call && !allFold) continue
 
     // The same source chart serves several table sizes; only the early seats are renamed per size.
     const groups = new Map()
@@ -139,6 +143,7 @@ function convertSet(set) {
         hero: [hero],
         ...(villain ? { villain: [villain] } : {}),
         range: { ...(raise ? { raise } : {}), ...(call ? { call } : {}) },
+        ...(allFold ? { note: 'No continuing hands; all hands fold at this branch.' } : {}),
       })
     }
   }

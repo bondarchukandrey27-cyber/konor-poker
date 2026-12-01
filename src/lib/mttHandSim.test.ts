@@ -5,6 +5,7 @@ import type { Rng } from './cards'
 import { parseRangeEntries } from './rangeEntries'
 import {
   chartStackFor,
+  callContribution,
   createMttStackAssignments,
   isUnsupportedMultiwaySpot,
   nextMttActorIndex,
@@ -15,6 +16,27 @@ import {
   type MttHandState,
 } from './mttHandSim'
 import { positionsFor } from './positions'
+
+describe('MTT live call contribution', () => {
+  it.each([2, 2.3, 2.5])('BB calls an open to %ibb for exactly the live difference, regardless of dead ante', (raiseTo) => {
+    const deadAnte = 1
+    const bbCommittedBefore = 1 + deadAnte
+    const bbLiveBefore = 1
+    const topUp = callContribution(raiseTo, bbLiveBefore, 100 - bbCommittedBefore)
+    expect(topUp).toBeCloseTo(raiseTo - 1)
+    expect(bbCommittedBefore + topUp).toBeCloseTo(raiseTo + deadAnte)
+    expect(bbLiveBefore + topUp).toBeCloseTo(raiseTo)
+  })
+
+  it('matches from SB and works without antes', () => {
+    expect(callContribution(2, 0.5, 99.5)).toBe(1.5)
+    expect(callContribution(2.3, 0.5, 99.5)).toBeCloseTo(1.8)
+  })
+
+  it('caps a short-stack call at the remaining stack (all-in call)', () => {
+    expect(callContribution(2.5, 1, 0.75)).toBe(0.75)
+  })
+})
 
 describe('MTT stack profiles', () => {
   it('creates the correct stack profile for 6 players', () => {
@@ -60,6 +82,18 @@ describe('MTT stack assignments', () => {
 
       expect(new Set(positions).size).toBe(players)
     }
+  })
+
+  it('accepts explicit stack profiles for offline hand generation', () => {
+    const result = createMttStackAssignments(6, () => 0.5, [5, 5, 10, 10, 20, 20])
+
+    expect(result.map((seat) => seat.stack).sort((a, b) => a - b))
+      .toEqual([5, 5, 10, 10, 20, 20])
+  })
+
+  it('rejects an invalid explicit stack profile', () => {
+    expect(() => createMttStackAssignments(6, Math.random, [5, 5]))
+      .toThrow('Expected 6 positive finite stack values.')
   })
 })
 
@@ -108,6 +142,7 @@ function createActionOrderState(
     pot: 0,
     ended: false,
     validFlop: false,
+    actionHistory: [],
   }
 }
 
@@ -387,4 +422,110 @@ describe('MTT simulation with real GTO ranges', () => {
       ).toBeGreaterThan(0)
     },
   )
+})
+
+// Interactive MTT tests
+describe('interactive MTT trainer', () => {
+  it('stops at Hero and returns a real GTO decision', async () => {
+    const sim = await import('./mttHandSim')
+    const rangeSets = loadRealMttGtoRanges()
+
+    const setup = {
+      players: 6 as const,
+      rangeType: 'gto' as const,
+      seat: positionsFor(6)[0],
+    }
+
+    const result = sim.generateInteractiveMttHand(
+      setup,
+      rangeSets,
+      seededRng(123),
+      1000,
+    )
+
+    expect(result.hand.ended).toBe(false)
+    expect(result.hand.toAct).not.toBeNull()
+    expect(result.hand.seats[result.hand.toAct!].position)
+      .toBe(result.hand.hero)
+
+    const decision = sim.getMttHeroDecision(
+      result.hand,
+      setup,
+      rangeSets,
+    )
+
+    expect(decision).not.toBeNull()
+    expect(decision!.entry).toBeDefined()
+    expect(result.stats.accepted).toBe(1)
+  })
+
+  it('plays one bot action per call', async () => {
+    const sim = await import('./mttHandSim')
+    const rangeSets = loadRealMttGtoRanges()
+    const setup = { players: 6 as const, rangeType: 'gto' as const, seat: positionsFor(6)[0] }
+    const hand = sim.generateInteractiveMttHand(setup, rangeSets, seededRng(123), 1000).hand
+    const actorIndex = hand.toAct!
+    const botState = { ...hand, hero: positionsFor(6)[1] }
+    const next = sim.playMttBotAction(botState, setup, rangeSets, seededRng(456))
+    expect(next.ended || next.toAct !== actorIndex).toBe(true)
+  })
+
+  it('does not act when it is Hero turn', async () => {
+    const sim = await import('./mttHandSim')
+    const rangeSets = loadRealMttGtoRanges()
+    const setup = { players: 6 as const, rangeType: 'gto' as const, seat: positionsFor(6)[0] }
+    const hand = sim.generateInteractiveMttHand(setup, rangeSets, seededRng(123), 1000).hand
+    expect(sim.playMttBotAction(hand, setup, rangeSets, seededRng(456))).toEqual(hand)
+  })
+  it('applies Hero fold and continues the simulation', async () => {
+    const sim = await import('./mttHandSim')
+    const rangeSets = loadRealMttGtoRanges()
+
+    const setup = {
+      players: 6 as const,
+      rangeType: 'gto' as const,
+      seat: positionsFor(6)[0],
+    }
+
+    const hand = sim.generateInteractiveMttHand(
+      setup,
+      rangeSets,
+      seededRng(789),
+      1000,
+    ).hand
+
+    const next = sim.playMttHeroAction(
+      hand,
+      setup,
+      rangeSets,
+      'fold',
+      seededRng(987),
+    )
+
+    const heroAfter = next.seats.find(
+      (seat) => seat.position === hand.hero,
+    )!
+
+    expect(heroAfter.folded).toBe(true)
+    expect(
+      next.ended ||
+      next.toAct === null ||
+      next.seats[next.toAct].position !== hand.hero,
+    ).toBe(true)
+  })
+
+  it('preserves the original automatic simulator', () => {
+    const hand = startMttHand(
+      {
+        players: 6,
+        rangeType: 'gto',
+        seat: positionsFor(6)[0],
+      },
+      seededRng(321),
+      loadRealMttGtoRanges(),
+    )
+
+    expect(hand.ended || hand.validFlop ||
+      hand.unsupportedReason !== undefined).toBe(true)
+  })
 })
