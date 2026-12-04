@@ -85,6 +85,8 @@ import { assessActionEv, assessStrategyFrequency, evHistoryFields, type EvHistor
 import { loadPreflopEquityTable, terminalMttPreflopEv, type PreflopEquityTable, type MttTerminalEv } from '@/lib/mttPreflopEv'
 import { botDelayMs, readBotSpeed, saveBotSpeed, type BotSpeed } from '@/lib/botPacing'
 import { mergePersonalEvents, personalDecisionFromAction, personalEventsFromHands, readPersonalStore, selectPersonalTip, writePersonalStore, type PersonalCoachStore } from '@/lib/personalCoach'
+import { loadPreflopTrainingPack, type PreflopTrainingPack } from '@/lib/preflopTrainingLibrary'
+import { classifyPreflopErrors, type PreflopTrainingSituation } from '@/lib/preflopTraining'
 
 const STACKS: Stack[] = [5, 10, 20, 40, 100]
 
@@ -349,9 +351,16 @@ export function MttTrainer() {
   const [handAnimationId, setHandAnimationId] = useState(0)
   const [verdict, setVerdict] = useState<Verdict | null>(null)
   const [equityTable, setEquityTable] = useState<PreflopEquityTable | null>(null)
+  const [preflopPack, setPreflopPack] = useState<PreflopTrainingPack | null>(null)
+  const [preflopSituation, setPreflopSituation] = useState<PreflopTrainingSituation | null>(null)
   useEffect(() => {
     let cancelled = false
     loadPreflopEquityTable().then((table) => { if (!cancelled) setEquityTable(table) }).catch(() => { /* EV remains unavailable. */ })
+    return () => { cancelled = true }
+  }, [])
+  useEffect(() => {
+    let cancelled = false
+    loadPreflopTrainingPack().then((pack) => { if (!cancelled) setPreflopPack(pack) }).catch(() => { /* Existing Full Hands remain available. */ })
     return () => { cancelled = true }
   }, [])
   const [solverSession, setSolverSession] = useState<SolverSession | null>(null)
@@ -441,6 +450,8 @@ export function MttTrainer() {
     try {
       personalHandIdRef.current = crypto.randomUUID()
       setPersonalAdvice(null)
+      setPreflopSituation(null)
+      preflopPackBoundHandRef.current = null
       setFullHandScript(null)
       setScriptPreflopIndex(0)
       setPreflopReplay(null)
@@ -868,6 +879,18 @@ export function MttTrainer() {
     [hand, setup, ranges],
   )
 
+  const preflopPackBoundHandRef = useRef<string | null>(null)
+  useEffect(() => {
+    if (!preflopPack || !hand || !decision || preflopPackBoundHandRef.current === personalHandIdRef.current) return
+    const stack = STACKS.reduce((best, candidate) => Math.abs(candidate - hand.seats[hand.toAct ?? 0].remainingStack) < Math.abs(best - hand.seats[hand.toAct ?? 0].remainingStack) ? candidate : best, STACKS[0])
+    const candidate = preflopPack.situations.find((item) => item.stack === stack && item.hero === decision.position && item.scenario === decision.scenario && item.hand === hand.seats[hand.toAct ?? 0].hand)
+      ?? preflopPack.situations.find((item) => item.stack === stack && item.hero === decision.position && item.scenario === decision.scenario)
+    if (candidate) {
+      preflopPackBoundHandRef.current = personalHandIdRef.current
+      setPreflopSituation(candidate)
+    }
+  }, [preflopPack, hand, decision])
+
   const hero = hand?.seats.find((s) => s.position === hand.hero)
 
   useEffect(() => {
@@ -979,6 +1002,7 @@ export function MttTrainer() {
         const chosenAction = next.actionHistory.at(-1)
         if (chosenAction && ev) Object.assign(chosenAction, evHistoryFields(ev.action_evs, ev.frequencies, ev.actions.indexOf(action), ev.pot, ev.source), { solver_node_id: ev.node_key })
         if (chosenAction) {
+          Object.assign(chosenAction, { street: 'preflop', scenario: decision.scenario, grade, strategy_frequency: weights[action], preflop_error_categories: classifyPreflopErrors({ scenario: decision.scenario, hero: decision.position, actionWeights: weights }) })
           Object.assign(chosenAction, { personal_coach_event_id: `${personalHandIdRef.current}:preflop:${fullHandActionsRef.current.length}` })
           fullHandActionsRef.current.push(chosenAction)
         }
@@ -993,7 +1017,7 @@ export function MttTrainer() {
     try {
       const next = applyMttHeroActionStep(hand, setup, ranges, action, grade)
       const chosenAction = next.actionHistory.at(-1)
-      if (chosenAction) Object.assign(chosenAction, { personal_coach_event_id: `${personalHandIdRef.current}:preflop:${next.actionHistory.filter((item) => item.position === next.hero).length - 1}` })
+      if (chosenAction) Object.assign(chosenAction, { street: 'preflop', scenario: decision.scenario, grade, strategy_frequency: weights[action], preflop_error_categories: classifyPreflopErrors({ scenario: decision.scenario, hero: decision.position, actionWeights: weights }), personal_coach_event_id: `${personalHandIdRef.current}:preflop:${next.actionHistory.filter((item) => item.position === next.hero).length - 1}` })
       if (chosenAction && ev) Object.assign(chosenAction, evHistoryFields(ev.action_evs, ev.frequencies, ev.actions.indexOf(action), ev.pot, ev.source), { solver_node_id: ev.node_key })
       setHand(next)
       setVerdict({ decision, action, grade, ev })
@@ -1535,8 +1559,14 @@ export function MttTrainer() {
   }, [hand])
 
   const chartWeights = useMemo(
-    () => verdict ? resolveActions(verdict.decision.entry.range) : null,
-    [verdict],
+    () => {
+      if (preflopSituation) {
+        const entry = ranges[preflopSituation.stack as Stack]?.find((item) => item.id === preflopSituation.chartId)
+        if (entry) return resolveActions(entry.range)
+      }
+      return verdict ? resolveActions(verdict.decision.entry.range) : null
+    },
+    [preflopSituation, ranges, verdict],
   )
 
   const participants = hand?.seats.filter((s) => s.enteredPot && !s.folded).length ?? 0
@@ -2017,6 +2047,7 @@ export function MttTrainer() {
                         <span>{verdict.decision.scenario} · {verdict.decision.effectiveStack} BB</span>
                       </div>
                     </div>
+                    {preflopSituation && <p className="editor__help">{hero.hand} · {t('Chart frequencies are strategy guidance; mixed actions are acceptable when their frequency is above zero.')}</p>}
                     <RangeGrid weights={chartWeights} highlight={hero.hand} />
                   </section>
                 )}
