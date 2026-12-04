@@ -17,6 +17,12 @@ export function loadPreflopTrainingPack(): Promise<PreflopTrainingPack> {
       const pack = await response.json() as PreflopTrainingPack
       if (pack.version !== 1 || !Array.isArray(pack.situations) || pack.situations.length < 5000) throw new Error('Invalid preflop training pack')
       if (new Set(pack.situations.map((s) => s.id)).size !== pack.situations.length) throw new Error('Preflop training pack contains duplicate IDs')
+      const scenarios = new Set(pack.situations.map((s) => s.scenario).filter(Boolean))
+      const stacks = new Set(pack.situations.map((s) => s.stack).filter(Boolean))
+      // Older synthetic fixtures may omit metadata, but a production pack must
+      // prove that it is not a single repeated spot in disguise.
+      if (scenarios.size && scenarios.size < 3) throw new Error('Preflop training pack lacks scenario diversity')
+      if (stacks.size && stacks.size < 3) throw new Error('Preflop training pack lacks stack diversity')
       return pack
     }).catch((error) => { pending = undefined; throw error })
   }
