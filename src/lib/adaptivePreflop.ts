@@ -1,0 +1,65 @@
+import type { PreflopTrainingSituation } from './preflopTraining'
+
+export interface AdaptivePreflopEvent {
+  situationId: string
+  scenario: string
+  position: string
+  hand: string
+  action: 'raise' | 'call' | 'fold'
+  frequency: number
+  exact: boolean
+}
+
+export interface AdaptivePreflopPlan {
+  patternKey: string
+  message: string
+  samples: number
+  opportunities: number
+  errors: number
+  similarSituationIds: string[]
+  focusHands: string[]
+  createdAt: number
+}
+
+export interface AdaptivePreflopProgress {
+  events: AdaptivePreflopEvent[]
+  completedPlans: AdaptivePreflopPlan[]
+  plan?: AdaptivePreflopPlan
+}
+
+const MIN_WINDOW = 12
+const MIN_OPPORTUNITIES = 6
+const MIN_ERRORS = 3
+
+export function analyzeAdaptivePreflop(events: readonly AdaptivePreflopEvent[], situations: readonly PreflopTrainingSituation[], now = Date.now()): AdaptivePreflopPlan | null {
+  const exact = events.filter((event) => event.exact && Number.isFinite(event.frequency) && event.frequency >= 0)
+  if (exact.length < MIN_WINDOW) return null
+  const window = exact.slice(-MIN_WINDOW)
+  const groups = new Map<string, AdaptivePreflopEvent[]>()
+  for (const event of window) {
+    const key = `${event.scenario}:${event.position}`
+    groups.set(key, [...(groups.get(key) ?? []), event])
+  }
+  const candidate = [...groups.entries()].map(([patternKey, group]) => {
+    const opportunities = group.length
+    const errors = group.filter((event) => event.frequency <= 0).length
+    return { patternKey, group, opportunities, errors }
+  }).filter((item) => item.opportunities >= MIN_OPPORTUNITIES && item.errors >= MIN_ERRORS && item.errors / item.opportunities >= 0.4).sort((a, b) => b.errors / b.opportunities - a.errors / a.opportunities)[0]
+  if (!candidate) return null
+  const [scenario, position] = candidate.patternKey.split(':')
+  const similar = situations.filter((s) => s.scenario === scenario && s.hero === position && !candidate.group.some((event) => event.situationId === s.id)).sort((a, b) => Math.abs((a.actionWeights.raise + a.actionWeights.call) - (b.actionWeights.raise + b.actionWeights.call)) - Math.abs((a.actionWeights.raise + a.actionWeights.call) - (a.actionWeights.raise + a.actionWeights.call))).slice(0, 5)
+  const focusHands = [...new Set(candidate.group.filter((event) => event.frequency <= 0).map((event) => event.hand))]
+  return { patternKey: candidate.patternKey, message: `KONOR заметил повторяющуюся ошибку в ${scenario} из ${position}. Сравни эти руки с чартом и сыграй несколько похожих ситуаций.`, samples: candidate.group.length, opportunities: candidate.opportunities, errors: candidate.errors, similarSituationIds: similar.map((s) => s.id), focusHands, createdAt: now }
+}
+
+export function recordAdaptiveEvent(progress: AdaptivePreflopProgress, event: AdaptivePreflopEvent, situations: readonly PreflopTrainingSituation[], now = Date.now()): AdaptivePreflopProgress {
+  const events = [...progress.events, event].slice(-120)
+  const plan = analyzeAdaptivePreflop(events, situations, now)
+  return plan ? { ...progress, events, plan } : { ...progress, events }
+}
+
+export function planImproved(previous: AdaptivePreflopPlan, events: readonly AdaptivePreflopEvent[]): boolean {
+  const relevant = events.filter((event) => `${event.scenario}:${event.position}` === previous.patternKey).slice(-12)
+  if (relevant.length < MIN_OPPORTUNITIES) return false
+  return relevant.filter((event) => event.frequency > 0).length >= Math.ceil(relevant.length * 0.6)
+}

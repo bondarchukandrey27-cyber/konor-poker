@@ -87,6 +87,7 @@ import { botDelayMs, readBotSpeed, saveBotSpeed, type BotSpeed } from '@/lib/bot
 import { mergePersonalEvents, personalDecisionFromAction, personalEventsFromHands, readPersonalStore, selectPersonalTip, writePersonalStore, type PersonalCoachStore } from '@/lib/personalCoach'
 import { loadPreflopTrainingPack, type PreflopTrainingPack } from '@/lib/preflopTrainingLibrary'
 import { classifyPreflopErrors, type PreflopTrainingSituation } from '@/lib/preflopTraining'
+import { recordAdaptiveEvent, type AdaptivePreflopProgress, type AdaptivePreflopPlan } from '@/lib/adaptivePreflop'
 
 const STACKS: Stack[] = [5, 10, 20, 40, 100]
 
@@ -353,6 +354,8 @@ export function MttTrainer() {
   const [equityTable, setEquityTable] = useState<PreflopEquityTable | null>(null)
   const [preflopPack, setPreflopPack] = useState<PreflopTrainingPack | null>(null)
   const [preflopSituation, setPreflopSituation] = useState<PreflopTrainingSituation | null>(null)
+  const [adaptivePlan, setAdaptivePlan] = useState<AdaptivePreflopPlan | null>(null)
+  const adaptiveProgressRef = useRef<AdaptivePreflopProgress>({ events: [], completedPlans: [] })
   useEffect(() => {
     let cancelled = false
     loadPreflopEquityTable().then((table) => { if (!cancelled) setEquityTable(table) }).catch(() => { /* EV remains unavailable. */ })
@@ -387,6 +390,10 @@ export function MttTrainer() {
     const userId = telegram?.initData && telegram.initDataUnsafe?.user?.id ? String(telegram.initDataUnsafe.user.id) : 'local'
     personalUserRef.current = userId
     try { personalStoreRef.current = readPersonalStore(window.localStorage, userId) } catch { /* Training works without browser storage. */ }
+    try {
+      const raw = window.localStorage.getItem(`sharky-adaptive-preflop-v1:${userId}`)
+      if (raw) adaptiveProgressRef.current = JSON.parse(raw) as AdaptivePreflopProgress
+    } catch { /* Adaptive progress starts empty if storage is unavailable. */ }
     if (!telegram?.initData) return
     let cancelled = false
     fetch('/api/history?coach=1', { headers: { 'X-Telegram-Init-Data': telegram.initData } })
@@ -997,6 +1004,12 @@ export function MttTrainer() {
     const ev = equityTable ? terminalMttPreflopEv(hand, setup, ranges, decision, equityTable) ?? undefined : undefined
     const evAssessment = ev ? assessActionEv(ev.action_evs, ev.frequencies, ev.actions.indexOf(action), ev.pot) : null
     const grade = evAssessment?.grade ?? gradeIndex([weights.raise * 100, weights.call * 100, weights.fold * 100], action === 'raise' ? 0 : action === 'call' ? 1 : 2)
+    if (preflopPack && preflopSituation) {
+      const progress = recordAdaptiveEvent(adaptiveProgressRef.current, { situationId: preflopSituation.id, scenario: decision.scenario, position: decision.position, hand: hero?.hand ?? preflopSituation.hand, action, frequency: weights[action], exact: true }, preflopPack.situations)
+      adaptiveProgressRef.current = progress
+      if (progress.plan) setAdaptivePlan(progress.plan)
+      try { window.localStorage.setItem(`sharky-adaptive-preflop-v1:${personalUserRef.current}`, JSON.stringify(progress)) } catch { /* Continue without persistence. */ }
+    }
 
     if (fullHandScript) {
       try {
@@ -1026,7 +1039,7 @@ export function MttTrainer() {
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not apply action.')
     }
-  }, [hand, decision, verdict, setup, ranges, fullHandScript, equityTable])
+  }, [hand, decision, verdict, setup, ranges, fullHandScript, equityTable, preflopPack, preflopSituation, hero])
 
   const answerSolver = useCallback((selected: number, actualAction?: SolverActionOverride, exact = true) => {
     if (
@@ -2011,6 +2024,7 @@ export function MttTrainer() {
 
             {verdict && (
               <>
+                {adaptivePlan && <div className="verdict" role="status"><strong>{adaptivePlan.message}</strong><span>{adaptivePlan.errors}/{adaptivePlan.opportunities} подтверждённых возможностей · следующие ситуации: {adaptivePlan.similarSituationIds.length}</span><span>Фокус: {adaptivePlan.focusHands.join(', ')}</span></div>}
                 <KonorCoach
                   personalAdvice={personalAdvice}
                   rating={verdict.grade === 'correct' ? 'green' : verdict.grade === 'partial' ? 'yellow' : 'red'}

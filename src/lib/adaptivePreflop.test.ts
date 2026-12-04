@@ -1,0 +1,25 @@
+import { describe, expect, it } from 'vitest'
+import { analyzeAdaptivePreflop, planImproved, recordAdaptiveEvent, type AdaptivePreflopEvent, type AdaptivePreflopProgress } from './adaptivePreflop'
+import type { PreflopTrainingSituation } from './preflopTraining'
+
+const situations = Array.from({ length: 20 }, (_, i) => ({ id: `s${i}`, scenario: 'open', hero: 'UTG', hand: `A${i % 9 + 2}o`, actionWeights: { raise: 0.5, call: 0, fold: 0.5 } } as unknown as PreflopTrainingSituation))
+const event = (i: number, frequency: number): AdaptivePreflopEvent => ({ situationId: `old${i}`, scenario: 'open', position: 'UTG', hand: `A${i % 9 + 2}o`, action: 'raise', frequency, exact: true })
+
+describe('adaptive preflop cycle', () => {
+  it('waits for 12 decisions and counts opportunities before creating a plan', () => {
+    expect(analyzeAdaptivePreflop(Array.from({ length: 11 }, (_, i) => event(i, 0)), situations)).toBeNull()
+    const plan = analyzeAdaptivePreflop(Array.from({ length: 12 }, (_, i) => event(i, i < 5 ? 0 : 1)), situations, 123)
+    expect(plan?.opportunities).toBe(12)
+    expect(plan?.errors).toBe(5)
+    expect(plan?.similarSituationIds.length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('persists events and detects improvement after corrective practice', () => {
+    let progress: AdaptivePreflopProgress = { events: [], completedPlans: [] }
+    for (let i = 0; i < 12; i++) progress = recordAdaptiveEvent(progress, event(i, i < 5 ? 0 : 1), situations, i)
+    expect(progress.plan).toBeTruthy()
+    const plan = progress.plan!
+    const improved = Array.from({ length: 12 }, (_, i) => event(20 + i, 1))
+    expect(planImproved(plan, improved)).toBe(true)
+  })
+})
