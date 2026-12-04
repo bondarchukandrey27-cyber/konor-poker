@@ -14,11 +14,14 @@ import {
   replayRecordedMttBotAction,
   rewindMttHandBeforeRecordedActions,
   generateInteractiveMttHand,
+  getMttHeroDecision,
+  playMttHeroAction,
   stackProfile,
   type MttRangeSets,
   type MttHandState,
 } from './mttHandSim'
 import { positionsFor } from './positions'
+import { chooseMttAction } from './mttRanges'
 
 describe('MTT live call contribution', () => {
   it.each([2, 2.3, 2.5])('BB calls an open to %ibb for exactly the live difference, regardless of dead ante', (raiseTo) => {
@@ -372,6 +375,34 @@ describe('MTT simulation with real GTO ranges', () => {
         expect(entry.stacks).toContain(stack)
       }
     }
+  })
+
+  it('completes 1000 deterministic full preflop trajectories without invalid cards or stacks', { timeout: 30000 }, () => {
+    let completed = 0
+    let unsupported = 0
+    for (let index = 0; index < 1000; index++) {
+      const rng = seededRng(0x51a7 + index)
+      const setup = { players: (index % 2 ? 6 : 8) as 6 | 8, rangeType: 'gto' as const, seat: positionsFor(index % 2 ? 6 : 8)[0] }
+      let state = generateInteractiveMttHand(setup, rangeSets, rng, 1000).hand
+      const cards = state.seats.flatMap((seat) => seat.cards)
+      expect(new Set(cards).size).toBe(cards.length)
+      let guard = 0
+      while (!state.ended && guard++ < 200) {
+        if (state.toAct !== null && state.seats[state.toAct]?.position === state.hero) {
+          const decision = getMttHeroDecision(state, setup, rangeSets)
+          if (!decision) break
+          state = playMttHeroAction(state, setup, rangeSets, chooseMttAction(decision.weights, rng), rng)
+        } else {
+          state = playMttBotAction(state, setup, rangeSets, rng)
+        }
+        expect(state.seats.every((seat) => seat.remainingStack >= 0 && seat.committed >= 0)).toBe(true)
+      }
+      expect(guard).toBeLessThan(200)
+      if (state.ended) completed++
+      if (state.endReason === 'unsupported-range') unsupported++
+    }
+    expect(completed).toBe(1000)
+    expect(unsupported).toBeLessThan(1000)
   })
 
   it.each([6, 8, 9] as const)(
