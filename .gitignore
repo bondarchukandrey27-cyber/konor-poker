@@ -11,6 +11,7 @@ data/converted/
 .env*
 .dev.vars
 .open-next
+.wrangler
 
 # Local Netlify folder
 .netlify
