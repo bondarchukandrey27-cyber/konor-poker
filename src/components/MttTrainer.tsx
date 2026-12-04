@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BoardCards, HoleCards } from './HoleCards'
 import { KonorCoach, type SeaRating } from './KonorCoach'
+import { KonorAIAsk } from './KonorAIAsk'
 import { RangeGrid } from './RangeGrid'
 import { TableDiagram } from './TableDiagram'
 import {
@@ -2108,6 +2109,7 @@ export function MttTrainer() {
                     Math.max(...Object.values(verdict.decision.weights)) * 100,
                   )}
                 />
+                <KonorAIAsk context={{ street: 'preflop', position: verdict.decision.position, action: verdict.action, scenario: verdict.decision.scenario, evConfidence: verdict.ev ? 'exact' : 'unavailable', baseStrategy: JSON.stringify(verdict.decision.weights), errors: personalAdvice ?? '' }} />
                 <div className="verdict">
                   <button
                     className="btn btn--primary verdict__next"
