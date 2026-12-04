@@ -880,11 +880,13 @@ export function MttTrainer() {
   )
 
   const preflopPackBoundHandRef = useRef<string | null>(null)
+  const preflopPackCursorRef = useRef(0)
   useEffect(() => {
     if (!preflopPack || !hand || !decision || preflopPackBoundHandRef.current === personalHandIdRef.current) return
     const stack = STACKS.reduce((best, candidate) => Math.abs(candidate - hand.seats[hand.toAct ?? 0].remainingStack) < Math.abs(best - hand.seats[hand.toAct ?? 0].remainingStack) ? candidate : best, STACKS[0])
-    const candidate = preflopPack.situations.find((item) => item.stack === stack && item.hero === decision.position && item.scenario === decision.scenario && item.hand === hand.seats[hand.toAct ?? 0].hand)
-      ?? preflopPack.situations.find((item) => item.stack === stack && item.hero === decision.position && item.scenario === decision.scenario)
+    const exact = preflopPack.situations.filter((item) => item.stack === stack && item.hero === decision.position && item.scenario === decision.scenario && item.hand === hand.seats[hand.toAct ?? 0].hand)
+    const compatible = exact.length ? exact : preflopPack.situations.filter((item) => item.stack === stack && item.hero === decision.position && item.scenario === decision.scenario)
+    const candidate = compatible.length ? compatible[preflopPackCursorRef.current++ % compatible.length] : undefined
     if (candidate) {
       preflopPackBoundHandRef.current = personalHandIdRef.current
       setPreflopSituation(candidate)
