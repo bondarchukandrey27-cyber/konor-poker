@@ -9,14 +9,11 @@ let globalCount = 0;
 const SYSTEM_PROMPT =
   'Ты KONOR — профессиональный персональный тренер по турнирному покеру NLHE. Учи самостоятельно принимать решения, адаптируй сложность, аргументированно критикуй, оценивай качество решения, а не результат. Используй только предоставленные математические данные; не придумывай EV, частоты, статистику, диапазоны или GTO. Различай точные, приближённые и недоступные данные. Не делай уверенных выводов о соперниках при малой выборке. Отвечай лаконично на языке пользователя. Верни JSON {"answer":"строка до 1200 символов","confidence":"exact|model-dependent|insufficient"}.';
 function fallback(question: string, context: Record<string, unknown>): string {
-  const uncertain =
-    context.evConfidence === "insufficient" ||
-    context.evConfidence === "unavailable";
-  if (/слаб|тренир/i.test(question))
-    return `KONOR: сосредоточься на повторяющихся решениях из истории и сравни их с базовым чартом.${uncertain ? " Точных EV-данных для этого узла нет." : ""}`;
-  if (/диапазон/i.test(question))
-    return `KONOR: адаптированный диапазон является образовательной рекомендацией и не заменяет GTO.${uncertain ? " Достоверный EV недоступен." : ""}`;
-  return `KONOR: учитывай позицию, стек, размер банка и частоты базовой стратегии.${uncertain ? " Числовой EV для этого решения недоступен." : ""}`;
+  const ua = context.language !== "en";
+  const uncertain = context.evConfidence === "insufficient" || context.evConfidence === "unavailable";
+  if (/слаб|тренир|weak|train/i.test(question)) return ua ? `KONOR: зосередься на повторюваних рішеннях з історії та порівняй їх із базовим чартом.${uncertain ? " Точні EV-дані для цього вузла відсутні." : ""}` : `KONOR: focus on repeated decisions in your history and compare them with the base chart.${uncertain ? " Exact EV data is unavailable for this node." : ""}`;
+  if (/діапазон|диапазон|range/i.test(question)) return ua ? `KONOR: адаптований діапазон є навчальною рекомендацією, а не GTO-рішенням.${uncertain ? " Достовірний EV недоступний." : ""}` : `KONOR: the adapted range is an educational recommendation, not a GTO solution.${uncertain ? " Reliable EV is unavailable." : ""}`;
+  return ua ? `KONOR: враховуй позицію, стек, розмір банку та частоти базової стратегії.${uncertain ? " Числовий EV для цього рішення недоступний." : ""}` : `KONOR: consider position, stack, pot size and base-strategy frequencies.${uncertain ? " Numeric EV is unavailable for this decision." : ""}`;
 }
 async function consumePersistentQuota(userId: number): Promise<boolean> {
   try {
