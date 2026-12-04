@@ -89,6 +89,7 @@ import { loadPreflopTrainingPack, type PreflopTrainingPack } from '@/lib/preflop
 import { classifyPreflopErrors, type PreflopTrainingSituation } from '@/lib/preflopTraining'
 import { recordAdaptiveEvent, type AdaptivePreflopProgress, type AdaptivePreflopPlan } from '@/lib/adaptivePreflop'
 import { dealPreflopTrainingSituation } from '@/lib/preflopTrainingDeal'
+import { createOpponentPool, observeOpponent, opponentNote, opponentStorageKey, type OpponentProfile } from '@/lib/intelligentOpponents'
 
 const STACKS: Stack[] = [5, 10, 20, 40, 100]
 
@@ -356,6 +357,8 @@ export function MttTrainer() {
   const [preflopPack, setPreflopPack] = useState<PreflopTrainingPack | null>(null)
   const [preflopSituation, setPreflopSituation] = useState<PreflopTrainingSituation | null>(null)
   const [adaptivePlan, setAdaptivePlan] = useState<AdaptivePreflopPlan | null>(null)
+  const [opponents, setOpponents] = useState<OpponentProfile[]>(() => createOpponentPool())
+  const [selectedOpponentPosition, setSelectedOpponentPosition] = useState<Position | null>(null)
   const adaptiveProgressRef = useRef<AdaptivePreflopProgress>({ events: [], completedPlans: [] })
   useEffect(() => {
     let cancelled = false
@@ -395,6 +398,7 @@ export function MttTrainer() {
       const raw = window.localStorage.getItem(`sharky-adaptive-preflop-v1:${userId}`)
       if (raw) adaptiveProgressRef.current = JSON.parse(raw) as AdaptivePreflopProgress
     } catch { /* Adaptive progress starts empty if storage is unavailable. */ }
+    try { const raw = window.localStorage.getItem(opponentStorageKey(userId)); if (raw) setOpponents(JSON.parse(raw) as OpponentProfile[]) } catch { /* Keep stable defaults. */ }
     if (!telegram?.initData) return
     let cancelled = false
     fetch('/api/history?coach=1', { headers: { 'X-Telegram-Init-Data': telegram.initData } })
@@ -407,6 +411,20 @@ export function MttTrainer() {
       }).catch(() => { /* Local observations remain available. */ })
     return () => { cancelled = true }
   }, [])
+  const observedActionRef = useRef<string | null>(null)
+  useEffect(() => {
+    const record = hand?.actionHistory.at(-1)
+    if (!hand || !record || record.position === hand.hero || observedActionRef.current === `${personalHandIdRef.current}:${hand.actionHistory.length}`) return
+    observedActionRef.current = `${personalHandIdRef.current}:${hand.actionHistory.length}`
+    setOpponents((current) => {
+      const index = hand.seats.findIndex((seat) => seat.position === record.position)
+      if (index < 0) return current
+      const profile = current[index % current.length]
+      const next = current.map((item) => item.id === profile.id ? observeOpponent(item, { opponentId: item.id, userId: personalUserRef.current, tournamentKey: activeTournamentKeyRef.current ?? 'training', position: record.position, action: record.action, scenario: record.scenario, opportunity: true, at: Date.now() }) : item)
+      try { window.localStorage.setItem(opponentStorageKey(personalUserRef.current), JSON.stringify(next)) } catch { /* Continue in memory. */ }
+      return next
+    })
+  }, [hand])
   const tournamentCursorRef = useRef(new Map<string, number>())
   const activeTournamentKeyRef = useRef<string | null>(null)
   const advancingHandRef = useRef(false)
@@ -1593,6 +1611,14 @@ export function MttTrainer() {
         .map((s) => [s.position, s.lastAction!]),
     ) as Partial<Record<Position, string>>
   }, [hand])
+  const opponentSeatNames = useMemo(() => {
+    if (!hand) return undefined
+    const map: Partial<Record<Position, string>> = {}
+    hand.seats.filter((seat) => seat.position !== hand.hero).forEach((seat, index) => { map[seat.position] = opponents[index % opponents.length]?.nickname })
+    map[hand.hero] = t('You')
+    return map
+  }, [hand, opponents, t])
+  const selectedOpponent = selectedOpponentPosition ? opponents[hand ? Math.max(0, hand.seats.filter((seat) => seat.position !== hand.hero).findIndex((seat) => seat.position === selectedOpponentPosition)) % opponents.length : 0] : null
 
   const chartWeights = useMemo(
     () => {
@@ -1846,14 +1872,18 @@ export function MttTrainer() {
               acting={solverActorPosition ?? (hand.toAct === null ? undefined : hand.seats[hand.toAct]?.position)}
               folded={folded}
               labels={dynamic?.lastBotAction ? { ...labels, [dynamic.lastBotAction.position]: dynamic.lastBotAction.label } : labels}
-              seatNames={tournamentSelection ? { ...tournamentSelection.names, [hand.hero]: t('You') } : undefined}
+              seatNames={opponentSeatNames}
               fixedSeatLayout={!!tournamentSelection}
               pot={tablePot}
               street={street}
               animationKey={handAnimationId}
               winner={winner}
               allIn={allInPositions}
+              clickable={new Set(hand.seats.filter((seat) => seat.position !== hand.hero).map((seat) => seat.position))}
+              selected={selectedOpponentPosition ?? undefined}
+              onSeatClick={setSelectedOpponentPosition}
             />
+            {selectedOpponent && selectedOpponentPosition && <div className="card" role="dialog" style={{ marginTop: 10 }}><strong>{selectedOpponent.nickname} · {selectedOpponent.archetype}</strong><p>{opponentNote(selectedOpponent, selectedOpponentPosition)}</p><small>{selectedOpponent.stats.observedHands} наблюдений · VPIP {selectedOpponent.stats.observedHands ? Math.round(selectedOpponent.stats.vpip / selectedOpponent.stats.observedHands * 100) : '—'}% · PFR {selectedOpponent.stats.observedHands ? Math.round(selectedOpponent.stats.pfr / selectedOpponent.stats.observedHands * 100) : '—'}%</small></div>}
 
             <div className="field" style={{ marginTop: 10, marginBottom: 8 }}>
               <div className="field__label">{t('Bot speed')}</div>
