@@ -19,6 +19,8 @@
     "generate:mtt-ev": "vite-node --config vitest.config.ts scripts/generate-mtt-action-evs.ts",
     "generate:mtt-preflop-ev": "vite-node --config vitest.config.ts scripts/generate-mtt-preflop-ev.ts",
     "audit:mtt-ev": "node scripts/audit-mtt-ev.mjs",
+    "audit:preflop-v1": "node scripts/audit-preflop-v1.mjs",
+    "generate:mtt-preflop-v1": "vite-node --config vitest.config.ts scripts/generate-mtt-preflop-v1.ts",
     "audit:static-ev": "node scripts/audit-static-ev.mjs"
   },
   "dependencies": {
