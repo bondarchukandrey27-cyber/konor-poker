@@ -172,7 +172,7 @@ const ua: Record<string, string> = {
   'Your ranges as JSON': 'Ваші діапазони у форматі JSON', 'Save ranges': 'Зберегти діапазони',
   'Load from file': 'Завантажити з файлу', 'Load current built-in set as template': 'Завантажити поточний вбудований набір як шаблон',
   'Profile': 'Профіль', 'Played hands': 'Зіграні роздачі',
-  'Decision accuracy': 'Точність рішень', 'By position': 'За позицією', 'By street': 'За вулицею',
+  'Decision accuracy': 'Точність рішень', 'By position': 'За позицією', 'By street': 'За вулицею', 'Strengths and weaknesses': 'Сильні та слабкі сторони', 'Strongest observed area': 'Найсильніша підтверджена зона', 'Needs more practice': 'Потребує додаткової практики', 'Not enough observations yet': 'Поки недостатньо спостережень',
   'No profile data is available yet.': 'Дані профілю поки недоступні.', 'Open Konor Poker inside Telegram': 'Відкрийте Konor Poker у Telegram',
   'Your profile': 'Ваш профіль', 'Total decisions': 'Усього рішень', 'Partial decisions': 'Частково правильні',
   'Graded hands': 'Оцінені роздачі', 'Statistics are based on saved training results.': 'Статистика базується на збережених результатах тренувань.',

@@ -53,6 +53,12 @@ export function ProfilePage() {
   }, [])
 
   const formatStreet = (street: string) => t(street[0]?.toUpperCase() + street.slice(1))
+  const areaSummary = (entries: Record<string, Bucket>) => {
+    const observed = Object.entries(entries).filter(([, value]) => value.decisions >= 3)
+    if (!observed.length) return null
+    const score = ([, value]: [string, Bucket]) => value.correctDecisions / Math.max(1, value.decisions)
+    return { strongest: [...observed].sort((a, b) => score(b) - score(a))[0], weakest: [...observed].sort((a, b) => score(a) - score(b))[0] }
+  }
 
   return (
     <main className="page">
@@ -109,6 +115,16 @@ export function ProfilePage() {
                     <div className={styles.tableRow} key={street}><strong>{formatStreet(street)}</strong><span>{stats.decisions} {t('Decisions')}</span></div>
                   ))}
                 </div>
+              </section>
+              <section className="card">
+                <h2>{t('Strengths and weaknesses')}</h2>
+                {(() => {
+                  const summary = areaSummary(data.stats.byStreet)
+                  if (!summary) return <p className="muted">{t('Not enough observations yet')}</p>
+                  const [strongestKey, strongest] = summary.strongest
+                  const [weakestKey, weakest] = summary.weakest
+                  return <div className={styles.table}><div className={styles.tableRow}><strong>{t('Strongest observed area')}</strong><span>{formatStreet(strongestKey)}</span><span>{Math.round(strongest.correctDecisions / strongest.decisions * 100)}%</span></div><div className={styles.tableRow}><strong>{t('Needs more practice')}</strong><span>{formatStreet(weakestKey)}</span><span>{Math.round(weakest.correctDecisions / weakest.decisions * 100)}%</span></div></div>
+                })()}
               </section>
               {!!data.tournaments?.length && <section className="card"><h2>{t('Tournament history')}</h2><div className={styles.table}>{data.tournaments.map((item) => <button className={styles.tableRow} type="button" key={item.number} onClick={() => setSelectedTournament((current) => current === item.number ? null : item.number)}><strong>#{item.number}</strong><span>{item.hands} {t('Hands')}</span><span>{item.evLossBb.toFixed(2)} BB EV</span><span>{item.completedAt ? new Date(item.completedAt).toLocaleDateString() : '—'}</span></button>)}</div>{data.tournaments.filter((item) => item.number === selectedTournament).map((item) => <div key={`detail-${item.number}`} className="table"><h3>{t('Tournament details')}</h3><p className="muted">{item.correct} {t('correct')}, {item.wrong} {t('wrong')}, {item.evLossBb.toFixed(2)} BB EV</p>{item.handDetails.map((hand, index) => <div className={styles.tableRow} key={String(hand.id)}><strong>#{index + 1}</strong><span>{hand.correct === null ? t('Not rated') : hand.correct ? t('Correct') : t('Review')}</span><span>{hand.actions.filter((action) => action && typeof action === 'object' && 'street' in action).map((action) => { const value = action as { street?: unknown; selected?: unknown }; return `${String(value.street)}: ${String(value.selected ?? '')}` }).join(' · ') || t('No detailed Solver record')}</span></div>)}</div>)}</section>}
             </>}
