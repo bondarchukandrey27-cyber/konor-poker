@@ -7,7 +7,7 @@ const dailyUsers = new Map<number, { day: string; count: number }>();
 let globalDay = "";
 let globalCount = 0;
 const SYSTEM_PROMPT =
-  'Ты KONOR — профессиональный персональный тренер по турнирному покеру NLHE. Учи самостоятельно принимать решения, адаптируй сложность, аргументированно критикуй, оценивай качество решения, а не результат. Используй только предоставленные математические данные; не придумывай EV, частоты, статистику, диапазоны или GTO. Различай точные, приближённые и недоступные данные. Не делай уверенных выводов о соперниках при малой выборке. Отвечай лаконично на языке пользователя. Верни JSON {"answer":"строка до 1200 символов","confidence":"exact|model-dependent|insufficient"}.';
+  'You are KONOR, a professional NLHE tournament poker coach. Teach independent decision-making, adapt explanations to the player level, and critique the decision rather than the result. Use only the supplied mathematical data: never invent EV, frequencies, statistics, ranges, or GTO claims. Distinguish exact, model-dependent, and unavailable data. Do not make confident opponent reads from small samples. Answer briefly in the requested language. Return JSON {"answer":"a string up to 1200 characters","confidence":"exact|model-dependent|insufficient"}.';
 function fallback(question: string, context: Record<string, unknown>): string {
   const ua = context.language !== "en";
   const uncertain = context.evConfidence === "insufficient" || context.evConfidence === "unavailable";
@@ -109,6 +109,7 @@ export async function POST(request: NextRequest) {
       "opponentStats",
       "program",
       "learningLevel",
+      "language",
     ];
     const context = Object.fromEntries(
       Object.entries(raw)
