@@ -1,0 +1,18 @@
+import { generateInteractiveMttHand, getMttHeroDecision, type MttHandSetup, type MttHandState, type MttRangeSets } from './mttHandSim'
+import type { PreflopTrainingSituation } from './preflopTraining'
+import type { Rng } from './cards'
+
+export interface TrainingDealResult { hand: MttHandState; situation: PreflopTrainingSituation; attempts: number }
+
+/** Deals a real, unique-card MTT state whose first hero decision matches the selected pack situation. */
+export function dealPreflopTrainingSituation(situation: PreflopTrainingSituation, ranges: MttRangeSets, rng: Rng = Math.random, maxAttempts = 3000): TrainingDealResult | null {
+  const setup: MttHandSetup = { players: situation.players as 6 | 8 | 9, rangeType: situation.rangeModel.type, seat: situation.hero as MttHandSetup['seat'], stacks: Array.from({ length: situation.players }, () => situation.stack) }
+  for (let attempts = 1; attempts <= maxAttempts; attempts++) {
+    let result: ReturnType<typeof generateInteractiveMttHand>
+    try { result = generateInteractiveMttHand(setup, ranges, rng, 100) } catch { return null }
+    const hero = result.hand.seats.find((seat) => seat.position === result.hand.hero)
+    const decision = getMttHeroDecision(result.hand, setup, ranges)
+    if (hero?.hand === situation.hand && decision?.scenario === situation.scenario && decision.position === situation.hero && decision.entry.id === situation.chartId) return { hand: result.hand, situation, attempts }
+  }
+  return null
+}

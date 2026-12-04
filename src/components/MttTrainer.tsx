@@ -88,6 +88,7 @@ import { mergePersonalEvents, personalDecisionFromAction, personalEventsFromHand
 import { loadPreflopTrainingPack, type PreflopTrainingPack } from '@/lib/preflopTrainingLibrary'
 import { classifyPreflopErrors, type PreflopTrainingSituation } from '@/lib/preflopTraining'
 import { recordAdaptiveEvent, type AdaptivePreflopProgress, type AdaptivePreflopPlan } from '@/lib/adaptivePreflop'
+import { dealPreflopTrainingSituation } from '@/lib/preflopTrainingDeal'
 
 const STACKS: Stack[] = [5, 10, 20, 40, 100]
 
@@ -462,6 +463,22 @@ export function MttTrainer() {
       setFullHandScript(null)
       setScriptPreflopIndex(0)
       setPreflopReplay(null)
+      if (rangeType === 'gto' && preflopPack) {
+        const planned = adaptivePlan?.similarSituationIds.length ? preflopPack.situations.filter((item) => adaptivePlan.similarSituationIds.includes(item.id)) : []
+        const pool = planned.length ? planned : preflopPack.situations
+        const selected = pool[preflopPackCursorRef.current++ % pool.length]
+        const training = selected ? dealPreflopTrainingSituation(selected, ranges, Math.random, planned.length ? 3000 : 120) : null
+        if (training) {
+          setTournamentSelection(null)
+          setHandAnimationId((id) => id + 1)
+          setHand(training.hand)
+          setVerdict(null)
+          setSolverSession(null)
+          setError(null)
+          savedHandRef.current = null
+          return
+        }
+      }
       if (rangeType === 'gto') {
         try {
           const catalog = await loadMttTournamentCatalog()
@@ -542,7 +559,7 @@ export function MttTrainer() {
       setHand(null)
       setError(err instanceof Error ? err.message : 'Could not generate a hand.')
     }
-  }, [ranges, setup, rangeType, players, seat])
+  }, [ranges, setup, rangeType, players, seat, preflopPack, adaptivePlan])
 
   useEffect(() => {
     if (!loading && loadedRangeType === rangeType && !error && Object.keys(ranges).length === 5) {
