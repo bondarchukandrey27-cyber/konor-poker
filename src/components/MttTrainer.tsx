@@ -591,8 +591,13 @@ export function MttTrainer() {
     }
   }, [ranges, setup, rangeType, players, seat, preflopPack, adaptivePlan, t])
 
+  const initialDealKeyRef = useRef<string | null>(null)
+
   useEffect(() => {
     if (!loading && loadedRangeType === rangeType && !error && Object.keys(ranges).length === 5) {
+      const key = `${rangeType}:${loadedRangeType}:${Object.keys(ranges).sort().join(',')}`
+      if (initialDealKeyRef.current === key) return
+      initialDealKeyRef.current = key
       deal(false)
     }
   }, [loading, loadedRangeType, rangeType, error, ranges, deal])
