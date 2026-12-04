@@ -242,7 +242,7 @@ export function MttPostflopRangeViewer({ street, onStreetChange }: Props) {
               </div>
             })}
           </div> : <div className="empty">{t('This position is not acting in the selected line. Follow the Solver actions to its next decision.')}</div>}
-          <div className="notes"><p>{t('Each cell averages the exported Solver frequencies across its actual suit combinations. Unlisted hands are shown as unavailable, not as a zero-frequency action.')}</p></div>
+          <div className="notes"><strong>{t('Chart legend')}:</strong> <span className="badge" style={{ background: 'var(--fold)' }}>Fold</span> <span className="badge" style={{ background: 'var(--call)' }}>Call</span> <span className="badge" style={{ background: 'var(--raise)' }}>Bet / Raise</span> · {t('Available combinations')}<p>{t('Each cell averages the exported Solver frequencies across its actual suit combinations. Unlisted hands are shown as unavailable, not as a zero-frequency action.')}</p></div>
           <div className="field"><div className="field__label">{t('Solver actions')}</div><div className="actions">
             {node.actions.map((action, index) => {
               const frequency = node.combos.length ? node.combos.reduce((sum, _, slot) => sum + node.strategy[index * node.combos.length + slot] / 65535, 0) / node.combos.length : 0
@@ -269,6 +269,7 @@ export function MttPostflopRangeViewer({ street, onStreetChange }: Props) {
             return <div key={hand.label} role="gridcell" tabIndex={0} className={`cell${hand.kind === 'pair' ? ' cell--pair' : ''}`} style={{ background, opacity: data ? 1 : 0.2 }} title={data ? `${hand.label} · ${data.combos} ${t('combos')} · ${data.observations} ${t('observations')} · ${description}` : `${hand.label} · ${description}`} aria-label={`${hand.label}: ${description}`}>{hand.label}</div>
           })}
         </div>
+        <div className="notes"><strong>{t('Chart legend')}:</strong> <span className="badge" style={{ background: 'var(--fold)' }}>Fold</span> <span className="badge" style={{ background: 'var(--call)' }}>Call</span> <span className="badge" style={{ background: 'var(--raise)' }}>Bet / Raise</span> · {t('Available combinations')}</div>
         <div className="field"><div className="field__label">{t('Sampled strategy')}</div><div className="actions">{activeSparseNode.actions.map((action, index) => {
           const frequency = activeSparseNode.samples.reduce((sum, sample) => sum + (sample.frequencies[index] ?? 0), 0) / activeSparseNode.samples.length
           return <span className="btn" key={`${action.kind}-${index}`}>{t(action.kind)}{action.amount_to ? ` ${action.amount_to.toFixed(2)} BB` : ''} · ${(frequency * 100).toFixed(1)}%</span>
