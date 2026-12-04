@@ -23,10 +23,10 @@ async function consumePersistentQuota(userId: number): Promise<boolean> {
       p_user_limit: Number(process.env.KONOR_AI_PER_DAY ?? 20),
       p_global_limit: Number(process.env.KONOR_AI_GLOBAL_DAILY_LIMIT ?? 1000),
     });
-    if (error || !Array.isArray(data) || data.length === 0) return true;
+    if (error || !Array.isArray(data) || data.length === 0) return false;
     return data[0]?.allowed === true;
   } catch {
-    return true;
+    return false;
   }
 }
 export async function POST(request: NextRequest) {
@@ -44,10 +44,7 @@ export async function POST(request: NextRequest) {
         { status: 401 },
       );
     if (!(await consumePersistentQuota(user.id)))
-      return NextResponse.json(
-        { error: "Coach daily capacity reached", fallback: true },
-        { status: 429 },
-      );
+      return NextResponse.json({ answer: "KONOR: reliable AI quota storage is unavailable, so this response uses the algorithmic coach. No Groq request was made.", source: "algorithmic-fallback", aiAvailable: false, fallback: true });
     const now = Date.now();
     const bucket = buckets.get(user.id);
     const perMinute = Number(process.env.KONOR_AI_PER_MINUTE ?? 12);
