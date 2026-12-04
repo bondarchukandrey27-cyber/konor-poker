@@ -1,5 +1,6 @@
 import { advanceBettingStreet, applyBettingAction, createBettingState, isBettingRoundComplete, legalPostflopActions, liveBet, refundUncalledContribution, type BettingState, type BettingStreet, type PostflopAction } from './postflopBetting'
 import { DECK } from './cards'
+import type { OpponentProfile } from './intelligentOpponents'
 
 export interface FallbackPostflopHand {
   betting: BettingState
@@ -75,10 +76,15 @@ export function playFallbackPostflop(hand: FallbackPostflopHand, player: 0 | 1, 
   return { ...hand, betting, nextPlayer: other as 0 | 1 }
 }
 
-export function chooseFallbackBotAction(hand: FallbackPostflopHand): PostflopAction {
+export function chooseFallbackBotAction(hand: FallbackPostflopHand, profile?: OpponentProfile): PostflopAction {
   const bot = hand.heroPlayer === 0 ? 1 : 0
   const legal = fallbackLegalActions(hand, bot)
   const due = Math.max(0, liveBet(hand.betting) - hand.betting.seats[bot].streetCommitted)
-  if (due > Math.max(hand.betting.pot * 0.75, hand.betting.seats[bot].stack * 0.45)) return legal.find((action) => action.kind === 'fold') ?? legal[0]
+  const highPrice = due > Math.max(hand.betting.pot * 0.75, hand.betting.seats[bot].stack * 0.45)
+  if (highPrice) {
+    if (profile?.archetype === 'Calling Station' || profile?.archetype === 'Loose Passive') return legal.find((action) => action.kind === 'call') ?? legal.find((action) => action.kind === 'fold') ?? legal[0]
+    return legal.find((action) => action.kind === 'fold') ?? legal[0]
+  }
+  if (profile?.archetype === 'Maniac' || profile?.archetype === 'LAG') return legal.find((action) => action.kind === 'raise' || action.kind === 'bet') ?? legal.find((action) => action.kind === 'call' || action.kind === 'check') ?? legal[0]
   return legal.find((action) => action.kind === 'call' || action.kind === 'check') ?? legal[0]
 }

@@ -886,7 +886,7 @@ export function MttTrainer() {
     const timer = window.setTimeout(() => {
       setSolverSession((current) => {
         if (current?.status !== 'bot' || current.fallback !== fallback || !current.dynamic) return current
-        const action = chooseFallbackBotAction(fallback)
+        const action = chooseFallbackBotAction(fallback, setup.opponents?.[current.dynamic.villainPosition])
         const next = playFallbackPostflop(fallback, bot, action)
         const winner = fullHandScript?.postflop.result?.winner
         const showdownWinner = winner === 'split' ? 'split'
@@ -900,7 +900,7 @@ export function MttTrainer() {
       })
     }, botDelayMs(botSpeed))
     return () => window.clearTimeout(timer)
-  }, [solverSession, botSpeed, fullHandScript])
+  }, [solverSession, botSpeed, fullHandScript, setup])
 
   useEffect(() => {
     if (solverSession?.status !== 'bot' || !solverSession.scripted || !solverSession.dynamic) return

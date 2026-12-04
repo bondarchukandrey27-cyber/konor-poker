@@ -1,10 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import { chooseFallbackBotAction, completeFallbackBoard, fallbackActionFromSolver, fallbackBoard, fallbackLegalActions, playFallbackPostflop, startFallbackPostflop } from './mttPostflopFallback'
 import { callAmount } from './postflopBetting'
+import { createOpponentPool } from './intelligentOpponents'
 
 const board = ['As', 'Kd', '7h', '4c', '2s']
 
 describe('postflop continuation without a matching Solver EV', () => {
+  it('accepts an opponent profile for postflop style without using hidden cards', () => {
+    const hand = startFallbackPostflop({ street: 'flop', pot: 6, bets: [0, 0], stacks: [20, 20], heroPlayer: 0, board: ['Ah', '7c', '2d'] })
+    const maniac = createOpponentPool().find((profile) => profile.archetype === 'Maniac')!
+    const station = createOpponentPool().find((profile) => profile.archetype === 'Calling Station')!
+    const afterHeroCheck = playFallbackPostflop(hand, 0, { kind: 'check' })
+    expect(chooseFallbackBotAction(afterHeroCheck, maniac).kind).toBe('bet')
+    expect(chooseFallbackBotAction(afterHeroCheck, station).kind).toBe('check')
+  })
   it.each(['flop', 'turn', 'river'] as const)('closes %s after a 2.8 BB bet and opponent call', (street) => {
     const start = startFallbackPostflop({ street, pot: 8, bets: [0, 0], stacks: [20, 20], heroPlayer: 0, board })
     const bet = fallbackActionFromSolver(start, 'bet', 2.8)!
