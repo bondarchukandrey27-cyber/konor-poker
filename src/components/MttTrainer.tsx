@@ -492,9 +492,13 @@ export function MttTrainer() {
       if (rangeType === 'gto' && preflopPack) {
         const planned = adaptivePlan?.similarSituationIds.length ? preflopPack.situations.filter((item) => adaptivePlan.similarSituationIds.includes(item.id)) : []
         const pool = planned.length ? planned : preflopPack.situations
-        const selected = pool[preflopPackCursorRef.current++ % pool.length]
-        const training = selected ? dealPreflopTrainingSituation(selected, ranges, Math.random, planned.length ? 3000 : 120) : null
-        if (training) {
+        // Try a small deterministic window of pack entries. A single hard-to-deal
+        // combination must not silently eject the user back to the old random catalog.
+        const candidates = Math.min(planned.length ? 1 : 6, pool.length)
+        for (let candidateIndex = 0; candidateIndex < candidates; candidateIndex++) {
+          const selected = pool[preflopPackCursorRef.current++ % pool.length]
+          const training = selected ? dealPreflopTrainingSituation(selected, ranges, Math.random, planned.length ? 3000 : 120) : null
+          if (!training) continue
           setTournamentSelection(null)
           setHandAnimationId((id) => id + 1)
           setHand(training.hand)
@@ -1901,6 +1905,7 @@ export function MttTrainer() {
               selected={selectedOpponentPosition ?? undefined}
               onSeatClick={setSelectedOpponentPosition}
             />
+            {!selectedOpponentPosition && <p className="editor__help" style={{ marginTop: 6 }}>{t('Tap an opponent avatar to inspect notes and adaptive ranges.')}</p>}
             {selectedOpponent && selectedOpponentPosition && <div className="card" role="dialog" style={{ marginTop: 10 }}><strong>{selectedOpponent.nickname}</strong><p>{opponentNote(selectedOpponent, selectedOpponentPosition)}</p><small>{selectedOpponent.stats.observedHands} спостережень · VPIP {selectedOpponent.stats.observedHands ? Math.round(selectedOpponent.stats.vpip / selectedOpponent.stats.observedHands * 100) : '—'}% · PFR {selectedOpponent.stats.observedHands ? Math.round(selectedOpponent.stats.pfr / selectedOpponent.stats.observedHands * 100) : '—'}%</small>{adaptiveSnapshot && <><p>{adaptiveRangeExplanation(adaptiveSnapshot)}</p><div className="actions">{(['base', 'adapted', 'difference'] as const).map((mode) => <button key={mode} className={`btn ${adaptiveRangeMode === mode ? 'btn--primary' : ''}`} onClick={() => setAdaptiveRangeMode(mode)}>{mode === 'base' ? 'Базовий' : mode === 'adapted' ? 'Адаптований' : 'Різниця'}</button>)}</div><RangeGrid weights={adaptiveRangeMode === 'adapted' ? adaptiveSnapshot.adapted : adaptiveRangeMode === 'difference' ? adaptiveSnapshot.delta : adaptiveSnapshot.base} comparison={adaptiveSnapshot.delta} highlight={hero?.hand} mode={adaptiveRangeMode} /></>}</div>}
 
             <div className="field" style={{ marginTop: 10, marginBottom: 8 }}>
