@@ -16,6 +16,7 @@ import {
   generateInteractiveMttHand,
   getMttHeroDecision,
   playMttHeroAction,
+  playMttBotAction,
   stackProfile,
   type MttRangeSets,
   type MttHandState,
