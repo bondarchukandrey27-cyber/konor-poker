@@ -21,6 +21,7 @@
     "audit:mtt-ev": "node scripts/audit-mtt-ev.mjs",
     "audit:preflop-v1": "node scripts/audit-preflop-v1.mjs",
     "generate:mtt-preflop-v1": "vite-node --config vitest.config.ts scripts/generate-mtt-preflop-v1.ts",
+    "simulate:opponents": "vite-node --config vitest.config.ts scripts/simulate-opponents.ts",
     "audit:static-ev": "node scripts/audit-static-ev.mjs"
   },
   "dependencies": {

@@ -26,6 +26,7 @@ import {
   type Scenario,
 } from './scenarios'
 import type { Action } from './range'
+import { opponentActionWeights, type OpponentProfile } from './intelligentOpponents'
 
 export interface MttStackProfile {
   position: Position
@@ -66,6 +67,7 @@ export interface MttHandSetup {
   seat?: Position
   /** Optional tournament stack assignment, used by offline hand generation. */
   stacks?: readonly number[]
+  opponents?: Partial<Record<Position, OpponentProfile>>
 }
 
 export interface MttActionRecord extends EvHistoryFields {
@@ -680,7 +682,8 @@ export function playMttBotAction(
   let action: Action
 
   try {
-    action = chooseMttAction(decision.weights, rng)
+    const profile = setup.opponents?.[seat.position]
+    action = chooseMttAction(profile ? opponentActionWeights(profile, decision.weights, { scenario: decision.scenario, position: seat.position, stack: decision.effectiveStack }) : decision.weights, rng)
   } catch (error) {
     return finish(
       state,
@@ -791,7 +794,8 @@ function advanceMttHand(
     let action: Action
 
     try {
-      action = chooseMttAction(decision.weights, rng)
+      const profile = setup.opponents?.[seat.position]
+      action = chooseMttAction(profile ? opponentActionWeights(profile, decision.weights, { scenario: decision.scenario, position: seat.position, stack: decision.effectiveStack }) : decision.weights, rng)
     } catch (error) {
       return finish(
         state,

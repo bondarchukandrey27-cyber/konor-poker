@@ -435,7 +435,8 @@ export function MttTrainer() {
     players,
     rangeType,
     seat: seat === 'random' ? undefined : seat,
-  }), [players, rangeType, seat])
+    opponents: Object.fromEntries(positionsFor(players).filter((position) => position !== (seat === 'random' ? undefined : seat)).map((position, index) => [position, opponents[index % opponents.length]])),
+  }), [players, rangeType, seat, opponents])
 
   useEffect(() => {
     let cancelled = false

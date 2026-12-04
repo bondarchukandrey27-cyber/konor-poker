@@ -15,4 +15,16 @@ export function observeOpponent(profile: OpponentProfile, observation: OpponentO
 export function observedRate(actions: number, opportunities: number): number | null { return opportunities > 0 ? actions / opportunities : null }
 export function opponentNote(profile: OpponentProfile, position: Position): string { const rfi = profile.stats.rfi[position]; if (!rfi || rfi.opportunities < 3) return 'Характер ещё не определён достоверно: недостаточно наблюдений.'; const rate = observedRate(rfi.actions, rfi.opportunities)!; return `Наблюдается открытие с ${position} в ${rfi.actions} из ${rfi.opportunities} случаев (${Math.round(rate * 100)}%). Это может указывать на ${rate > .5 ? 'повышенную агрессию' : 'сдержанную игру'}, но выборка всё ещё ограничена.` }
 export function adaptOpponentDecision(profile: OpponentProfile, baseFrequency: number, scenario: string): number { const observed = scenario === 'open' ? observedRate(profile.stats.pfr, Math.max(profile.stats.observedHands, 1)) : observedRate(profile.stats.calls, profile.stats.callOpportunities); if (observed === null || profile.stats.observedHands < 5) return baseFrequency; return Math.min(1, Math.max(0, baseFrequency * .7 + observed * .3)) }
+export function opponentActionWeights(profile: OpponentProfile, base: { raise: number; call: number; fold: number }, context: { scenario: string; position: Position; stack: number }): { raise: number; call: number; fold: number } {
+  const aggression = { Nit: -.22, TAG: .04, LAG: .14, Maniac: .28, 'Calling Station': -.12, 'Loose Passive': -.08 }[profile.archetype]
+  const callBias = { Nit: -.04, TAG: -.01, LAG: .02, Maniac: -.03, 'Calling Station': .24, 'Loose Passive': .16 }[profile.archetype]
+  const positionBoost = ['CO', 'BTN', 'SB'].includes(context.position) ? .04 : 0
+  const memoryBoost = profile.stats.observedHands >= 5 && profile.stats.calls / Math.max(1, profile.stats.callOpportunities) > .5 ? .04 : 0
+  let raise = Math.max(0, base.raise + aggression + positionBoost)
+  let call = Math.max(0, base.call + callBias + memoryBoost)
+  if (context.scenario === 'vs-3bet') raise += aggression * .35
+  const total = raise + call
+  if (total > 1) { raise /= total; call /= total }
+  return { raise, call, fold: Math.max(0, 1 - raise - call) }
+}
 export function opponentStorageKey(userId: string): string { return `sharky-opponents-v1:${userId}` }
