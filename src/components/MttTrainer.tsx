@@ -1887,6 +1887,7 @@ export function MttTrainer() {
 
             <TableDiagram
               players={players}
+              language={language}
               hero={hand.hero}
               villain={solverSession?.dynamic?.villainPosition ?? solverSession?.spot?.villainPosition ?? decision?.villain ?? verdict?.decision.villain}
               bets={bets}

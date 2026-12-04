@@ -21,6 +21,7 @@ allIn?: ReadonlySet<Position>
 clickable?: ReadonlySet<Position>
 selected?: Position
 onSeatClick?: (position: Position) => void
+language?: 'ua' | 'en'
 }
 
 const W = 480
@@ -59,6 +60,7 @@ allIn,
 clickable,
 selected,
 onSeatClick,
+language = 'en',
 }: Props) {
 const order = positionsFor(players)
 const heroIdx = order.indexOf(hero)
@@ -135,7 +137,7 @@ useEffect(() => {
 
 return (
 <div className="table-wrap">
-<svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Table with ${players} players, hero ${hero}`}>
+<svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={language === 'ua' ? `Стіл на ${players} гравців, герой ${hero}` : `Table with ${players} players, hero ${hero}`}>
 <ellipse        cx={CX}        cy={CY}        rx={RX}        ry={RY}        fill="none"        stroke="var(--accent)"        strokeWidth={1.5}      />
     {winner && winner !== 'split' && <ellipse className="table-winner-ring" cx={CX} cy={CY} rx={RX - 5} ry={RY - 5} fill="none" stroke="var(--ok)" strokeWidth={2} />}
 
@@ -150,7 +152,7 @@ return (
         fontWeight={700}
         fill="var(--muted)"
       >
-        Pot {formatBet(pot)}bb
+        {language === 'ua' ? 'Банк' : 'Pot'} {formatBet(pot)}bb
       </text>
     )}
 
@@ -179,7 +181,7 @@ return (
           className={`seat${isClickable ? ' seat--clickable' : ''}${isFolded ? ' seat--folded' : ''}${position === acting ? ' seat--acting' : ''}${winner === position ? ' seat--winner' : ''}${allIn?.has(position) ? ' seat--all-in' : ''}`}
           role={isClickable ? 'button' : undefined}
           tabIndex={isClickable ? 0 : undefined}
-          aria-label={isClickable ? `Show ${POSITION_LABELS[position]} range` : undefined}
+          aria-label={isClickable ? (language === 'ua' ? `Показати діапазон ${POSITION_LABELS[position]}` : `Show ${POSITION_LABELS[position]} range`) : undefined}
           aria-pressed={isClickable ? isSelected : undefined}
           onClick={isClickable ? () => onSeatClick(position) : undefined}
           onKeyDown={

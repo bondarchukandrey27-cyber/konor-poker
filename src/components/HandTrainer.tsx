@@ -14,6 +14,7 @@ import { ActionPrompt } from './trainer/ActionPrompt'
 import { ScoreBar } from './trainer/ScoreBar'
 import { useAnswerKeys } from './trainer/useAnswerKeys'
 import { VerdictView, type Verdict } from './trainer/VerdictView'
+import { useLanguage } from '@/lib/i18n'
 
 interface Props {
   entries: RangeEntry[]
@@ -31,6 +32,7 @@ interface PreflopVerdict extends Verdict {
 }
 
 export function HandTrainer({ entries, setup }: Props) {
+  const { language } = useLanguage()
   const [hand, setHand] = useState<HandState>(() => startHand(setup, Math.random, setup.seat))
   const [forcedFold, setForcedFold] = useState(false)
   const [phase, setPhase] = useState<Phase>('npc')
@@ -180,6 +182,7 @@ export function HandTrainer({ entries, setup }: Props) {
 
         <TableDiagram
           players={setup.players}
+          language={language}
           hero={hand.hero}
           villain={shownDecision?.villain}
           bets={bets}
