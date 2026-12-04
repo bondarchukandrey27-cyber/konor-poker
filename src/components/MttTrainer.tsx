@@ -478,6 +478,10 @@ export function MttTrainer() {
           savedHandRef.current = null
           return
         }
+        if (planned.length) {
+          setError(t('The corrective training situation could not be dealt without changing its chart or cards.'))
+          return
+        }
       }
       if (rangeType === 'gto') {
         try {
@@ -559,7 +563,7 @@ export function MttTrainer() {
       setHand(null)
       setError(err instanceof Error ? err.message : 'Could not generate a hand.')
     }
-  }, [ranges, setup, rangeType, players, seat, preflopPack, adaptivePlan])
+  }, [ranges, setup, rangeType, players, seat, preflopPack, adaptivePlan, t])
 
   useEffect(() => {
     if (!loading && loadedRangeType === rangeType && !error && Object.keys(ranges).length === 5) {
