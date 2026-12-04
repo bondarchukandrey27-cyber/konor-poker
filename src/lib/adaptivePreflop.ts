@@ -49,7 +49,7 @@ export function analyzeAdaptivePreflop(events: readonly AdaptivePreflopEvent[], 
   const [scenario, position] = candidate.patternKey.split(':')
   const similar = situations.filter((s) => s.scenario === scenario && s.hero === position && !candidate.group.some((event) => event.situationId === s.id)).sort((a, b) => Math.abs((a.actionWeights.raise + a.actionWeights.call) - (b.actionWeights.raise + b.actionWeights.call)) - Math.abs((a.actionWeights.raise + a.actionWeights.call) - (a.actionWeights.raise + a.actionWeights.call))).slice(0, 5)
   const focusHands = [...new Set(candidate.group.filter((event) => event.frequency <= 0).map((event) => event.hand))]
-  return { patternKey: candidate.patternKey, message: `KONOR заметил повторяющуюся ошибку в ${scenario} из ${position}. Сравни эти руки с чартом и сыграй несколько похожих ситуаций.`, samples: candidate.group.length, opportunities: candidate.opportunities, errors: candidate.errors, similarSituationIds: similar.map((s) => s.id), focusHands, createdAt: now }
+  return { patternKey: candidate.patternKey, message: `KONOR помітив повторювану помилку у сценарії ${scenario} з позиції ${position}. Порівняй ці руки з чартом і зіграй кілька схожих ситуацій.`, samples: candidate.group.length, opportunities: candidate.opportunities, errors: candidate.errors, similarSituationIds: similar.map((s) => s.id), focusHands, createdAt: now }
 }
 
 export function recordAdaptiveEvent(progress: AdaptivePreflopProgress, event: AdaptivePreflopEvent, situations: readonly PreflopTrainingSituation[], now = Date.now()): AdaptivePreflopProgress {

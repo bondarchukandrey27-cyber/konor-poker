@@ -301,7 +301,7 @@ function telegramLanguage(): Language {
 }
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguageState] = useState<Language>('en')
+  const [language, setLanguageState] = useState<Language>('ua')
 
   useEffect(() => {
     const saved = window.localStorage.getItem('konor-language')
