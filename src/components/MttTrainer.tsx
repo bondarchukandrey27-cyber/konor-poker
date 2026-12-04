@@ -90,6 +90,7 @@ import { classifyPreflopErrors, type PreflopTrainingSituation } from '@/lib/pref
 import { recordAdaptiveEvent, type AdaptivePreflopProgress, type AdaptivePreflopPlan } from '@/lib/adaptivePreflop'
 import { dealPreflopTrainingSituation } from '@/lib/preflopTrainingDeal'
 import { createOpponentPool, observeOpponent, opponentNote, opponentStorageKey, resetOpponentMemory, type OpponentProfile } from '@/lib/intelligentOpponents'
+import { adaptPreflopRange, adaptiveRangeExplanation, type AdaptiveRangeMode } from '@/lib/adaptiveRanges'
 
 const STACKS: Stack[] = [5, 10, 20, 40, 100]
 
@@ -359,6 +360,7 @@ export function MttTrainer() {
   const [adaptivePlan, setAdaptivePlan] = useState<AdaptivePreflopPlan | null>(null)
   const [opponents, setOpponents] = useState<OpponentProfile[]>(() => createOpponentPool())
   const [selectedOpponentPosition, setSelectedOpponentPosition] = useState<Position | null>(null)
+  const [adaptiveRangeMode, setAdaptiveRangeMode] = useState<AdaptiveRangeMode>('base')
   const adaptiveProgressRef = useRef<AdaptivePreflopProgress>({ events: [], completedPlans: [] })
   useEffect(() => {
     let cancelled = false
@@ -1624,6 +1626,11 @@ export function MttTrainer() {
     return map
   }, [hand, opponents, t])
   const selectedOpponent = selectedOpponentPosition ? opponents[hand ? Math.max(0, hand.seats.filter((seat) => seat.position !== hand.hero).findIndex((seat) => seat.position === selectedOpponentPosition)) % opponents.length : 0] : null
+  const adaptiveSnapshot = useMemo(() => {
+    if (!selectedOpponent || !decision) return null
+    const scenario = decision.scenario === 'open' ? 'open-vs-blinds' : decision.scenario === 'vs-3bet' ? 'three-bet' : 'bb-defense'
+    return adaptPreflopRange(resolveActions(decision.entry.range), selectedOpponent, { scenario, heroPosition: decision.position, villainPosition: selectedOpponentPosition ?? decision.villain ?? 'BB', stack: decision.effectiveStack })
+  }, [selectedOpponent, decision, selectedOpponentPosition])
 
   const chartWeights = useMemo(
     () => {
@@ -1888,7 +1895,7 @@ export function MttTrainer() {
               selected={selectedOpponentPosition ?? undefined}
               onSeatClick={setSelectedOpponentPosition}
             />
-            {selectedOpponent && selectedOpponentPosition && <div className="card" role="dialog" style={{ marginTop: 10 }}><strong>{selectedOpponent.nickname} · {selectedOpponent.archetype}</strong><p>{opponentNote(selectedOpponent, selectedOpponentPosition)}</p><small>{selectedOpponent.stats.observedHands} наблюдений · VPIP {selectedOpponent.stats.observedHands ? Math.round(selectedOpponent.stats.vpip / selectedOpponent.stats.observedHands * 100) : '—'}% · PFR {selectedOpponent.stats.observedHands ? Math.round(selectedOpponent.stats.pfr / selectedOpponent.stats.observedHands * 100) : '—'}%</small></div>}
+            {selectedOpponent && selectedOpponentPosition && <div className="card" role="dialog" style={{ marginTop: 10 }}><strong>{selectedOpponent.nickname}</strong><p>{opponentNote(selectedOpponent, selectedOpponentPosition)}</p><small>{selectedOpponent.stats.observedHands} наблюдений · VPIP {selectedOpponent.stats.observedHands ? Math.round(selectedOpponent.stats.vpip / selectedOpponent.stats.observedHands * 100) : '—'}% · PFR {selectedOpponent.stats.observedHands ? Math.round(selectedOpponent.stats.pfr / selectedOpponent.stats.observedHands * 100) : '—'}%</small>{adaptiveSnapshot && <><p>{adaptiveRangeExplanation(adaptiveSnapshot)}</p><div className="actions">{(['base', 'adapted', 'difference'] as const).map((mode) => <button key={mode} className={`btn ${adaptiveRangeMode === mode ? 'btn--primary' : ''}`} onClick={() => setAdaptiveRangeMode(mode)}>{mode === 'base' ? 'База' : mode === 'adapted' ? 'Адаптация' : 'Разница'}</button>)}</div><RangeGrid weights={adaptiveRangeMode === 'adapted' ? adaptiveSnapshot.adapted : adaptiveRangeMode === 'difference' ? adaptiveSnapshot.delta : adaptiveSnapshot.base} comparison={adaptiveSnapshot.delta} highlight={hero?.hand} mode={adaptiveRangeMode} /></>}</div>}
 
             <div className="field" style={{ marginTop: 10, marginBottom: 8 }}>
               <div className="field__label">{t('Bot speed')}</div>

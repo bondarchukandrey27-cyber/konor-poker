@@ -5,6 +5,8 @@ import type { ActionWeights } from '@/lib/range'
 
 interface Props {
   weights: Map<string, ActionWeights>
+  mode?: 'base' | 'adapted' | 'difference'
+  comparison?: Map<string, ActionWeights>
   onHover?: (hand: Hand | null) => void
   /** Hand label to outline, e.g. the hand a trainer question was about. */
   highlight?: string
@@ -19,16 +21,18 @@ function cellBackground(w: ActionWeights): string {
   return `linear-gradient(90deg, var(--raise) 0 ${raiseEnd}%, var(--call) ${raiseEnd}% ${callEnd}%, var(--fold) ${callEnd}% 100%)`
 }
 
-export function RangeGrid({ weights, onHover, highlight }: Props) {
+export function RangeGrid({ weights, onHover, highlight, mode = 'base', comparison }: Props) {
   return (
-    <div className="grid" onMouseLeave={() => onHover?.(null)} role="grid" aria-label="Hand range">
+    <div className={`grid range-grid--${mode}`} onMouseLeave={() => onHover?.(null)} role="grid" aria-label="Hand range">
       {HAND_GRID.flat().map((hand) => {
         const w = weights.get(hand.label) ?? { raise: 0, call: 0, fold: 1 }
+        const delta = comparison?.get(hand.label)
+        const changed = delta && Math.max(Math.abs(delta.raise), Math.abs(delta.call), Math.abs(delta.fold)) > 0.02
         return (
           <div
             key={hand.label}
             role="gridcell"
-            className={`cell${hand.kind === 'pair' ? ' cell--pair' : ''}${hand.label === highlight ? ' cell--highlight' : ''}`}
+            className={`cell${hand.kind === 'pair' ? ' cell--pair' : ''}${hand.label === highlight ? ' cell--highlight' : ''}${changed ? (delta!.raise > 0 ? ' cell--adapted-add' : ' cell--adapted-remove') : ''}`}
             style={{ background: cellBackground(w) }}
             onMouseEnter={() => onHover?.(hand)}
             onFocus={() => onHover?.(hand)}

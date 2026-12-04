@@ -916,6 +916,8 @@ kbd {
   outline-offset: -1px;
   z-index: 1;
 }
+.cell--adapted-add { box-shadow: inset 0 0 0 2px rgba(77, 210, 125, .85); }
+.cell--adapted-remove { box-shadow: inset 0 0 0 2px rgba(224, 75, 75, .85); }
 
 /* -------------------------------------------------------------- Postflop */
 
