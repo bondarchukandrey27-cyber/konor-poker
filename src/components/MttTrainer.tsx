@@ -89,7 +89,7 @@ import { loadPreflopTrainingPack, type PreflopTrainingPack } from '@/lib/preflop
 import { classifyPreflopErrors, type PreflopTrainingSituation } from '@/lib/preflopTraining'
 import { recordAdaptiveEvent, type AdaptivePreflopProgress, type AdaptivePreflopPlan } from '@/lib/adaptivePreflop'
 import { dealPreflopTrainingSituation } from '@/lib/preflopTrainingDeal'
-import { createOpponentPool, observeOpponent, opponentNote, opponentStorageKey, type OpponentProfile } from '@/lib/intelligentOpponents'
+import { createOpponentPool, observeOpponent, opponentNote, opponentStorageKey, resetOpponentMemory, type OpponentProfile } from '@/lib/intelligentOpponents'
 
 const STACKS: Stack[] = [5, 10, 20, 40, 100]
 
@@ -420,11 +420,15 @@ export function MttTrainer() {
       const index = hand.seats.findIndex((seat) => seat.position === record.position)
       if (index < 0) return current
       const profile = current[index % current.length]
-      const next = current.map((item) => item.id === profile.id ? observeOpponent(item, { opponentId: item.id, userId: personalUserRef.current, tournamentKey: activeTournamentKeyRef.current ?? 'training', position: record.position, action: record.action, scenario: record.scenario, opportunity: true, at: Date.now() }) : item)
+      const next = current.map((item) => item.id === profile.id ? observeOpponent(item, { opponentId: item.id, userId: personalUserRef.current, tournamentKey: activeTournamentKeyRef.current ?? 'training', position: record.position, action: record.action, scenario: record.scenario, opportunity: true, source: preflopSituation ? 'training' : 'natural', at: Date.now() }) : item)
       try { window.localStorage.setItem(opponentStorageKey(personalUserRef.current), JSON.stringify(next)) } catch { /* Continue in memory. */ }
       return next
     })
-  }, [hand])
+  }, [hand, preflopSituation])
+  useEffect(() => {
+    if (!completedTournament) return
+    setOpponents((current) => current.map(resetOpponentMemory))
+  }, [completedTournament])
   const tournamentCursorRef = useRef(new Map<string, number>())
   const activeTournamentKeyRef = useRef<string | null>(null)
   const advancingHandRef = useRef(false)
