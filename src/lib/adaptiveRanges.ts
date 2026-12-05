@@ -28,4 +28,11 @@ export function adaptPreflopRange(base: Map<string, ActionWeights>, profile: Opp
 }
 export function clearAdaptiveRangeCache(): void { cache.clear() }
 export function adaptiveRangeCacheSize(): number { return cache.size }
-export function adaptiveRangeExplanation(snapshot: AdaptiveRangeSnapshot): string { return snapshot.confidence === 'insufficient' ? snapshot.reason : `KONOR використав ${snapshot.sampleSize} спостережень і ${snapshot.opportunities} можливостей. Діапазон змінено лише модельно, це не точне GTO-рішення.` }
+export function adaptiveRangeExplanation(snapshot: AdaptiveRangeSnapshot, language: 'ua' | 'en' = 'ua'): string {
+  if (snapshot.confidence === 'insufficient') return language === 'en'
+    ? 'Not enough observations yet; the base range is shown.'
+    : snapshot.reason
+  return language === 'en'
+    ? `KONOR used ${snapshot.sampleSize} observations and ${snapshot.opportunities} opportunities. This is a model-based educational adjustment, not an exact GTO solution.`
+    : `KONOR використав ${snapshot.sampleSize} спостережень і ${snapshot.opportunities} можливостей. Діапазон змінено лише модельно, це не точне GTO-рішення.`
+}
