@@ -8,6 +8,7 @@
     "build:ranges": "node scripts/build-ranges.mjs",
     "prebuild": "node scripts/build-ranges.mjs --if-present",
     "build": "next build",
+    "build:clean": "node scripts/clean-build.mjs && npm run build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
