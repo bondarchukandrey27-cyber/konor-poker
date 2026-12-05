@@ -35,6 +35,7 @@
 - Воспроизводимый HTTP smoke-harness (`npm run smoke:http -- <base-url>`) проверяет `/play`, `/profile` и `/history`; на тестовом Worker все три маршрута вернули HTTP 200 с HTML.
 - Smoke-harness также загружает первый `/_next/` asset каждой страницы; на тестовом Worker CSS-ресурс успешно вернулся для всех трёх маршрутов.
 - Smoke-harness проверяет и `Content-Type` asset, поэтому HTML-fallback с HTTP 200 не проходит проверку как CSS/JS.
+- Smoke-harness требует отдельные CSS и JavaScript assets; оба типа ресурсов успешно загружены на `/play`, `/profile` и `/history` тестового Worker.
 - Cloudflare bundle: последний dry-run прочитал 3960 статических assets; Worker upload 5126.56 KiB, gzip 1036.49 KiB; dry-run прошёл без публикации.
 - Postflop Range Viewer подключён к пользовательскому экрану диапазонов: Flop/Turn/River, точный экспортированный узел и sparse Full Hands доступны через явную кнопку; выбор руки показывает фактические частоты. Модуль загружается лениво, стартовая страница уменьшена до 5.65 kB (First Load JS 131 kB).
 - История MTT Full Hands поддерживает replay только для записей с сохранённым `tournament.handId`: исходные карты, стек, линия и Solver-пакет загружаются повторно; записи без полного идентификатора не получают ложную кнопку повтора.

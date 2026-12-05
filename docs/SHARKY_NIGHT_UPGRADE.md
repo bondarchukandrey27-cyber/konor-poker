@@ -125,3 +125,4 @@
 - Додано відтворюваний `npm run smoke:http -- <base-url>` для перевірки `/play`, `/profile` і `/history` без Telegram initData. Він успішно пройшов на тестовому Cloudflare Worker: усі 3 маршрути HTTP 200, HTML відповіді завантажені.
 - HTTP smoke-harness розширено перевіркою реального `/_next/` asset із кожної сторінки. Публічний тестовий Worker успішно повернув HTTP 200 для всіх маршрутів і завантажив CSS-asset без помилок.
 - Smoke-harness додатково перевіряє `Content-Type` asset (CSS або JavaScript), тому HTML-fallback під HTTP 200 більше не вважається успішним ресурсом. Повторний тест Worker пройшов.
+- Smoke-harness тепер вимагає окремі CSS і JavaScript assets з кожної сторінки та перевіряє їхні Content-Type. На тестовому Worker усі три маршрути успішно віддали обидва ресурси.

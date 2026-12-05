@@ -9,15 +9,20 @@ for (const route of routes) {
     const body = await response.text()
     if (response.status !== 200) failures.push(`${route}: HTTP ${response.status}`)
     if (!body.includes('<html')) failures.push(`${route}: response is not HTML`)
-    const asset = body.match(/(?:src|href)="(\/_next\/[^"?]+)/)?.[1]
-    if (!asset) failures.push(`${route}: no Next.js asset reference`)
-    else {
+    const assets = [...body.matchAll(/(?:src|href)="(\/_next\/[^"?]+)/g)].map((match) => match[1])
+    const css = assets.find((asset) => asset.endsWith('.css'))
+    const js = assets.find((asset) => asset.endsWith('.js'))
+    if (!css) failures.push(`${route}: no Next.js CSS reference`)
+    if (!js) failures.push(`${route}: no Next.js JavaScript reference`)
+    for (const [kind, asset] of [['css', css], ['js', js]]) {
+      if (!asset) continue
       const assetResponse = await fetch(`${base}${asset}`, { signal: AbortSignal.timeout(15000) })
-      if (!assetResponse.ok) failures.push(`${route}: asset HTTP ${assetResponse.status}`)
+      if (!assetResponse.ok) failures.push(`${route}: ${kind} asset HTTP ${assetResponse.status}`)
       const contentType = assetResponse.headers.get('content-type') || ''
-      if (!contentType.includes('text/css') && !contentType.includes('javascript')) failures.push(`${route}: unexpected asset content-type ${contentType || 'missing'}`)
+      const validType = kind === 'css' ? contentType.includes('text/css') : contentType.includes('javascript')
+      if (!validType) failures.push(`${route}: unexpected ${kind} content-type ${contentType || 'missing'}`)
     }
-    console.log(JSON.stringify({ route, status: response.status, bytes: body.length, asset: asset ?? null }))
+    console.log(JSON.stringify({ route, status: response.status, bytes: body.length, css: css ?? null, js: js ?? null }))
   } catch (error) {
     failures.push(`${route}: ${error instanceof Error ? error.message : String(error)}`)
   }
