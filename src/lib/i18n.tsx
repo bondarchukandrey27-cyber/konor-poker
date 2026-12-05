@@ -116,7 +116,7 @@ const ua: Record<string, string> = {
   'No hands saved yet.': 'Збережених роздач поки немає.', 'Not graded': 'Без оцінки',
   'All decisions correct': 'Усі рішення правильні', 'Mistakes found': 'Є помилки',
   'players': 'гравців', 'Board:': 'Борд:', 'Result:': 'Результат:', 'Actions ({{count}})': 'Рішення ({{count}})',
-  'Open Konor Poker inside Telegram to view your history': 'Відкрийте Konor Poker у Telegram, щоб переглянути історію роздач.',
+  'Open Konor Poker inside Telegram to view your history': 'Відкрийте Konor Poker у Telegram, щоб переглянути історію роздач.', 'Practice this decision again': 'Повторити це рішення',
   'Could not load hand history': 'Не вдалося завантажити історію роздач.', 'Could not load history': 'Не вдалося завантажити історію.',
   'History load failed': 'Не вдалося завантажити історію.',
   'Loading MTT': 'Завантаження діапазонів МТТ', 'ranges…': '…', 'MTT error': 'Помилка МТТ', 'Could not load MTT ranges.': 'Не вдалося завантажити діапазони МТТ.', 'Try again': 'Спробувати ще раз',
