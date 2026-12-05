@@ -92,7 +92,7 @@ import { loadPreflopTrainingPack, type PreflopTrainingPack } from '@/lib/preflop
 import { classifyPreflopErrors, type PreflopTrainingSituation } from '@/lib/preflopTraining'
 import { planImproved, recordAdaptiveEvent, type AdaptivePreflopProgress, type AdaptivePreflopPlan } from '@/lib/adaptivePreflop'
 import { dealPreflopTrainingSituation, nextTrainingPackIndex } from '@/lib/preflopTrainingDeal'
-import { createOpponentPool, observeOpponent, opponentNote, opponentStorageKey, resetOpponentMemory, type OpponentProfile } from '@/lib/intelligentOpponents'
+import { createOpponentPool, observeOpponent, opponentEffectiveSample, opponentNote, opponentStorageKey, resetOpponentMemory, type OpponentProfile } from '@/lib/intelligentOpponents'
 import { adaptPreflopRange, adaptiveRangeExplanation, type AdaptiveRangeMode } from '@/lib/adaptiveRanges'
 import { postflopRangeWeights } from '@/lib/postflopRangeData'
 
@@ -1881,8 +1881,8 @@ export function MttTrainer() {
   }
 
   const selectedOpponentConfidence = selectedOpponent
-    ? selectedOpponent.stats.observedHands >= 20 ? t('Established confidence')
-      : selectedOpponent.stats.observedHands >= 5 ? t('Developing confidence')
+    ? opponentEffectiveSample(selectedOpponent) >= 20 ? t('Established confidence')
+      : opponentEffectiveSample(selectedOpponent) >= 5 ? t('Developing confidence')
         : t('Low confidence')
     : ''
 
