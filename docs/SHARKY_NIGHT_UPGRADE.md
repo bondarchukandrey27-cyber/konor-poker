@@ -63,4 +63,5 @@
 - OpenNext Cloudflare build успешно создал `.open-next/worker.js`; Wrangler показал все локальные bindings без вывода секретов.
 - Измерение сборки: Worker ~2.2 KB, статические assets ~597 MB; основной объём — Full Hands и Solver shards. Перед тестовым deploy нужна отдельная проверка лимитов и кэширования Cloudflare.
 - `wrangler deploy --dry-run` успешно прочитал 3958 asset-файлов; Worker upload 5111.14 KiB (gzip 1033.25 KiB). Dry-run не публиковал Worker.
+- После пакета 10000 ситуаций OpenNext build и dry-run также прошли: 3958 assets, Worker upload 5111.75 KiB (gzip 1033.47 KiB).
 - Текущий цикл: удалены оставшиеся русскоязычные сообщения исключений Solver; `npm run check` и production build проходят (коммит после проверок).
