@@ -9,7 +9,13 @@ for (const route of routes) {
     const body = await response.text()
     if (response.status !== 200) failures.push(`${route}: HTTP ${response.status}`)
     if (!body.includes('<html')) failures.push(`${route}: response is not HTML`)
-    console.log(JSON.stringify({ route, status: response.status, bytes: body.length }))
+    const asset = body.match(/(?:src|href)="(\/_next\/[^"?]+)/)?.[1]
+    if (!asset) failures.push(`${route}: no Next.js asset reference`)
+    else {
+      const assetResponse = await fetch(`${base}${asset}`, { signal: AbortSignal.timeout(15000) })
+      if (!assetResponse.ok) failures.push(`${route}: asset HTTP ${assetResponse.status}`)
+    }
+    console.log(JSON.stringify({ route, status: response.status, bytes: body.length, asset: asset ?? null }))
   } catch (error) {
     failures.push(`${route}: ${error instanceof Error ? error.message : String(error)}`)
   }
