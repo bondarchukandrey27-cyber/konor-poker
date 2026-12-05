@@ -546,7 +546,11 @@ export function MttTrainer() {
         // actually visible in play even when several entries are hard to deal
         // with the current range/seat combination. Corrective plans stay
         // strict: they must use their assigned situation only.
-        const candidates = Math.min(planned.length ? 1 : 24, pool.length)
+        // Corrective practice must not fail because the first assigned entry is
+        // hard to deal for the current random card order. Try every assigned
+        // situation (up to the plan size) before reporting that the plan cannot
+        // be dealt; ordinary play keeps its bounded window for responsiveness.
+        const candidates = Math.min(planned.length ? Math.min(planned.length, 5) : 24, pool.length)
         for (let candidateIndex = 0; candidateIndex < candidates; candidateIndex++) {
           const cursor = preflopPackCursorRef.current++
           const selected = pool[nextTrainingPackIndex(cursor, pool.length, planned.length > 0)]
