@@ -243,8 +243,8 @@ function playersAbleToAct(state: MttHandState): MttSeat[] {
 }
 
 /**
- * Проверяет, станет ли банк multiway, если текущий игрок продолжит.
- * Обязательные блайнды и анте сами по себе не считаются входом в банк.
+ * Checks whether continuing would make the pot multiway.
+ * Forced blinds and antes do not count as voluntary entries.
  */
 export function isUnsupportedMultiwaySpot(
   state: MttHandState,

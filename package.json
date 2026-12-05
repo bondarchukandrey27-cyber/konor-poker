@@ -23,6 +23,7 @@
     "generate:mtt-preflop-v1": "vite-node --config vitest.config.ts scripts/generate-mtt-preflop-v1.ts",
     "simulate:opponents": "vite-node --config vitest.config.ts scripts/simulate-opponents.ts",
     "audit:static-ev": "node scripts/audit-static-ev.mjs",
+    "audit:localization": "node scripts/audit-localization.mjs",
     "cf:build": "opennextjs-cloudflare build",
     "cf:preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "cf:deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
