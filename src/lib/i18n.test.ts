@@ -14,4 +14,11 @@ describe('English and Ukrainian localization', () => {
     expect(translate('en', 'Hand history')).toBe('Hand history')
     expect(translate('en', 'Pages')).toBe('Pages')
   })
+
+  it('keeps opponent HUD labels language-safe in both supported languages', () => {
+    expect(translate('ua', 'observations')).toBe('спостережень')
+    expect(translate('en', 'observations')).toBe('observations')
+    expect(translate('ua', 'Base')).toBe('Базовий')
+    expect(translate('en', 'Adapted')).toBe('Adapted')
+  })
 })

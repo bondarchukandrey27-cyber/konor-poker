@@ -78,7 +78,7 @@ const ua: Record<string, string> = {
   'Board and street': 'Борд і вулиця', 'Acting position': 'Позиція, що діє', 'Pot type': 'Тип банку', 'Pot size': 'Розмір банку',
   'Previous action line': 'Попередня лінія дій', 'Sparse saved samples: only hands present in the archived deals are shown. This is not a complete range for the selected spot.': 'Вибірка збережених роздач: показані лише руки з наявних записів. Це не повний діапазон для вибраної ситуації.',
   'No postflop actions before this node': 'До цього вузла постфлоп-дій не було', '{{street}} · {{position}} · {{pot}} BB pot': '{{street}} · {{position}} · банк {{pot}} BB',
-  'observations': 'спостережень', 'Sparse postflop hand frequencies': 'Вибіркові частоти постфлоп-рук', 'Not observed in saved hands': 'Не зустрічалась у збережених роздачах',
+  'observations': 'спостережень', 'Base': 'Базовий', 'Adapted': 'Адаптований', 'Difference': 'Різниця', 'Sparse postflop hand frequencies': 'Вибіркові частоти постфлоп-рук', 'Not observed in saved hands': 'Не зустрічалась у збережених роздачах',
   'Sampled strategy': 'Стратегія за вибіркою', 'No postflop Solver decisions are saved for this flop.': 'Для цього флопу постфлоп-рішень Solver не збережено.',
   'Real solver strategy · one exported MTT spot': 'Реальна стратегія solver · одна збережена ситуація МТТ',
   'BTN vs BB · heads-up single-raised pot · 17 BB effective · 5.5 BB flop pot · GTO': 'BTN проти BB · один рейз · 17 BB ефективний стек · банк флопу 5,5 BB · GTO',
