@@ -181,7 +181,7 @@ export function MttPostflopRangeViewer({ street, onStreetChange }: Props) {
           <span className="muted">{t('Only non-all-in hands with saved postflop Solver decisions are included.')}</span>
         </div>
         {archiveLoading && <div className="empty">{t('Loading saved MTT hand strategies…')}</div>}
-        {archiveError && <div className="empty" role="alert">{t('Could not load saved MTT strategies.')} {archiveError}</div>}
+        {archiveError && <div className="empty" role="alert">{t('Could not load saved MTT strategies.')}</div>}
         {!archiveLoading && !archiveError && archiveIndex && sparseNodes.length > 0 && <>
           <div className="field">
             <label className="field__label" htmlFor="archive-board">{t('Board and street')}</label>
@@ -222,7 +222,7 @@ export function MttPostflopRangeViewer({ street, onStreetChange }: Props) {
       </div>
       {line && <div className="field"><div className="field__label">{t('Action line')}</div><code>{line.split(',').join(' → ')}</code><button className="btn" onClick={() => { setLine(''); onStreetChange('flop') }}>{t('Restart from flop')}</button></div>}
       {source === 'dense' && loading && <div className="empty">{t('Loading Solver range…')}</div>}
-      {source === 'dense' && error && <div className="empty" role="alert">{t('Could not load Solver data.')} {error}</div>}
+      {source === 'dense' && error && <div className="empty" role="alert">{t('Could not load Solver data.')}</div>}
       {source === 'dense' && !loading && !error && node && (
         <>
           <div className="field"><strong>{t('{{street}} · {{position}} to act', { street: t(displayedStreet[0].toUpperCase() + displayedStreet.slice(1)), position: node.player === 0 ? 'BB / OOP' : 'BTN / IP' })}</strong><span> · {node.combos.length} {t('Solver combos')}</span></div>
