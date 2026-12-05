@@ -35,8 +35,8 @@ begin
   select u.user_count into v_user from public.konor_ai_usage u where u.user_id = p_user_id and u.usage_day = v_day;
   select g.global_count into v_global from public.konor_ai_global_usage g where g.usage_day = v_day;
   if v_user > p_user_limit or v_global > p_global_limit then
-    update public.konor_ai_usage set user_count = greatest(user_count - 1, 0), updated_at = now() where user_id = p_user_id and usage_day = v_day;
-    update public.konor_ai_global_usage set global_count = greatest(global_count - 1, 0), updated_at = now() where usage_day = v_day;
+    update public.konor_ai_usage as ku set user_count = greatest(ku.user_count - 1, 0), updated_at = now() where ku.user_id = p_user_id and ku.usage_day = v_day;
+    update public.konor_ai_global_usage as kg set global_count = greatest(kg.global_count - 1, 0), updated_at = now() where kg.usage_day = v_day;
     return query select false, v_user - 1, v_global - 1;
   end if;
   return query select true, v_user, v_global;
