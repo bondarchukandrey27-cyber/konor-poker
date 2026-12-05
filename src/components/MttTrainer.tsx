@@ -403,7 +403,11 @@ export function MttTrainer() {
     try { personalStoreRef.current = readPersonalStore(window.localStorage, userId) } catch { /* Training works without browser storage. */ }
     try {
       const raw = window.localStorage.getItem(`sharky-adaptive-preflop-v1:${userId}`)
-      if (raw) adaptiveProgressRef.current = JSON.parse(raw) as AdaptivePreflopProgress
+      if (raw) {
+        const restored = JSON.parse(raw) as AdaptivePreflopProgress
+        adaptiveProgressRef.current = restored
+        if (restored.plan) setAdaptivePlan(restored.plan)
+      }
     } catch { /* Adaptive progress starts empty if storage is unavailable. */ }
     try { const raw = window.localStorage.getItem(opponentStorageKey(userId)); if (raw) setOpponents(JSON.parse(raw) as OpponentProfile[]) } catch { /* Keep stable defaults. */ }
     if (!telegram?.initData) return
