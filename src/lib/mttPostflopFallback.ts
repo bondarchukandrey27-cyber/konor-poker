@@ -42,7 +42,12 @@ export function postflopBehaviorScore(profile: OpponentProfile | undefined, stre
   }
   const streetBoost = street === 'turn' ? (profile.archetype === 'Maniac' || profile.archetype === 'LAG' ? 0.04 : 0) : street === 'river' ? (profile.archetype === 'Nit' ? -0.05 : profile.archetype === 'Maniac' ? 0.03 : 0) : 0
   const variant = ((profile.variant % 5) - 2) * 0.025
-  const observedCalls = profile.stats.callOpportunities > 4 ? profile.stats.calls / profile.stats.callOpportunities : null
+  const callOpps = profile.stats.callOpportunities
+  // Shrink small samples toward a neutral 50% prior. A single unusual
+  // observation must not flip a bot's postflop personality.
+  const observedCalls = callOpps > 4
+    ? (profile.stats.calls + 4 * 0.5) / (callOpps + 4)
+    : null
   const memoryAdjustment = observedCalls === null ? 0 : (observedCalls > 0.65 ? -0.04 : observedCalls < 0.2 ? 0.04 : 0)
   return base[profile.archetype] + streetBoost + variant + memoryAdjustment
 }

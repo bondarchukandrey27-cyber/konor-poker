@@ -41,6 +41,14 @@ describe('postflop continuation without a matching Solver EV', () => {
     expect(Number.isFinite(postflopBehaviorScore(maniac, 'river'))).toBe(true)
   })
 
+  it('shrinks small call samples toward a neutral prior', () => {
+    const station = createOpponentPool().find((profile) => profile.archetype === 'Calling Station')!
+    const sparse = { ...station, stats: { ...station.stats, callOpportunities: 5, calls: 0 } }
+    const established = { ...station, stats: { ...station.stats, callOpportunities: 40, calls: 0 } }
+    expect(postflopBehaviorScore(sparse, 'flop')).toBeCloseTo(postflopBehaviorScore(station, 'flop'))
+    expect(postflopBehaviorScore(established, 'flop')).toBeGreaterThan(postflopBehaviorScore(sparse, 'flop'))
+  })
+
   it('accepts an opponent profile for postflop style without using hidden cards', () => {
     const hand = startFallbackPostflop({ street: 'flop', pot: 6, bets: [0, 0], stacks: [20, 20], heroPlayer: 0, board: ['Ah', '7c', '2d'] })
     const maniac = createOpponentPool().find((profile) => profile.archetype === 'Maniac')!
