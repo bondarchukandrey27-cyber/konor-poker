@@ -1816,7 +1816,7 @@ export function MttTrainer() {
     return (
       <section className="card">
         <h2>{t('MTT error')}</h2>
-        <p>{error}</p>
+        <p>{t('Could not load MTT ranges.')}</p>
         <button className="btn btn--primary" onClick={() => void deal(false)}>{t('Try again')}</button>
       </section>
     )
