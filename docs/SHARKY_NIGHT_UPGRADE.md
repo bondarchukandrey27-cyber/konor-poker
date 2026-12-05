@@ -54,6 +54,7 @@
 - Логика количества попыток вынесена в `trainingCandidateCount` и покрыта отдельным тестом: обычная выдача ограничена 24 кандидатами, корректирующая — максимум пятью назначенными ситуациями. Это позволяет проверять гарантию серии без запуска игрового UI.
 - Постфлоп-fallback соперника теперь учитывает контекст короткого стека и цену текущего колла при выборе качественного действия: Maniac сохраняет давление в коротком стеке, Nit/Loose Passive становятся осторожнее, Calling Station умеренно чаще продолжает против дорогой ставки. Добавлен тест; 13 postflop-fallback тестов и TypeScript без incremental-кэша проходят.
 - Убран `incremental` из `tsconfig.json`: Windows EPERM на `tsconfig.tsbuildinfo` больше не блокирует штатный `npm run check`. После исправления полный check прошёл: 45 файлов, 325 тестов, localization audit и preflop pack audit успешны. Production build повторно запущен; Next.js снова не вывел финальный статус в текущем shell-сеансе после старта компиляции.
+- Для Next/OpenNext выделен отдельный `tsconfig.next.json` с incremental-кэшем, а основной `tsconfig.json` оставлен без записи build-info. После очистки сгенерированного `.next` Cloudflare/OpenNext build завершился успешно: 11 страниц, Worker сохранён в `.open-next/worker.js`; ошибка `/_document` устранена очисткой stale cache.
 
 - `823f886` — игнорирование локального Cloudflare state.
 - `d4655d9` — безопасный KONOR fallback при недоступной квоте.
