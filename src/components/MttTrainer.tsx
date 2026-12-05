@@ -494,7 +494,11 @@ export function MttTrainer() {
         const pool = planned.length ? planned : preflopPack.situations
         // Try a small deterministic window of pack entries. A single hard-to-deal
         // combination must not silently eject the user back to the old random catalog.
-        const candidates = Math.min(planned.length ? 1 : 6, pool.length)
+        // Sample a wider deterministic window so the large verified pack is
+        // actually visible in play even when several entries are hard to deal
+        // with the current range/seat combination. Corrective plans stay
+        // strict: they must use their assigned situation only.
+        const candidates = Math.min(planned.length ? 1 : 24, pool.length)
         for (let candidateIndex = 0; candidateIndex < candidates; candidateIndex++) {
           const selected = pool[preflopPackCursorRef.current++ % pool.length]
           const training = selected ? dealPreflopTrainingSituation(selected, ranges, Math.random, planned.length ? 3000 : 120) : null
