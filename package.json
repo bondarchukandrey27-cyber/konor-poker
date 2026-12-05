@@ -11,7 +11,7 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "check": "tsc --noEmit && vitest run",
+    "check": "tsc --noEmit && vitest run && node scripts/audit-localization.mjs && node scripts/audit-preflop-pack.mjs",
     "build:hands": "node scripts/generate-hands.mjs",
     "solve:flops": "node scripts/solve-postflop.mjs",
     "solver:service": "cargo run --release --manifest-path solver-service/Cargo.toml",
