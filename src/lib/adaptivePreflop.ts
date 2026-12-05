@@ -63,7 +63,7 @@ export function recordAdaptiveEvent(progress: AdaptivePreflopProgress, event: Ad
 }
 
 export function planImproved(previous: AdaptivePreflopPlan, events: readonly AdaptivePreflopEvent[]): boolean {
-  const relevant = events.filter((event) => `${event.scenario}:${event.position}` === previous.patternKey).slice(-12)
+  const relevant = events.filter((event) => `${event.scenario}:${event.position}` === previous.patternKey && event.exact && Number.isFinite(event.frequency) && event.frequency >= 0).slice(-12)
   if (relevant.length < MIN_OPPORTUNITIES) return false
   return relevant.filter((event) => event.frequency > 0).length >= Math.ceil(relevant.length * 0.6)
 }

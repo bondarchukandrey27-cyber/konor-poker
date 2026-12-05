@@ -32,4 +32,10 @@ describe('adaptive preflop cycle', () => {
     const plan = analyzeAdaptivePreflop(events, candidates, 123)
     expect(plan?.similarSituationIds[0]).toBe('close')
   })
+
+  it('does not count approximate events when measuring improvement', () => {
+    const plan = { patternKey: 'open:UTG' } as import('./adaptivePreflop').AdaptivePreflopPlan
+    const approximate = Array.from({ length: 12 }, (_, i) => ({ ...event(i, 1), scenario: 'open', position: 'UTG', exact: false }))
+    expect(planImproved(plan, approximate)).toBe(false)
+  })
 })
