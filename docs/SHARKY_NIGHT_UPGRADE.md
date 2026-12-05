@@ -56,6 +56,7 @@
 - Убран `incremental` из `tsconfig.json`: Windows EPERM на `tsconfig.tsbuildinfo` больше не блокирует штатный `npm run check`. После исправления полный check прошёл: 45 файлов, 325 тестов, localization audit и preflop pack audit успешны. Production build повторно запущен; Next.js снова не вывел финальный статус в текущем shell-сеансе после старта компиляции.
 - Для Next/OpenNext выделен отдельный `tsconfig.next.json` с incremental-кэшем, а основной `tsconfig.json` оставлен без записи build-info. После очистки сгенерированного `.next` Cloudflare/OpenNext build завершился успешно: 11 страниц, Worker сохранён в `.open-next/worker.js`; ошибка `/_document` устранена очисткой stale cache.
 - Wrangler dry-run после чистой сборки: прочитано 3960 статических файлов, общий upload Worker 5129.00 KiB (gzip 1036.99 KiB), binding `env.ASSETS`; публикация не выполнялась.
+- Повторный HTTP smoke публичного адреса `sharky-mini-app.bondarchukandrey27.workers.dev` не прошёл: DNS сейчас не разрешает домен (`curl: Could not resolve host`). Это внешний тестовый адрес, новый деплой не выполнялся; локальная OpenNext-сборка и dry-run остаются успешными.
 
 - `823f886` — игнорирование локального Cloudflare state.
 - `d4655d9` — безопасный KONOR fallback при недоступной квоте.
