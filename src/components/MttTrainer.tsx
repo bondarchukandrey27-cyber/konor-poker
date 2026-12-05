@@ -493,14 +493,14 @@ export function MttTrainer() {
       })
       .catch((err: Error) => {
         if (cancelled) return
-        setError(err.message)
+        setError(replayHandId ? t('Could not replay this saved hand.') : err.message)
         setLoading(false)
       })
 
     return () => {
       cancelled = true
     }
-  }, [rangeType])
+  }, [rangeType, replayHandId, t])
 
   const deal = useCallback(async (advance = false) => {
     if (STACKS.some((stack) => !ranges[stack])) return
