@@ -62,6 +62,7 @@ import {
   type SolverActionOverride,
 } from '@/lib/solverPlay'
 import { getMttSolverNode } from '@/lib/solver'
+import { classifyPostflopTexture } from '@/lib/postflopTexture'
 import {
   prepareMttSolverHand,
   solverCardsForPosition,
@@ -1737,6 +1738,7 @@ export function MttTrainer() {
             : solverSession.play.street === 'turn' ? 4 : 5,
       ).map(displayCard)
       : []
+  const shownBoardTexture = useMemo(() => classifyPostflopTexture(shownBoard.map(cardLabel)), [shownBoard])
   const solverActorPosition = solverActor
     ? solverSession?.dynamic
       ? (solverActor === 'oop') === solverSession.dynamic.heroIsOop
@@ -1980,7 +1982,7 @@ export function MttTrainer() {
               </div>
             </div>
 
-            {shownBoard.length > 0 && <BoardCards cards={shownBoard} animationKey={handAnimationId} />}
+            {shownBoard.length > 0 && <><BoardCards cards={shownBoard} animationKey={handAnimationId} />{shownBoardTexture.length > 0 && <p className="editor__help" style={{ marginTop: 6 }}>{t('Board texture')}: {shownBoardTexture.map((item) => t(item)).join(' · ')}</p>}</>}
             <HoleCards key={handAnimationId} cards={hero.cards} folded={hero.folded} />
 
             {solverSession?.status === 'hero' && dynamicDecision && (
