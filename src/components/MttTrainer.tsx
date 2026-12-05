@@ -2131,7 +2131,7 @@ export function MttTrainer() {
                       <span>{solverSession.play.street} · {(solverSession.spot?.board ?? []).join(' ')}</span>
                     </div>
                   </div>
-                  <p className="editor__help">{t('Exact combo frequencies from this solver node. Check and Call are grouped as continuing; Bet, Raise and All-in are grouped as aggression.')}</p>
+                  <p className="editor__help"><strong>{t('Data confidence')}:</strong> {t('Exact exported Solver node')} · {t('Exact combo frequencies from this solver node. Check and Call are grouped as continuing; Bet, Raise and All-in are grouped as aggression.')}</p>
                   <RangeGrid weights={postflopChartWeights} missingAsUnavailable />
                 </section>
               )}
