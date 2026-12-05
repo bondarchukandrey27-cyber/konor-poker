@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { BoardCards, HoleCards } from './HoleCards'
 import { KonorCoach, type SeaRating } from './KonorCoach'
 import { KonorAIAsk } from './KonorAIAsk'
@@ -335,6 +336,8 @@ function displayCard(text: string): Card {
 
 export function MttTrainer() {
   const { t, language } = useLanguage()
+  const searchParams = useSearchParams()
+  const replayHandId = searchParams.get('replayHand')
   const coachStrategyMessage = (tier: SeaRating | null, action: string, frequency: number, preferred: string, preferredFrequency: number, approximate = false) => {
     if (approximate) return t('The available strategy uses a nearby bet size. Your actual size changes the price to call, so compare its purpose rather than treating the displayed frequency as an exact score.')
     if (!tier) return t('Consider the price of a call, your position, and which stronger and weaker hands would continue. This decision has no measured EV.')
@@ -510,6 +513,28 @@ export function MttTrainer() {
       setFullHandScript(null)
       setScriptPreflopIndex(0)
       setPreflopReplay(null)
+      if (replayHandId && !advance) {
+        try {
+          const script = await loadMttFullHand(replayHandId)
+          setTournamentSelection(null)
+          setFullHandScript(script)
+          fullHandActionsRef.current = []
+          setHandAnimationId((id) => id + 1)
+          const firstState = script.preflop.decisions[0]?.state ?? script.preflop.completed
+          const initialActions = firstState.actionHistory.filter((item) => item.position !== firstState.hero)
+          if (initialActions.length && botSpeedRef.current !== 'skip') {
+            setHand(rewindMttHandBeforeRecordedActions(firstState))
+            setPreflopReplay({ actions: initialActions, index: 0, initial: true, target: firstState })
+          } else setHand(firstState)
+          setVerdict(null)
+          setSolverSession(null)
+          setError(null)
+          savedHandRef.current = null
+          return
+        } catch {
+          setError(t('Could not replay this saved hand.'))
+        }
+      }
       if (rangeType === 'gto' && preflopPack) {
         const planned = adaptivePlan?.similarSituationIds.length ? preflopPack.situations.filter((item) => adaptivePlan.similarSituationIds.includes(item.id)) : []
         const pool = planned.length ? planned : preflopPack.situations
@@ -619,7 +644,7 @@ export function MttTrainer() {
       setHand(null)
       setError(err instanceof Error ? err.message : 'Could not generate a hand.')
     }
-  }, [ranges, setup, rangeType, players, seat, preflopPack, adaptivePlan, t])
+  }, [ranges, setup, rangeType, players, seat, preflopPack, adaptivePlan, t, replayHandId])
 
   const initialDealKeyRef = useRef<string | null>(null)
 
