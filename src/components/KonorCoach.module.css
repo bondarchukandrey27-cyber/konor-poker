@@ -89,8 +89,8 @@
 @keyframes coach-reaction { 0% { transform: translateY(-3px); } 100% { transform: none; } }
 
 @media (max-width: 560px) {
-  .coach { grid-template-columns: 108px minmax(0,1fr); gap: 12px; min-height: 132px; padding: 10px; border-radius: 14px; }
-  .portrait { width: 108px; height: 112px; border-radius: 10px; }
+  .coach { grid-template-columns: 84px minmax(0,1fr); gap: 10px; min-height: 112px; padding: 8px; border-radius: 12px; }
+  .portrait { width: 84px; height: 92px; border-radius: 9px; }
   .title { font-size: .87rem; gap: 5px; letter-spacing: .13em; }
   .title span { font-size: .56rem; }
   .rank { gap: 2px; font-size: .57rem; }

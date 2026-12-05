@@ -338,9 +338,9 @@ export function MttTrainer() {
   const { t, language } = useLanguage()
   const searchParams = useSearchParams()
   const replayHandId = searchParams.get('replayHand')
-  const coachStrategyMessage = (tier: SeaRating | null, action: string, frequency: number, preferred: string, preferredFrequency: number, approximate = false) => {
+  const coachStrategyMessage = (tier: SeaRating | null, action: string, frequency: number, preferred: string, preferredFrequency: number, approximate = false, street = '') => {
     if (approximate) return t('The available strategy uses a nearby bet size. Your actual size changes the price to call, so compare its purpose rather than treating the displayed frequency as an exact score.')
-    if (!tier) return t('Consider the price of a call, your position, and which stronger and weaker hands would continue. This decision has no measured EV.')
+    if (!tier) return t('coach.noev.specific', { action, preferred: preferred || t('another legal line'), street: street || t('this decision') })
     const key = preferredFrequency > frequency + 0.05 ? `coach.${tier}.alternative` : `coach.${tier}`
     return t(key, { action, frequency: frequency.toFixed(1), preferred, preferredFrequency: preferredFrequency.toFixed(1) })
   }
@@ -519,6 +519,7 @@ export function MttTrainer() {
       personalHandIdRef.current = crypto.randomUUID()
       setPersonalAdvice(null)
       setAiCoachAnswer(null)
+      setSelectedOpponentPosition(null)
       setPreflopSituation(null)
       preflopPackBoundHandRef.current = null
       setFullHandScript(null)
@@ -593,10 +594,12 @@ export function MttTrainer() {
           const catalog = await loadMttTournamentCatalog()
           const key = tournamentKey(players, seat)
           let stored = tournamentCursorRef.current.get(key) ?? 0
+          let completedStored = false
           if (!tournamentCursorRef.current.has(key)) {
             try { stored = readTournamentCursor(window.localStorage, key) } catch { /* Continue in memory. */ }
+            try { completedStored = window.localStorage.getItem(`sharky-mtt-completed-v1:${key}`) === String(stored) } catch { /* Continue in memory. */ }
           }
-          const cursor = advance && activeTournamentKeyRef.current === key
+          const cursor = (advance && activeTournamentKeyRef.current === key) || completedStored
             ? nextTournamentCursor(catalog, key, stored)
             : stored
           const selected = selectTournamentHand(catalog, players, seat, cursor)
@@ -604,7 +607,10 @@ export function MttTrainer() {
             const script = await loadMttFullHand(selected.handId)
             tournamentCursorRef.current.set(key, selected.cursor)
             activeTournamentKeyRef.current = key
-            try { window.localStorage.setItem(tournamentStorageKey(key), String(selected.cursor)) } catch { /* Training still works without local storage. */ }
+            try {
+              window.localStorage.setItem(tournamentStorageKey(key), String(selected.cursor))
+              window.localStorage.removeItem(`sharky-mtt-completed-v1:${key}`)
+            } catch { /* Training still works without local storage. */ }
             setTournamentSelection(selected)
             setFullHandScript(script)
             fullHandActionsRef.current = []
@@ -1468,9 +1474,11 @@ export function MttTrainer() {
       try { progress = recordTournamentHand(window.localStorage, tournamentSelection, grades, result, { evLossBb, decisions: decisionRecords }) }
       catch { progress = readTournamentProgress({ getItem: () => null }, tournamentSelection) }
       if (tournamentSelection.handNumber === tournamentSelection.handCount) {
+        try { window.localStorage.setItem(`sharky-mtt-completed-v1:${tournamentKey(players, seat)}`, String(tournamentSelection.cursor)) } catch { /* Continue without browser storage. */ }
         setCompletedTournament({ selection: tournamentSelection, progress })
         return
       }
+      try { window.localStorage.setItem(`sharky-mtt-completed-v1:${tournamentKey(players, seat)}`, String(tournamentSelection.cursor)) } catch { /* Continue without browser storage. */ }
     }
     void deal(true).finally(() => { advancingHandRef.current = false })
   }, [tournamentSelection, solverSession, hand, deal])
@@ -2024,11 +2032,11 @@ export function MttTrainer() {
               allIn={allInPositions}
               clickable={new Set(hand.seats.filter((seat) => seat.position !== hand.hero).map((seat) => seat.position))}
               selected={selectedOpponentPosition ?? undefined}
-              onSeatClick={setSelectedOpponentPosition}
+              onSeatClick={(position) => setSelectedOpponentPosition((current) => current === position ? null : position)}
             />
             {!selectedOpponentPosition && <p className="editor__help" style={{ marginTop: 6 }}>{t('Tap an opponent avatar to inspect notes and adaptive ranges.')}</p>}
             {selectedOpponent && selectedOpponentPosition && <p className="editor__help" style={{ marginTop: 6 }}>{t('Opponent confidence')}: {selectedOpponentConfidence}</p>}
-            {selectedOpponent && selectedOpponentPosition && <div className="card" role="dialog" style={{ marginTop: 10 }}><strong>{selectedOpponent.nickname}</strong><p>{opponentNote(selectedOpponent, selectedOpponentPosition, language)}</p><small>{selectedOpponent.stats.observedHands} {t('observations')} · VPIP {selectedOpponent.stats.observedHands ? Math.round(selectedOpponent.stats.vpip / selectedOpponent.stats.observedHands * 100) : '—'}% · PFR {selectedOpponent.stats.observedHands ? Math.round(selectedOpponent.stats.pfr / selectedOpponent.stats.observedHands * 100) : '—'}%</small><small style={{ display: 'block', marginTop: 4 }}>3-Bet {selectedOpponent.stats.threeBetOpportunities ? Math.round(selectedOpponent.stats.threeBet / selectedOpponent.stats.threeBetOpportunities * 100) : '—'}% · Fold to 3-Bet {selectedOpponent.stats.foldToThreeBetOpportunities ? Math.round(selectedOpponent.stats.foldToThreeBet / selectedOpponent.stats.foldToThreeBetOpportunities * 100) : '—'}% · Call {selectedOpponent.stats.callOpportunities ? Math.round(selectedOpponent.stats.calls / selectedOpponent.stats.callOpportunities * 100) : '—'}%</small>{adaptiveSnapshot ? <><p>{adaptiveRangeExplanation(adaptiveSnapshot, language)}</p><div className="actions">{(['base', 'adapted', 'difference'] as const).map((mode) => <button key={mode} className={`btn ${adaptiveRangeMode === mode ? 'btn--primary' : ''}`} onClick={() => setAdaptiveRangeMode(mode)}>{t(mode === 'base' ? 'Base' : mode === 'adapted' ? 'Adapted' : 'Difference')}</button>)}</div><RangeGrid weights={adaptiveRangeMode === 'adapted' ? adaptiveSnapshot.adapted : adaptiveRangeMode === 'difference' ? adaptiveSnapshot.delta : adaptiveSnapshot.base} comparison={adaptiveSnapshot.delta} highlight={hero?.hand} mode={adaptiveRangeMode} /></> : <p className="editor__help">{t('Adaptive range is unavailable until this opponent has enough relevant observations. The base chart remains unchanged.')}</p>}</div>}
+            {selectedOpponent && selectedOpponentPosition && <div className="card" role="dialog" style={{ marginTop: 10, position: 'relative' }}><button type="button" aria-label={t('Close')} className="btn" style={{ position: 'absolute', top: 6, right: 6, minWidth: 32, padding: '4px 8px' }} onClick={() => setSelectedOpponentPosition(null)}>×</button><strong>{selectedOpponent.nickname}</strong><p>{opponentNote(selectedOpponent, selectedOpponentPosition, language)}</p><small>{selectedOpponent.stats.observedHands} {t('observations')} · VPIP {selectedOpponent.stats.observedHands ? Math.round(selectedOpponent.stats.vpip / selectedOpponent.stats.observedHands * 100) : '—'}% · PFR {selectedOpponent.stats.observedHands ? Math.round(selectedOpponent.stats.pfr / selectedOpponent.stats.observedHands * 100) : '—'}%</small><small style={{ display: 'block', marginTop: 4 }}>3-Bet {selectedOpponent.stats.threeBetOpportunities ? Math.round(selectedOpponent.stats.threeBet / selectedOpponent.stats.threeBetOpportunities * 100) : '—'}% · Fold to 3-Bet {selectedOpponent.stats.foldToThreeBetOpportunities ? Math.round(selectedOpponent.stats.foldToThreeBet / selectedOpponent.stats.foldToThreeBetOpportunities * 100) : '—'}% · Call {selectedOpponent.stats.callOpportunities ? Math.round(selectedOpponent.stats.calls / selectedOpponent.stats.callOpportunities * 100) : '—'}%</small>{adaptiveSnapshot ? <><p>{adaptiveRangeExplanation(adaptiveSnapshot, language)}</p><div className="actions">{(['base', 'adapted', 'difference'] as const).map((mode) => <button key={mode} className={`btn ${adaptiveRangeMode === mode ? 'btn--primary' : ''}`} onClick={() => setAdaptiveRangeMode(mode)}>{t(mode === 'base' ? 'Base' : mode === 'adapted' ? 'Adapted' : 'Difference')}</button>)}</div><RangeGrid weights={adaptiveRangeMode === 'adapted' ? adaptiveSnapshot.adapted : adaptiveRangeMode === 'difference' ? adaptiveSnapshot.delta : adaptiveSnapshot.base} comparison={adaptiveSnapshot.delta} highlight={hero?.hand} mode={adaptiveRangeMode} /></> : <p className="editor__help">{t('Adaptive range is unavailable until this opponent has enough relevant observations. The base chart remains unchanged.')}</p>}</div>}
 
             <div className="field" style={{ marginTop: 10, marginBottom: 8 }}>
               <div className="field__label">{t('Bot speed')}</div>
@@ -2117,7 +2125,7 @@ export function MttTrainer() {
                 <KonorCoach rating="unavailable" personalAdvice={personalAdvice}
                   action={solverSession.actions.at(-1)?.selected} position={solverSession.dynamic?.heroPosition ?? hand.hero}
                   street={solverSession.fallback.betting.street} evUnavailable
-                  message={t('Consider the price of a call, your position, and which stronger and weaker hands would continue. This decision has no measured EV.')} />
+                  message={coachStrategyMessage(null, solverSession.actions.at(-1)?.selected ?? '', 0, '', 0, false, solverSession.fallback.betting.street)} />
                 {!solverSession.fallback.terminal && <div className="verdict"><button className="btn btn--primary verdict__next" onClick={continueSolver}>{t('Continue this hand')}</button></div>}
               </>
             )}
@@ -2212,7 +2220,7 @@ export function MttTrainer() {
                   action={solverSession.actions.at(-1)?.selected}
                   position={solverSession.dynamic?.heroPosition ?? solverSession.spot?.heroPosition ?? hand.hero}
                   street={solverSession.actions.at(-1)?.street}
-                  message={t('Consider the price of a call, your position, and which stronger and weaker hands would continue. This decision has no measured EV.')}
+                  message={coachStrategyMessage(null, t((verdict?.action ?? 'call')[0].toUpperCase() + (verdict?.action ?? 'call').slice(1)), 0, t('another legal line'), 0, false, 'preflop')}
                 />}
                 <button className="btn btn--primary verdict__next" onClick={finalizeCurrentHand}>{t('Next hand')}</button>
               </div>

@@ -26,6 +26,8 @@ const navTranslations = {
 } as const
 
 const enCoach: Record<string, string> = {
+  'coach.noev.specific': 'There is no measured EV for {{action}} on the {{street}} node. Use the visible board and betting line: compare {{action}} with {{preferred}} rather than treating one button as automatically correct.',
+  'another legal line': 'another legal line', 'this decision': 'current',
   'coach.unavailable': 'This size matched the nearest saved Solver branch, not an exact line, so I can’t rate its frequency reliably. Keep going; the hand uses your actual chips.',
   'coach.shark': 'Perfect choice! Solver selects {{action}} {{frequency}}% of the time here. Brilliantly played!',
   'coach.shark.alternative': 'Perfect choice! Solver selects {{action}} {{frequency}}% of the time, ahead of {{preferred}} ({{preferredFrequency}}%).',
@@ -53,6 +55,8 @@ const enCoach: Record<string, string> = {
 }
 
 const ua: Record<string, string> = {
+  'coach.noev.specific': 'Для {{action}} на вулиці {{street}} немає виміряного EV. Подивись на борд і лінію ставок: порівняй {{action}} з {{preferred}}, не вважаючи одну кнопку автоматично правильною.',
+  'another legal line': 'інша дозволена лінія', 'this decision': 'поточній',
   'EV is unavailable for this decision.': 'EV для цього рішення недоступне.',
   'Decision EV': 'EV рішення', 'EV loss': 'Втрата EV', 'Best EV': 'Кращий EV', 'Your choice': 'Ваш вибір',
   'Chip EV · BB (no ICM)': 'Chip EV · BB (без ICM)',
@@ -187,7 +191,7 @@ const ua: Record<string, string> = {
   'No saved hands yet. Play a hand to start your statistics.': 'Збережених роздач поки немає. Зіграйте роздачу, щоб почати збирати статистику.',
   'Pages': 'Розділи',
   'Hands': 'Роздачі', 'Decisions': 'Рішення', 'Accuracy': 'Точність', 'Username': 'Ім’я користувача',
-  'Actions': 'Дії', 'Bet': 'Бет', 'Raise': 'Рейз', 'Call': 'Кол', 'Fold': 'Фолд', 'Check': 'Чек',
+  'Actions': 'Дії', 'Close': 'Закрити', 'Bet': 'Бет', 'Raise': 'Рейз', 'Call': 'Кол', 'Fold': 'Фолд', 'Check': 'Чек',
   'Tournament #{{number}} · Hand {{hand}}/{{count}}': 'Турнір №{{number}} · Роздача {{hand}}/{{count}}',
   'Virtual table · prepared opponent reads': 'Умовний стіл · підготовлені нотатки про опонентів',
   'You': 'Ви',
