@@ -1,5 +1,6 @@
 'use client'
 
+import dynamic from 'next/dynamic'
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import type { RangeEntry } from '@/data/types'
@@ -29,7 +30,12 @@ import { SetupPanel } from './SetupPanel'
 import { TableDiagram } from './TableDiagram'
 import { TopNav } from './TopNav'
 import { useLanguage } from '@/lib/i18n'
-import { MttPostflopRangeViewer, type ViewerStreet } from './MttPostflopRangeViewer'
+import type { ViewerStreet } from './MttPostflopRangeViewer'
+
+const MttPostflopRangeViewer = dynamic(
+  () => import('./MttPostflopRangeViewer').then((module) => module.MttPostflopRangeViewer),
+  { ssr: false, loading: () => null },
+)
 
 interface LoadedSet {
   id: string
