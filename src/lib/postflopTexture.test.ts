@@ -8,6 +8,10 @@ describe('postflop texture classification', () => {
   it('marks a three-card suit board as monotone and dynamic', () => {
     expect(classifyPostflopTexture(['As', '7s', '2s'])).toEqual(['monotone', 'dynamic'])
   })
+  it('marks two cards of one suit as a flush draw', () => {
+    expect(classifyPostflopTexture(['As', '7s', '2d'])).toEqual(['flush-draw', 'dynamic'])
+    expect(classifyPostflopTexture(['As', '7s', '2d', 'Qc'])).toEqual(['flush-draw', 'dynamic'])
+  })
   it('keeps paired and straight-connected properties', () => {
     expect(classifyPostflopTexture(['8h', '8c', '9d'])).toEqual(['paired'])
     expect(classifyPostflopTexture(['8h', '9c', 'Td'])).toEqual(['straight-draw', 'dynamic'])
