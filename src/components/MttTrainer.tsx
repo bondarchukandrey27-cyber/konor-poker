@@ -2130,7 +2130,7 @@ export function MttTrainer() {
 
             {verdict && (
               <>
-                {adaptivePlan && <div className="verdict" role="status"><strong>{adaptivePlan.message}</strong><span>{adaptivePlan.errors}/{adaptivePlan.opportunities} підтверджених можливостей · наступних ситуацій: {adaptivePlan.similarSituationIds.length}</span><span>Фокус: {adaptivePlan.focusHands.join(', ')}</span></div>}
+                {adaptivePlan && <div className="verdict" role="status"><strong>{language === 'en' ? `KONOR noticed a repeated pattern in ${adaptivePlan.patternKey.replace(':', ' from ')}. Compare these hands with the chart and play the assigned situations.` : adaptivePlan.message}</strong><span>{adaptivePlan.errors}/{adaptivePlan.opportunities} {t('confirmed opportunities')} · {t('next situations')}: {adaptivePlan.similarSituationIds.length}</span><span>{t('Focus')}: {adaptivePlan.focusHands.join(', ')}</span></div>}
                 <KonorCoach
                   personalAdvice={personalAdvice}
                   rating={verdict.grade === 'correct' ? 'green' : verdict.grade === 'partial' ? 'yellow' : 'red'}

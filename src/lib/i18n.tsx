@@ -135,6 +135,7 @@ const ua: Record<string, string> = {
   'BB pot': 'BB у банку', 'at table': 'за столом', 'in pot': 'у банку', 'folded': 'пас',
   'This solver line is for the GTO BTN vs BB 17 BB spot on Q♠ J♥ 2♥.': 'Ця лінія solver відповідає GTO-ситуації BTN проти BB зі стеком 17 BB на борді Q♠ J♥ 2♥.',
   'Correct': 'Правильно', 'Partly right': 'Частково правильно', 'Wrong': 'Неправильно',
+  'confirmed opportunities': 'підтверджених можливостей', 'next situations': 'наступних ситуацій', 'Focus': 'Фокус',
   'You chose {{action}}. The solver’s most frequent action is {{expected}}.': 'Ви обрали {{action}}. Найчастіша дія за solver — {{expected}}.',
   'Continue this hand': 'Продовжити роздачу', 'Continue along solver line': 'Продовжити за лінією solver',
   'Generated MTT hand complete.': 'Згенеровану роздачу МТТ завершено.', 'Solver line complete.': 'Лінію solver завершено.',
