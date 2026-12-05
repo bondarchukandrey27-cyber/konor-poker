@@ -16,4 +16,8 @@ describe('postflop texture classification', () => {
     expect(classifyPostflopTexture(['8h', '8c', '9d'])).toEqual(['paired'])
     expect(classifyPostflopTexture(['8h', '9c', 'Td'])).toEqual(['straight-draw', 'dynamic'])
   })
+  it('recognises a gutshot structure without overstating a dry board', () => {
+    expect(classifyPostflopTexture(['5h', '7c', '8d'])).toEqual(['straight-draw', 'dynamic'])
+    expect(classifyPostflopTexture(['As', '8d', '2c'])).toEqual(['dry'])
+  })
 })

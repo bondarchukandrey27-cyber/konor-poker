@@ -13,8 +13,15 @@ export function classifyPostflopTexture(board: string[]): PostflopTexture[] {
   const hasFlushDraw = maxSuitCount >= 2
   const isMonotone = normalized.length === 3 && maxSuitCount === 3
   const sorted = [...new Set(rankValues)].sort((a, b) => a - b)
-  const hasStraightDraw = sorted.some((value, index) => sorted[index + 1] === value + 1 && sorted[index + 2] === value + 2)
-    || (sorted.includes(12) && sorted.includes(0) && sorted.includes(1))
+  // A postflop straight draw is present when the board contains at least
+  // three ranks inside one five-card straight window. This catches both
+  // obvious connected boards (5-6-7) and gutshot structures (5-7-8), while
+  // avoiding claims for boards with only two relevant ranks.
+  const straightWindows = [
+    [12, 0, 1, 2, 3],
+    ...Array.from({ length: 9 }, (_, start) => [start, start + 1, start + 2, start + 3, start + 4]),
+  ]
+  const hasStraightDraw = straightWindows.some((window) => window.filter((rank) => sorted.includes(rank)).length >= 3)
   const result: PostflopTexture[] = []
   if (hasPair) result.push('paired')
   if (isMonotone) result.push('monotone')
