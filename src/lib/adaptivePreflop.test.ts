@@ -22,4 +22,14 @@ describe('adaptive preflop cycle', () => {
     const improved = Array.from({ length: 12 }, (_, i) => event(20 + i, 1))
     expect(planImproved(plan, improved)).toBe(true)
   })
+
+  it('chooses corrective situations near the observed continuation frequency', () => {
+    const candidates = [
+      { id: 'close', scenario: 'open', hero: 'BTN', actionWeights: { raise: 0.8, call: 0, fold: 0.2 } },
+      { id: 'far', scenario: 'open', hero: 'BTN', actionWeights: { raise: 0.1, call: 0, fold: 0.9 } },
+    ] as unknown as PreflopTrainingSituation[]
+    const events = Array.from({ length: 12 }, (_, index) => ({ situationId: `seen-${index}`, scenario: 'open', position: 'BTN', hand: '54s', action: 'fold' as const, frequency: index < 5 ? 0 : 0.8, exact: true }))
+    const plan = analyzeAdaptivePreflop(events, candidates, 123)
+    expect(plan?.similarSituationIds[0]).toBe('close')
+  })
 })

@@ -47,7 +47,11 @@ export function analyzeAdaptivePreflop(events: readonly AdaptivePreflopEvent[], 
   }).filter((item) => item.opportunities >= MIN_OPPORTUNITIES && item.errors >= MIN_ERRORS && item.errors / item.opportunities >= 0.4).sort((a, b) => b.errors / b.opportunities - a.errors / a.opportunities)[0]
   if (!candidate) return null
   const [scenario, position] = candidate.patternKey.split(':')
-  const similar = situations.filter((s) => s.scenario === scenario && s.hero === position && !candidate.group.some((event) => event.situationId === s.id)).sort((a, b) => Math.abs((a.actionWeights.raise + a.actionWeights.call) - (b.actionWeights.raise + b.actionWeights.call)) - Math.abs((a.actionWeights.raise + a.actionWeights.call) - (a.actionWeights.raise + a.actionWeights.call))).slice(0, 5)
+  const targetContinue = candidate.group.reduce((sum, event) => sum + event.frequency, 0) / candidate.group.length
+  const similar = situations
+    .filter((s) => s.scenario === scenario && s.hero === position && !candidate.group.some((event) => event.situationId === s.id))
+    .sort((a, b) => Math.abs((a.actionWeights.raise + a.actionWeights.call) - targetContinue) - Math.abs((b.actionWeights.raise + b.actionWeights.call) - targetContinue))
+    .slice(0, 5)
   const focusHands = [...new Set(candidate.group.filter((event) => event.frequency <= 0).map((event) => event.hand))]
   return { patternKey: candidate.patternKey, message: `KONOR помітив повторювану помилку у сценарії ${scenario} з позиції ${position}. Порівняй ці руки з чартом і зіграй кілька схожих ситуацій.`, samples: candidate.group.length, opportunities: candidate.opportunities, errors: candidate.errors, similarSituationIds: similar.map((s) => s.id), focusHands, createdAt: now }
 }
