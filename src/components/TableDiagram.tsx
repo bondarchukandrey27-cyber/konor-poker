@@ -181,7 +181,7 @@ return (
           className={`seat${isClickable ? ' seat--clickable' : ''}${isFolded ? ' seat--folded' : ''}${position === acting ? ' seat--acting' : ''}${winner === position ? ' seat--winner' : ''}${allIn?.has(position) ? ' seat--all-in' : ''}`}
           role={isClickable ? 'button' : undefined}
           tabIndex={isClickable ? 0 : undefined}
-          aria-label={isClickable ? (language === 'ua' ? `Показати діапазон ${POSITION_LABELS[position]}` : `Show ${POSITION_LABELS[position]} range`) : undefined}
+          aria-label={isClickable ? (language === 'ua' ? `Показати нотси й діапазон ${POSITION_LABELS[position]}` : `Show notes and range for ${POSITION_LABELS[position]}`) : undefined}
           aria-pressed={isClickable ? isSelected : undefined}
           onClick={isClickable ? () => onSeatClick(position) : undefined}
           onKeyDown={
