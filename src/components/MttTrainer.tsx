@@ -385,6 +385,7 @@ export function MttTrainer() {
   const [tournamentSelection, setTournamentSelection] = useState<TournamentSelection | null>(null)
   const [completedTournament, setCompletedTournament] = useState<{ selection: TournamentSelection; progress: TournamentProgress } | null>(null)
   const [personalAdvice, setPersonalAdvice] = useState<string | null>(null)
+  const [aiCoachAnswer, setAiCoachAnswer] = useState<string | null>(null)
   const personalStoreRef = useRef<PersonalCoachStore>({ events: [], total: 0 })
   const personalUserRef = useRef('local')
   const personalHandIdRef = useRef('')
@@ -400,6 +401,7 @@ export function MttTrainer() {
   const fullHandActionsRef = useRef<MttActionRecord[]>([])
   const preflopPackLastIdRef = useRef<string | null>(null)
   const observedPersonalActionRef = useRef<string | null>(null)
+  const aiCoachRequestRef = useRef<string | null>(null)
   useEffect(() => {
     const telegram = (window as Window & { Telegram?: { WebApp?: { initData?: string; initDataUnsafe?: { user?: { id?: number } } } } }).Telegram?.WebApp
     const userId = telegram?.initData && telegram.initDataUnsafe?.user?.id ? String(telegram.initDataUnsafe.user.id) : 'local'
@@ -516,6 +518,7 @@ export function MttTrainer() {
     try {
       personalHandIdRef.current = crypto.randomUUID()
       setPersonalAdvice(null)
+      setAiCoachAnswer(null)
       setPreflopSituation(null)
       preflopPackBoundHandRef.current = null
       setFullHandScript(null)
@@ -1803,6 +1806,34 @@ export function MttTrainer() {
     setPersonalAdvice(tip?.message ?? null)
     try { writePersonalStore(window.localStorage, personalUserRef.current, store) } catch { /* In-memory advice still works. */ }
   }, [verdict, solverSession, hand, language])
+  // KONOR intervenes only for a meaningful mistake or a detected pattern;
+  // ordinary correct decisions stay quiet and do not consume an AI request.
+  useEffect(() => {
+    if (!verdict || (verdict.grade === 'correct' && !adaptivePlan && !adaptiveOutcome)) return
+    const initData = (window as Window & { Telegram?: { WebApp?: { initData?: string } } }).Telegram?.WebApp?.initData ?? ''
+    if (!initData) return
+    const key = `${personalHandIdRef.current}:${verdict.action}:${adaptivePlan?.patternKey ?? ''}:${adaptiveOutcome ?? ''}:${language}`
+    if (aiCoachRequestRef.current === key) return
+    aiCoachRequestRef.current = key
+    const hero = hand?.seats.find((seat) => seat.position === hand.hero)
+    const question = language === 'en'
+      ? 'Explain this decision specifically: identify the strategic reason, the preferred alternative, and one personal adjustment. Do not invent EV or frequencies.'
+      : 'Поясни це рішення конкретно: назви стратегічну причину, кращу альтернативу та одну персональну рекомендацію. Не вигадуй EV або частоти.'
+    void fetch('/api/konor/coach', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-telegram-init-data': initData },
+      body: JSON.stringify({ question, context: {
+        language, street: 'preflop', cards: hero?.hand, position: verdict.decision.position,
+        stack: hero?.remainingStack, pot: hand?.pot, action: verdict.action,
+        scenario: verdict.decision.scenario, baseStrategy: verdict.decision.weights,
+        ev: verdict.ev, evConfidence: verdict.ev ? 'exact' : 'unavailable',
+        errors: personalAdvice ?? '', program: adaptivePlan?.patternKey ?? '',
+      } }),
+    }).then(async (response) => {
+      const data = await response.json() as { answer?: unknown }
+      if (typeof data.answer === 'string' && data.answer.trim()) setAiCoachAnswer(data.answer.trim())
+    }).catch(() => { /* The deterministic coach remains visible. */ })
+  }, [verdict, adaptivePlan, adaptiveOutcome, language, hand, personalAdvice])
   const solverPreview = solverSession?.play && solverSession.status === 'verdict' && solverSession.verdict && solverSession.decision
     ? previewSolverPlayAction(solverSession.play.bets, solverSession.decision, solverSession.verdict.selected, solverSession.verdict.actualAction)
     : undefined
@@ -2215,7 +2246,7 @@ export function MttTrainer() {
                   evActions={preflopEvRows}
                   evLoss={preflopEvAssessment?.loss}
                   evSource={preflopEvRows ? 'all-in-equity' : undefined}
-                  message={preflopEvMessage ?? coachStrategyMessage(
+                  message={aiCoachAnswer ?? preflopEvMessage ?? coachStrategyMessage(
                     assessStrategyFrequency(verdict.decision.weights[verdict.action] * 100).tier,
                     t(verdict.action[0].toUpperCase() + verdict.action.slice(1)),
                     verdict.decision.weights[verdict.action] * 100,
