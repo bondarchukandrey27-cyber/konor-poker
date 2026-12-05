@@ -299,8 +299,10 @@ export function translate(language: Language, key: string, params: Params = {}):
 }
 
 function telegramLanguage(): Language {
-  const code = window.Telegram?.WebApp?.initDataUnsafe?.user?.language_code?.toLowerCase()
-  return code === 'uk' || code === 'ua' ? 'ua' : 'en'
+  // Ukrainian is the product default. Telegram's unrelated language codes
+  // must not silently switch a first-time SHARKY user to English; English is
+  // an explicit, persisted choice in the language toggle.
+  return 'ua'
 }
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
