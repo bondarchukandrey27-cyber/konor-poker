@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import { loadPreflopTrainingPack, resetPreflopTrainingPackCache } from './preflopTrainingLibrary'
 
 describe('preflop training pack loader', () => {
@@ -20,5 +22,16 @@ describe('preflop training pack loader', () => {
     resetPreflopTrainingPackCache()
     await expect(loadPreflopTrainingPack()).rejects.toThrow('scenario diversity')
     globalThis.fetch = original
+  })
+
+  it('production pack contains 10000 unique, diverse chart-linked situations', () => {
+    const pack = JSON.parse(readFileSync(path.join(process.cwd(), 'public/mtt-preflop-v1/index.json'), 'utf8')) as {
+      situations: Array<{ id: string; chartId: string; scenario: string; stack: number }>
+    }
+    expect(pack.situations).toHaveLength(10000)
+    expect(new Set(pack.situations.map((item) => item.id)).size).toBe(10000)
+    expect(new Set(pack.situations.map((item) => item.chartId)).size).toBeGreaterThan(200)
+    expect(new Set(pack.situations.map((item) => item.scenario))).toEqual(new Set(['open', 'vs-raise', 'vs-3bet', 'vs-4bet']))
+    expect(new Set(pack.situations.map((item) => item.stack))).toEqual(new Set([5, 10, 20, 40, 100]))
   })
 })
