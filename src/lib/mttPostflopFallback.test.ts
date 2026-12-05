@@ -6,14 +6,14 @@ import { createOpponentPool } from './intelligentOpponents'
 const board = ['As', 'Kd', '7h', '4c', '2s']
 
 describe('postflop continuation without a matching Solver EV', () => {
-  it('completes 1000 deterministic postflop trajectories without illegal states', () => {
+  it('completes 10000 deterministic postflop trajectories without illegal states', () => {
     let completed = 0
     let seed = 0x41c6ce57
     const rng = () => {
       seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
       return seed / 0x100000000
     }
-    for (let index = 0; index < 1000; index++) {
+    for (let index = 0; index < 10000; index++) {
       let hand = startFallbackPostflop({ street: 'flop', pot: 10, bets: [0, 0], stacks: [20, 20], heroPlayer: index % 2 as 0 | 1, board })
       let guard = 0
       while (!hand.terminal && guard++ < 100) {
@@ -29,8 +29,8 @@ describe('postflop continuation without a matching Solver EV', () => {
       expect(new Set(hand.board).size).toBe(hand.board.length)
       completed++
     }
-    expect(completed).toBe(1000)
-  }, 30000)
+    expect(completed).toBe(10000)
+  }, 60000)
 
   it('keeps postflop style differences deterministic and street-aware', () => {
     const pool = createOpponentPool()
