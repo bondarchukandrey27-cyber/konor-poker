@@ -9,7 +9,7 @@
 
 | Область | Приоритет | Статус | Подтверждение / ограничение |
 |---|---:|---|---|
-| Cloudflare Worker для Mini App | P0 | Completed | OpenNext build, локальный `wrangler dev`, публичный `/play` HTTP 200 |
+| Cloudflare Worker для Mini App | P0 | Completed | OpenNext build и локальная конфигурация Wrangler проверены; Windows `wrangler dev` требует отдельного WSL/локального процесса для runtime smoke |
 | Сохранение Netlify и откат | P0 | Completed | Netlify не удалён; отдельный Worker `sharky-mini-app` |
 | Telegram Worker | P0 | Completed | Существующий `konor-telegram-bot` не перезаписан; URL Mini App обновлён |
 | Безопасный KONOR fallback | P0 | Completed | При недоступной RPC Groq не вызывается, возвращается алгоритмический ответ |
@@ -58,4 +58,5 @@
 - `99050c6` / `909119d` — добавлен точный постфлоп-чарт из экспортированного Solver-узла и исправлена подпись борда; 307 тестов и production build проходят.
 - `2f1a4e5` — постфлоп fallback соперников учитывает стиль, вариант, улицу и ограниченную память call-частот; 308 тестов проходят.
 - Следующий прогон — 1000 воспроизводимых fallback-постфлоп-раздач с проверкой улиц, банка, стеков и завершения.
+- OpenNext Cloudflare build успешно создал `.open-next/worker.js`; Wrangler показал все локальные bindings без вывода секретов.
 - Текущий цикл: удалены оставшиеся русскоязычные сообщения исключений Solver; `npm run check` и production build проходят (коммит после проверок).
