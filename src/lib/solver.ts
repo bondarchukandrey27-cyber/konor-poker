@@ -59,7 +59,7 @@ function getIndex(): Promise<SolverIndex> {
   if (!indexPromise) {
     indexPromise = fetch(`${BASE}/index.json`).then(async (r) => {
       if (!r.ok) {
-        throw new Error('Не удалось загрузить индекс MTT solver')
+        throw new Error('Unable to load the MTT solver index')
       }
 
       const index = (await r.json()) as SolverIndex
@@ -88,7 +88,7 @@ function getIndex(): Promise<SolverIndex> {
 
 async function decompressGzip(buffer: ArrayBuffer): Promise<string> {
   if (typeof DecompressionStream === 'undefined') {
-    throw new Error('Браузер не поддерживает распаковку gzip')
+    throw new Error('This browser does not support gzip decompression')
   }
 
   const stream = new Blob([buffer])
@@ -109,7 +109,7 @@ async function getShard(
 
       if (!response.ok) {
         throw new Error(
-          `Не удалось загрузить solver shard: ${filename}`,
+          `Unable to load solver shard: ${filename}`,
         )
       }
 
@@ -141,7 +141,7 @@ async function getShard(
 
 function cardValue(card: string): number {
   if (!/^[2-9TJQKA][cdhs]$/i.test(card)) {
-    throw new Error(`Некорректная карта: ${card}`)
+    throw new Error(`Invalid card: ${card}`)
   }
 
   return (
@@ -158,7 +158,7 @@ export function solverComboIndex(
   const b = cardValue(bCard)
 
   if (a === b) {
-    throw new Error('Карты комбинации должны отличаться')
+    throw new Error('Cards in a combination must be different')
   }
 
   const lo = Math.min(a, b)
@@ -275,7 +275,7 @@ export function solverActionToken(action: SolverAction): string {
 
     default:
       throw new Error(
-        `Неизвестное действие solver: ${action.kind}`,
+        `Unknown solver action: ${action.kind}`,
       )
   }
 }
@@ -326,7 +326,7 @@ export function solverActionToScript(
 
     default:
       throw new Error(
-        `Неизвестное действие solver: ${action.kind}`,
+        `Unknown solver action: ${action.kind}`,
       )
   }
 }
