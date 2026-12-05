@@ -2096,7 +2096,7 @@ export function MttTrainer() {
                   <RangeGrid weights={postflopChartWeights} missingAsUnavailable />
                 </section>
               )}
-              {solverSession.play.street !== 'preflop' && !postflopChartWeights && <p className="editor__help" role="status" style={{ marginTop: 12 }}>{t('Postflop solver unavailable for this hand.')}</p>}
+              {!postflopChartWeights && <p className="editor__help" role="status" style={{ marginTop: 12 }}>{t('Postflop solver unavailable for this hand.')}</p>}
               </>
             )}
 
