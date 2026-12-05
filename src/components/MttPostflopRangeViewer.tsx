@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type KeyboardEvent } from 'react'
 import { HAND_GRID } from '@/lib/hands'
 import { getMttSolverChanceCards, getMttSolverNode, solverActionToken, MTT_SOLVER_SPOT, type SolverNode } from '@/lib/solver'
 import { aggregatePostflopRange, aggregateSparsePostflopRange } from '@/lib/postflopRangeData'
@@ -39,6 +39,7 @@ export function MttPostflopRangeViewer({ street, onStreetChange }: Props) {
   const [selectedPotType, setSelectedPotType] = useState('')
   const [selectedPot, setSelectedPot] = useState('')
   const [selectedLine, setSelectedLine] = useState('')
+  const [selectedHand, setSelectedHand] = useState('')
   const [archiveLoading, setArchiveLoading] = useState(false)
   const [archiveError, setArchiveError] = useState('')
   const [loading, setLoading] = useState(true)
@@ -127,6 +128,17 @@ export function MttPostflopRangeViewer({ street, onStreetChange }: Props) {
   const board = [...MTT_SOLVER_SPOT.board, ...lineTokens.filter((token) => cardToken.test(token))]
   const displayedStreet = source === 'archive' ? activeSparseNode?.street ?? street : node?.street === 'turn' || node?.street === 'river' ? node.street : street
   const isChance = !node && cards.length > 0
+
+  function selectHand(hand: string) {
+    setSelectedHand(current => current === hand ? '' : hand)
+  }
+
+  function handKeyDown(event: KeyboardEvent<HTMLDivElement>, hand: string) {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault()
+      selectHand(hand)
+    }
+  }
 
   function chooseAction(index: number) {
     if (!node) return
@@ -237,11 +249,12 @@ export function MttPostflopRangeViewer({ street, onStreetChange }: Props) {
                 return `${actionColors[index % actionColors.length]} ${start}% ${cursor}%`
               }).join(', ')})` : 'var(--surface-2, #1c2935)'
               const description = data ? node.actions.map((_, index) => `${amountLabel(node, index, t)} ${(data.frequencies[index] * 100).toFixed(1)}%`).join(' · ') : t('No Solver combos in this hand class')
-              return <div key={hand.label} role="gridcell" tabIndex={0} className={`cell${hand.kind === 'pair' ? ' cell--pair' : ''}`} style={{ background, opacity: data ? 1 : 0.28 }} title={data ? `${hand.label} · ${data.combos} ${t('combos')} · ${description}` : `${hand.label} · ${description}`} aria-label={`${hand.label}: ${description}`}>
+              return <div key={hand.label} role="gridcell" tabIndex={0} onClick={() => selectHand(hand.label)} onKeyDown={(event) => handKeyDown(event, hand.label)} className={`cell${hand.kind === 'pair' ? ' cell--pair' : ''}${selectedHand === hand.label ? ' cell--active' : ''}`} style={{ background, opacity: data ? 1 : 0.28 }} title={data ? `${hand.label} · ${data.combos} ${t('combos')} · ${description}` : `${hand.label} · ${description}`} aria-label={`${hand.label}: ${description}`}>
                 {hand.label}
               </div>
             })}
           </div> : <div className="empty">{t('This position is not acting in the selected line. Follow the Solver actions to its next decision.')}</div>}
+          {selectedHand && <div className="field" role="status"><strong>{t('Selected hand')}: {selectedHand}</strong>{range.get(selectedHand) ? <div className="actions">{node.actions.map((action, index) => <span className="btn" key={`${action.kind}-${index}`}>{amountLabel(node, index, t)} · {(range.get(selectedHand)!.frequencies[index] * 100).toFixed(1)}%</span>)}</div> : <p className="muted">{t('No Solver combos in this hand class')}</p>}</div>}
           <div className="notes"><strong>{t('Chart legend')}:</strong> <span className="badge" style={{ background: 'var(--fold)' }}>Fold</span> <span className="badge" style={{ background: 'var(--call)' }}>Call</span> <span className="badge" style={{ background: 'var(--raise)' }}>Bet / Raise</span> · {t('Available combinations')}<p>{t('Each cell averages the exported Solver frequencies across its actual suit combinations. Unlisted hands are shown as unavailable, not as a zero-frequency action.')}</p></div>
           <div className="field"><div className="field__label">{t('Solver actions')}</div><div className="actions">
             {node.actions.map((action, index) => {
@@ -266,9 +279,10 @@ export function MttPostflopRangeViewer({ street, onStreetChange }: Props) {
               return `${actionColors[index % actionColors.length]} ${start}% ${cursor}%`
             }).join(', ')})` : 'var(--surface-2, #1c2935)'
             const description = data ? activeSparseNode.actions.map((action, index) => `${t(action.kind)}${action.amount_to ? ` ${action.amount_to.toFixed(2)} BB` : ''} ${(data.frequencies[index] * 100).toFixed(1)}%`).join(' · ') : t('Not observed in saved hands')
-            return <div key={hand.label} role="gridcell" tabIndex={0} className={`cell${hand.kind === 'pair' ? ' cell--pair' : ''}`} style={{ background, opacity: data ? 1 : 0.2 }} title={data ? `${hand.label} · ${data.combos} ${t('combos')} · ${data.observations} ${t('observations')} · ${description}` : `${hand.label} · ${description}`} aria-label={`${hand.label}: ${description}`}>{hand.label}</div>
+            return <div key={hand.label} role="gridcell" tabIndex={0} onClick={() => selectHand(hand.label)} onKeyDown={(event) => handKeyDown(event, hand.label)} className={`cell${hand.kind === 'pair' ? ' cell--pair' : ''}${selectedHand === hand.label ? ' cell--active' : ''}`} style={{ background, opacity: data ? 1 : 0.2 }} title={data ? `${hand.label} · ${data.combos} ${t('combos')} · ${data.observations} ${t('observations')} · ${description}` : `${hand.label} · ${description}`} aria-label={`${hand.label}: ${description}`}>{hand.label}</div>
           })}
         </div>
+        {selectedHand && <div className="field" role="status"><strong>{t('Selected hand')}: {selectedHand}</strong>{sparseRange.get(selectedHand) ? <div className="actions">{activeSparseNode.actions.map((action, index) => <span className="btn" key={`${action.kind}-${index}`}>{t(action.kind)}{action.amount_to ? ` ${action.amount_to.toFixed(2)} BB` : ''} · {(sparseRange.get(selectedHand)!.frequencies[index] * 100).toFixed(1)}%</span>)}</div> : <p className="muted">{t('Not observed in saved hands')}</p>}</div>}
         <div className="notes"><strong>{t('Chart legend')}:</strong> <span className="badge" style={{ background: 'var(--fold)' }}>Fold</span> <span className="badge" style={{ background: 'var(--call)' }}>Call</span> <span className="badge" style={{ background: 'var(--raise)' }}>Bet / Raise</span> · {t('Available combinations')}</div>
         <div className="field"><div className="field__label">{t('Sampled strategy')}</div><div className="actions">{activeSparseNode.actions.map((action, index) => {
           const frequency = activeSparseNode.samples.reduce((sum, sample) => sum + (sample.frequencies[index] ?? 0), 0) / activeSparseNode.samples.length
