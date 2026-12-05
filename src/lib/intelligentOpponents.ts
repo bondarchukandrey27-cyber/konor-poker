@@ -22,9 +22,15 @@ export function opponentActionWeights(profile: OpponentProfile, base: { raise: n
   const callBias = { Nit: -.04, TAG: -.01, LAG: .02, Maniac: -.03, 'Calling Station': .24, 'Loose Passive': .16 }[profile.archetype]
   const positionBoost = ['CO', 'BTN', 'SB'].includes(context.position) ? .04 : 0
   const memoryBoost = profile.stats.observedHands >= 5 && profile.stats.calls / Math.max(1, profile.stats.callOpportunities) > .5 ? .04 : 0
-  let raise = Math.max(0, base.raise + aggression + positionBoost)
+  // Even cautious profiles retain a small, observable 3-bet/value-raise
+  // branch. The floor prevents the toy model from collapsing Nit and passive
+  // players to a mathematically impossible zero-frequency raise line.
+  const raiseFloor = context.scenario === 'vs-3bet'
+    ? ({ Nit: .025, TAG: .04, LAG: .07, Maniac: .12, 'Calling Station': .015, 'Loose Passive': .02 }[profile.archetype] ?? 0)
+    : 0
+  let raise = Math.max(raiseFloor, base.raise + aggression + positionBoost)
   let call = Math.max(0, base.call + callBias + memoryBoost)
-  if (context.scenario === 'vs-3bet') raise += aggression * .35
+  if (context.scenario === 'vs-3bet') raise = Math.max(raiseFloor, raise + aggression * .35)
   const total = raise + call
   if (total > 1) { raise /= total; call /= total }
   return { raise, call, fold: Math.max(0, 1 - raise - call) }
