@@ -9,7 +9,7 @@
 
 | Область | Приоритет | Статус | Подтверждение / ограничение |
 |---|---:|---|---|
-| Cloudflare Worker для Mini App | P0 | Completed | OpenNext build и локальная конфигурация Wrangler проверены; Windows `wrangler dev` требует отдельного WSL/локального процесса для runtime smoke |
+| Cloudflare Worker для Mini App | P0 | Completed | Чистый OpenNext build и Wrangler dry-run проверены; 3960 assets, Worker 5129 KiB, публикация не выполнялась |
 | Сохранение Netlify и откат | P0 | Completed | Netlify не удалён; отдельный Worker `sharky-mini-app` |
 | Telegram Worker | P0 | Completed | Существующий `konor-telegram-bot` не перезаписан; URL Mini App обновлён |
 | Безопасный KONOR fallback | P0 | Completed | При недоступной RPC Groq не вызывается, возвращается алгоритмический ответ |
@@ -37,7 +37,7 @@
 
 ## Проверки
 
-- `npm run check`: подтверждено 44 файла тестов, 312 тестов.
+- `npm run check`: подтверждено 45 файлов тестов, 325 тестов; localization и preflop pack audits проходят.
 - `npm run build`: ранее подтверждён успешный production build.
 - OpenNext/Cloudflare build: успешен; публичный Worker отвечает HTTP 200.
 - `src/lib/mttHandSim.test.ts`: 52 теста успешно, включая 1000 детерминированных траекторий.
