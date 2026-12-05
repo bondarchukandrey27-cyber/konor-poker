@@ -2076,7 +2076,7 @@ export function MttTrainer() {
                   <div className="range-card__head">
                     <div className="range-card__title">
                       <h2>{t('Postflop solver range')}</h2>
-                      <span>{solverSession.play.street} · {solverSession.decision.board.join(' ')}</span>
+                      <span>{solverSession.play.street} · {(solverSession.spot?.board ?? []).join(' ')}</span>
                     </div>
                   </div>
                   <p className="editor__help">{t('Exact combo frequencies from this solver node. Check and Call are grouped as continuing; Bet, Raise and All-in are grouped as aggression.')}</p>
