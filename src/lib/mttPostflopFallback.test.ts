@@ -1,11 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { chooseFallbackBotAction, completeFallbackBoard, fallbackActionFromSolver, fallbackBoard, fallbackLegalActions, playFallbackPostflop, startFallbackPostflop } from './mttPostflopFallback'
+import { chooseFallbackBotAction, completeFallbackBoard, fallbackActionFromSolver, fallbackBoard, fallbackLegalActions, playFallbackPostflop, postflopBehaviorScore, startFallbackPostflop } from './mttPostflopFallback'
 import { callAmount } from './postflopBetting'
 import { createOpponentPool } from './intelligentOpponents'
 
 const board = ['As', 'Kd', '7h', '4c', '2s']
 
 describe('postflop continuation without a matching Solver EV', () => {
+  it('keeps postflop style differences deterministic and street-aware', () => {
+    const pool = createOpponentPool()
+    const nit = pool.find((profile) => profile.archetype === 'Nit')!
+    const maniac = pool.find((profile) => profile.archetype === 'Maniac')!
+    expect(postflopBehaviorScore(maniac, 'turn')).toBeGreaterThan(postflopBehaviorScore(nit, 'turn'))
+    expect(postflopBehaviorScore(nit, 'river')).toBeLessThan(postflopBehaviorScore(nit, 'flop'))
+    expect(Number.isFinite(postflopBehaviorScore(maniac, 'river'))).toBe(true)
+  })
+
   it('accepts an opponent profile for postflop style without using hidden cards', () => {
     const hand = startFallbackPostflop({ street: 'flop', pot: 6, bets: [0, 0], stacks: [20, 20], heroPlayer: 0, board: ['Ah', '7c', '2d'] })
     const maniac = createOpponentPool().find((profile) => profile.archetype === 'Maniac')!

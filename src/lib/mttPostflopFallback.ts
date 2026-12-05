@@ -28,6 +28,25 @@ export function fallbackLegalActions(hand: FallbackPostflopHand, player: 0 | 1):
   return hand.terminal || hand.nextPlayer !== player ? [] : legalPostflopActions(hand.betting, String(player))
 }
 
+/** Deterministic style signal for the educational fallback opponent.
+ * It is intentionally qualitative: no hidden cards or fake EV are used. */
+export function postflopBehaviorScore(profile: OpponentProfile | undefined, street: BettingStreet): number {
+  if (!profile) return 0
+  const base: Record<OpponentProfile['archetype'], number> = {
+    Nit: -0.28,
+    TAG: 0.08,
+    LAG: 0.22,
+    Maniac: 0.42,
+    'Calling Station': -0.2,
+    'Loose Passive': -0.12,
+  }
+  const streetBoost = street === 'turn' ? (profile.archetype === 'Maniac' || profile.archetype === 'LAG' ? 0.04 : 0) : street === 'river' ? (profile.archetype === 'Nit' ? -0.05 : profile.archetype === 'Maniac' ? 0.03 : 0) : 0
+  const variant = ((profile.variant % 5) - 2) * 0.025
+  const observedCalls = profile.stats.callOpportunities > 4 ? profile.stats.calls / profile.stats.callOpportunities : null
+  const memoryAdjustment = observedCalls === null ? 0 : (observedCalls > 0.65 ? -0.04 : observedCalls < 0.2 ? 0.04 : 0)
+  return base[profile.archetype] + streetBoost + variant + memoryAdjustment
+}
+
 /** Preserve the Solver's exact legal amount when leaving a prerecorded line. */
 export function fallbackActionFromSolver(hand: FallbackPostflopHand, kind: string, amountTo: number | null): PostflopAction | null {
   const player = hand.heroPlayer
@@ -80,11 +99,13 @@ export function chooseFallbackBotAction(hand: FallbackPostflopHand, profile?: Op
   const bot = hand.heroPlayer === 0 ? 1 : 0
   const legal = fallbackLegalActions(hand, bot)
   const due = Math.max(0, liveBet(hand.betting) - hand.betting.seats[bot].streetCommitted)
+  const score = postflopBehaviorScore(profile, hand.betting.street)
   const highPrice = due > Math.max(hand.betting.pot * 0.75, hand.betting.seats[bot].stack * 0.45)
   if (highPrice) {
-    if (profile?.archetype === 'Calling Station' || profile?.archetype === 'Loose Passive') return legal.find((action) => action.kind === 'call') ?? legal.find((action) => action.kind === 'fold') ?? legal[0]
+    if (score <= -0.08) return legal.find((action) => action.kind === 'call') ?? legal.find((action) => action.kind === 'fold') ?? legal[0]
     return legal.find((action) => action.kind === 'fold') ?? legal[0]
   }
-  if (profile?.archetype === 'Maniac' || profile?.archetype === 'LAG') return legal.find((action) => action.kind === 'raise' || action.kind === 'bet') ?? legal.find((action) => action.kind === 'call' || action.kind === 'check') ?? legal[0]
+  if (score >= 0.12) return legal.find((action) => action.kind === 'raise' || action.kind === 'bet') ?? legal.find((action) => action.kind === 'call' || action.kind === 'check') ?? legal[0]
+  if (score <= -0.24 && due > 0) return legal.find((action) => action.kind === 'fold') ?? legal.find((action) => action.kind === 'call') ?? legal[0]
   return legal.find((action) => action.kind === 'call' || action.kind === 'check') ?? legal[0]
 }
