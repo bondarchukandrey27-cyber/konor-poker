@@ -92,6 +92,7 @@ import { recordAdaptiveEvent, type AdaptivePreflopProgress, type AdaptivePreflop
 import { dealPreflopTrainingSituation } from '@/lib/preflopTrainingDeal'
 import { createOpponentPool, observeOpponent, opponentNote, opponentStorageKey, resetOpponentMemory, type OpponentProfile } from '@/lib/intelligentOpponents'
 import { adaptPreflopRange, adaptiveRangeExplanation, type AdaptiveRangeMode } from '@/lib/adaptiveRanges'
+import { postflopRangeWeights } from '@/lib/postflopRangeData'
 
 const STACKS: Stack[] = [5, 10, 20, 40, 100]
 
@@ -374,6 +375,7 @@ export function MttTrainer() {
     return () => { cancelled = true }
   }, [])
   const [solverSession, setSolverSession] = useState<SolverSession | null>(null)
+  const [postflopChartWeights, setPostflopChartWeights] = useState<Map<string, import('@/lib/range').ActionWeights> | null>(null)
   const [fullHandScript, setFullHandScript] = useState<MttFullHandScript | null>(null)
   const [tournamentSelection, setTournamentSelection] = useState<TournamentSelection | null>(null)
   const [completedTournament, setCompletedTournament] = useState<{ selection: TournamentSelection; progress: TournamentProgress } | null>(null)
@@ -437,6 +439,19 @@ export function MttTrainer() {
   const advancingHandRef = useRef(false)
   const dynamicSolvePromisesRef = useRef(new WeakMap<object, ReturnType<typeof solveMttPostflop>>())
   const activeDynamicSolvesRef = useRef(new Set<object>())
+
+  // Static exported postflop nodes contain the complete combo strategy. Keep
+  // that exact node available for a RangeGrid; dynamic Rust sessions expose
+  // only the dealt combo and therefore must not be expanded into a fake chart.
+  useEffect(() => {
+    const line = solverSession?.play?.line
+    if (!line || solverSession?.dynamic) { setPostflopChartWeights(null); return }
+    let cancelled = false
+    void getMttSolverNode(line).then((node) => {
+      if (!cancelled) setPostflopChartWeights(node ? postflopRangeWeights(node) : null)
+    }).catch(() => { if (!cancelled) setPostflopChartWeights(null) })
+    return () => { cancelled = true }
+  }, [solverSession?.play?.line, solverSession?.dynamic])
 
   const setup: MttHandSetup = useMemo(() => ({
     players,
@@ -2056,6 +2071,18 @@ export function MttTrainer() {
                   solverSession.verdict.approximate,
                 )}
               />
+              {postflopChartWeights && postflopChartWeights.size > 0 && (
+                <section className="card" style={{ marginTop: 14 }}>
+                  <div className="range-card__head">
+                    <div className="range-card__title">
+                      <h2>{t('Postflop solver range')}</h2>
+                      <span>{solverSession.play.street} · {solverSession.decision.board.join(' ')}</span>
+                    </div>
+                  </div>
+                  <p className="editor__help">{t('Exact combo frequencies from this solver node. Check and Call are grouped as continuing; Bet, Raise and All-in are grouped as aggression.')}</p>
+                  <RangeGrid weights={postflopChartWeights} />
+                </section>
+              )}
               </>
             )}
 

@@ -127,6 +127,8 @@ const ua: Record<string, string> = {
   'Skip directly to your next decision.': 'Одразу перейти до вашого наступного рішення.',
   'Your position': 'Ваша позиція', 'Random position': 'Випадкова позиція',
   'Calculating MTT postflop…': 'Розрахунок постфлопу МТТ…', 'Loading solver decision…': 'Завантаження рішення solver…',
+  'Postflop solver range': 'Діапазон solver на постфлопі',
+  'Exact combo frequencies from this solver node. Check and Call are grouped as continuing; Bet, Raise and All-in are grouped as aggression.': 'Точні частоти комбінацій цього вузла solver. Check і Call об’єднано як продовження; Bet, Raise та All-in — як агресію.',
   'Solver opponent acting…': 'Хід суперника solver…', 'Postflop decision': 'Постфлоп-рішення',
   'Solver line complete': 'Лінію solver завершено', 'Solver spot unavailable': 'Ситуація solver недоступна', 'Hand finished': 'Роздачу завершено',
   'Your decision': 'Ваше рішення', 'Bots acting…': 'Боти ходять…', 'Waiting for action': 'Очікування дії',
