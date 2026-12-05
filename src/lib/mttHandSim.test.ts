@@ -378,10 +378,10 @@ describe('MTT simulation with real GTO ranges', () => {
     }
   })
 
-  it('completes 1000 deterministic full preflop trajectories without invalid cards or stacks', { timeout: 30000 }, () => {
+  it('completes 10000 deterministic full preflop trajectories without invalid cards or stacks', { timeout: 120000 }, () => {
     let completed = 0
     let unsupported = 0
-    for (let index = 0; index < 1000; index++) {
+    for (let index = 0; index < 10000; index++) {
       const rng = seededRng(0x51a7 + index)
       const setup = { players: (index % 2 ? 6 : 8) as 6 | 8, rangeType: 'gto' as const, seat: positionsFor(index % 2 ? 6 : 8)[0] }
       let state = generateInteractiveMttHand(setup, rangeSets, rng, 1000).hand
@@ -402,8 +402,8 @@ describe('MTT simulation with real GTO ranges', () => {
       if (state.ended) completed++
       if (state.endReason === 'unsupported-range') unsupported++
     }
-    expect(completed).toBe(1000)
-    expect(unsupported).toBeLessThan(1000)
+    expect(completed).toBe(10000)
+    expect(unsupported).toBeLessThan(10000)
   })
 
   it.each([6, 8, 9] as const)(
