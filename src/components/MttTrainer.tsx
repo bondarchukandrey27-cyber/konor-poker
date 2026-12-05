@@ -493,14 +493,14 @@ export function MttTrainer() {
       })
       .catch((err: Error) => {
         if (cancelled) return
-        setError(replayHandId ? t('Could not replay this saved hand.') : err.message)
+        setError(replayHandId ? (language === 'en' ? 'Could not replay this saved hand.' : 'Не вдалося відтворити цю збережену роздачу.') : err.message)
         setLoading(false)
       })
 
     return () => {
       cancelled = true
     }
-  }, [rangeType, replayHandId, t])
+  }, [rangeType, replayHandId, language])
 
   const deal = useCallback(async (advance = false) => {
     if (STACKS.some((stack) => !ranges[stack])) return
@@ -1969,7 +1969,7 @@ export function MttTrainer() {
               onSeatClick={setSelectedOpponentPosition}
             />
             {!selectedOpponentPosition && <p className="editor__help" style={{ marginTop: 6 }}>{t('Tap an opponent avatar to inspect notes and adaptive ranges.')}</p>}
-            {selectedOpponent && selectedOpponentPosition && <div className="card" role="dialog" style={{ marginTop: 10 }}><strong>{selectedOpponent.nickname}</strong><p>{opponentNote(selectedOpponent, selectedOpponentPosition, language)}</p><small>{selectedOpponent.stats.observedHands} {language === 'en' ? 'observations' : 'спостережень'} · VPIP {selectedOpponent.stats.observedHands ? Math.round(selectedOpponent.stats.vpip / selectedOpponent.stats.observedHands * 100) : '—'}% · PFR {selectedOpponent.stats.observedHands ? Math.round(selectedOpponent.stats.pfr / selectedOpponent.stats.observedHands * 100) : '—'}%</small><small style={{ display: 'block', marginTop: 4 }}>3-Bet {selectedOpponent.stats.threeBetOpportunities ? Math.round(selectedOpponent.stats.threeBet / selectedOpponent.stats.threeBetOpportunities * 100) : '—'}% · Fold to 3-Bet {selectedOpponent.stats.foldToThreeBetOpportunities ? Math.round(selectedOpponent.stats.foldToThreeBet / selectedOpponent.stats.foldToThreeBetOpportunities * 100) : '—'}% · Call {selectedOpponent.stats.callOpportunities ? Math.round(selectedOpponent.stats.calls / selectedOpponent.stats.callOpportunities * 100) : '—'}%</small>{adaptiveSnapshot && <><p>{adaptiveRangeExplanation(adaptiveSnapshot, language)}</p><div className="actions">{(['base', 'adapted', 'difference'] as const).map((mode) => <button key={mode} className={`btn ${adaptiveRangeMode === mode ? 'btn--primary' : ''}`} onClick={() => setAdaptiveRangeMode(mode)}>{mode === 'base' ? (language === 'en' ? 'Base' : 'Базовий') : mode === 'adapted' ? (language === 'en' ? 'Adapted' : 'Адаптований') : (language === 'en' ? 'Difference' : 'Різниця')}</button>)}</div><RangeGrid weights={adaptiveRangeMode === 'adapted' ? adaptiveSnapshot.adapted : adaptiveRangeMode === 'difference' ? adaptiveSnapshot.delta : adaptiveSnapshot.base} comparison={adaptiveSnapshot.delta} highlight={hero?.hand} mode={adaptiveRangeMode} /></>}</div>}
+            {selectedOpponent && selectedOpponentPosition && <div className="card" role="dialog" style={{ marginTop: 10 }}><strong>{selectedOpponent.nickname}</strong><p>{opponentNote(selectedOpponent, selectedOpponentPosition, language)}</p><small>{selectedOpponent.stats.observedHands} {language === 'en' ? 'observations' : 'спостережень'} · VPIP {selectedOpponent.stats.observedHands ? Math.round(selectedOpponent.stats.vpip / selectedOpponent.stats.observedHands * 100) : '—'}% · PFR {selectedOpponent.stats.observedHands ? Math.round(selectedOpponent.stats.pfr / selectedOpponent.stats.observedHands * 100) : '—'}%</small><small style={{ display: 'block', marginTop: 4 }}>3-Bet {selectedOpponent.stats.threeBetOpportunities ? Math.round(selectedOpponent.stats.threeBet / selectedOpponent.stats.threeBetOpportunities * 100) : '—'}% · Fold to 3-Bet {selectedOpponent.stats.foldToThreeBetOpportunities ? Math.round(selectedOpponent.stats.foldToThreeBet / selectedOpponent.stats.foldToThreeBetOpportunities * 100) : '—'}% · Call {selectedOpponent.stats.callOpportunities ? Math.round(selectedOpponent.stats.calls / selectedOpponent.stats.callOpportunities * 100) : '—'}%</small>{adaptiveSnapshot ? <><p>{adaptiveRangeExplanation(adaptiveSnapshot, language)}</p><div className="actions">{(['base', 'adapted', 'difference'] as const).map((mode) => <button key={mode} className={`btn ${adaptiveRangeMode === mode ? 'btn--primary' : ''}`} onClick={() => setAdaptiveRangeMode(mode)}>{mode === 'base' ? (language === 'en' ? 'Base' : 'Базовий') : mode === 'adapted' ? (language === 'en' ? 'Adapted' : 'Адаптований') : (language === 'en' ? 'Difference' : 'Різниця')}</button>)}</div><RangeGrid weights={adaptiveRangeMode === 'adapted' ? adaptiveSnapshot.adapted : adaptiveRangeMode === 'difference' ? adaptiveSnapshot.delta : adaptiveSnapshot.base} comparison={adaptiveSnapshot.delta} highlight={hero?.hand} mode={adaptiveRangeMode} /></> : <p className="editor__help">{t('Adaptive range is unavailable until this opponent has enough relevant observations. The base chart remains unchanged.')}</p>}</div>}
 
             <div className="field" style={{ marginTop: 10, marginBottom: 8 }}>
               <div className="field__label">{t('Bot speed')}</div>

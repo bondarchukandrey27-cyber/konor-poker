@@ -121,7 +121,7 @@ const ua: Record<string, string> = {
   'Loading MTT': 'Завантаження діапазонів МТТ', 'ranges…': '…', 'MTT error': 'Помилка МТТ', 'Could not load MTT ranges.': 'Не вдалося завантажити діапазони МТТ.', 'Try again': 'Спробувати ще раз',
   'Ratings summarize how often saved strategy charts recommend your choices.': 'Оцінки показують, як часто збережені стратегічні діапазони рекомендують ваші рішення.',
   'MTT Trainer': 'Тренажер МТТ', 'Preflop uses MTT {{type}} charts. Heads-up hands outside the exported spot can try an experimental generated postflop solve.': 'Префлоп використовує діапазони МТТ {{type}}. Для хедз-ап роздач поза готовою бібліотекою доступний експериментальний постфлоп-розрахунок.',
-  'Range type': 'Тип діапазону', 'Bot speed': 'Швидкість ботів', 'Normal': 'Звичайна', 'Fast': 'Швидка', 'Skip': 'Пропустити', 'Tap an opponent avatar to inspect notes and adaptive ranges.': 'Торкнися аватара суперника, щоб переглянути нотси й адаптований діапазон.',
+  'Range type': 'Тип діапазону', 'Bot speed': 'Швидкість ботів', 'Normal': 'Звичайна', 'Fast': 'Швидка', 'Skip': 'Пропустити', 'Tap an opponent avatar to inspect notes and adaptive ranges.': 'Торкнися аватара суперника, щоб переглянути нотси й адаптований діапазон.', 'Adaptive range is unavailable until this opponent has enough relevant observations. The base chart remains unchanged.': 'Адаптований діапазон стане доступним після достатньої кількості релевантних спостережень за цим суперником. Базовий чарт не змінено.',
   'Bots act with a 2-second delay.': 'Боти ходять із затримкою 2 секунди.',
   'Bots show every action without a delay.': 'Боти показують кожну дію без затримки.',
   'Skip directly to your next decision.': 'Одразу перейти до вашого наступного рішення.',
