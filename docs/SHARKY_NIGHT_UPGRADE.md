@@ -86,3 +86,4 @@
 - Команда `npm run check` теперь включает оба производственных аудита автоматически. Финальный прогон: 44 файла, 315 тестов, localization audit (95 файлов) и preflop pack audit (10000 уникальных ситуаций) успешно.
 - Исправлен Windows EPERM в `build-ranges.mjs`: prebuild теперь не переписывает неизменившиеся JSON-ассеты. Генерация 2988 range-set записей проходит. Повторная OpenNext-сборка вне изолированного временного пути завершилась успешно: Next.js compile, 11 статических страниц, API routes и `.open-next/worker.js` созданы.
 - Cloudflare `wrangler deploy --dry-run` подтверждён без публикации: 3958 assets, Worker upload 5114.92 KiB (gzip 1034.23 KiB), binding `env.ASSETS`.
+- Мобильный browser smoke-test на 360×800: `/play` загрузился на украинском, показал кнопки Fold/Call/Raise, после Raise — Coach и 13×13 chart, затем продолжил раздачу на Flop с Check/Bet. Горизонтального overflow и клиентского исключения не обнаружено.
