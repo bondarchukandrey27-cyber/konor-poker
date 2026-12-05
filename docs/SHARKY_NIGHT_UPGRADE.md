@@ -124,3 +124,4 @@
 - Після калібрування супротивників повторно виконано `npm run cf:build`: OpenNext/Cloudflare build успішно створив Worker і статичні assets, типи та 11 сторінок Next.js зібрані без помилок; публікація не виконувалась.
 - Додано відтворюваний `npm run smoke:http -- <base-url>` для перевірки `/play`, `/profile` і `/history` без Telegram initData. Він успішно пройшов на тестовому Cloudflare Worker: усі 3 маршрути HTTP 200, HTML відповіді завантажені.
 - HTTP smoke-harness розширено перевіркою реального `/_next/` asset із кожної сторінки. Публічний тестовий Worker успішно повернув HTTP 200 для всіх маршрутів і завантажив CSS-asset без помилок.
+- Smoke-harness додатково перевіряє `Content-Type` asset (CSS або JavaScript), тому HTML-fallback під HTTP 200 більше не вважається успішним ресурсом. Повторний тест Worker пройшов.

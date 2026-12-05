@@ -14,6 +14,8 @@ for (const route of routes) {
     else {
       const assetResponse = await fetch(`${base}${asset}`, { signal: AbortSignal.timeout(15000) })
       if (!assetResponse.ok) failures.push(`${route}: asset HTTP ${assetResponse.status}`)
+      const contentType = assetResponse.headers.get('content-type') || ''
+      if (!contentType.includes('text/css') && !contentType.includes('javascript')) failures.push(`${route}: unexpected asset content-type ${contentType || 'missing'}`)
     }
     console.log(JSON.stringify({ route, status: response.status, bytes: body.length, asset: asset ?? null }))
   } catch (error) {
