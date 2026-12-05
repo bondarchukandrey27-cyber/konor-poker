@@ -6,6 +6,32 @@ import { createOpponentPool } from './intelligentOpponents'
 const board = ['As', 'Kd', '7h', '4c', '2s']
 
 describe('postflop continuation without a matching Solver EV', () => {
+  it('completes 1000 deterministic postflop trajectories without illegal states', () => {
+    let completed = 0
+    let seed = 0x41c6ce57
+    const rng = () => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+      return seed / 0x100000000
+    }
+    for (let index = 0; index < 1000; index++) {
+      let hand = startFallbackPostflop({ street: 'flop', pot: 10, bets: [0, 0], stacks: [20, 20], heroPlayer: index % 2 as 0 | 1, board })
+      let guard = 0
+      while (!hand.terminal && guard++ < 100) {
+        const legal = fallbackLegalActions(hand, hand.nextPlayer as 0 | 1)
+        expect(legal.length).toBeGreaterThan(0)
+        const action = legal[Math.floor(rng() * legal.length)]
+        hand = playFallbackPostflop(hand, hand.nextPlayer as 0 | 1, action)
+        expect(hand.betting.pot).toBeGreaterThanOrEqual(0)
+        expect(hand.betting.seats.every((seat) => seat.stack >= 0 && seat.committed >= 0 && seat.streetCommitted >= 0)).toBe(true)
+      }
+      expect(guard).toBeLessThan(100)
+      expect(hand.terminal).not.toBeNull()
+      expect(new Set(hand.board).size).toBe(hand.board.length)
+      completed++
+    }
+    expect(completed).toBe(1000)
+  }, 30000)
+
   it('keeps postflop style differences deterministic and street-aware', () => {
     const pool = createOpponentPool()
     const nit = pool.find((profile) => profile.archetype === 'Nit')!
