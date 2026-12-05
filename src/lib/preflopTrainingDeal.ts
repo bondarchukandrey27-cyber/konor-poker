@@ -4,6 +4,13 @@ import type { Rng } from './cards'
 
 export interface TrainingDealResult { hand: MttHandState; situation: PreflopTrainingSituation; attempts: number }
 
+/** Number of pack entries to try before reporting an un-dealable plan. */
+export function trainingCandidateCount(plannedLength: number, poolLength: number): number {
+  if (!Number.isInteger(poolLength) || poolLength <= 0) return 0
+  if (!Number.isInteger(plannedLength) || plannedLength <= 0) return Math.min(24, poolLength)
+  return Math.min(Math.min(plannedLength, 5), poolLength)
+}
+
 /** Uses a coprime stride for ordinary play so a large pack is sampled across
  * its scenarios/stacks instead of replaying its generated prefix. Corrective
  * plans pass `planned=true` and remain sequential/strict. */

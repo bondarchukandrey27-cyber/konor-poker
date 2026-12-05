@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { dealPreflopTrainingSituation, nextTrainingPackIndex } from './preflopTrainingDeal'
+import { dealPreflopTrainingSituation, nextTrainingPackIndex, trainingCandidateCount } from './preflopTrainingDeal'
 import type { MttRangeSets } from './mttHandSim'
 import type { PreflopTrainingSituation } from './preflopTraining'
 
 describe('preflop training deal', () => {
+  it('tries up to five assigned situations while keeping ordinary play bounded', () => {
+    expect(trainingCandidateCount(0, 100)).toBe(24)
+    expect(trainingCandidateCount(3, 100)).toBe(3)
+    expect(trainingCandidateCount(9, 100)).toBe(5)
+    expect(trainingCandidateCount(9, 2)).toBe(2)
+  })
   it('stratifies ordinary pack sampling while preserving strict corrective order', () => {
     const ordinary = Array.from({ length: 100 }, (_, cursor) => nextTrainingPackIndex(cursor, 10000))
     expect(new Set(ordinary).size).toBe(100)
