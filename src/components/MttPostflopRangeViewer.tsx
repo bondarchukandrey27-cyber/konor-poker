@@ -233,7 +233,7 @@ export function MttPostflopRangeViewer({ street, onStreetChange }: Props) {
       <div className="field">
         <div className="field__label">{t('Board')}</div>
         <div className="actions">{board.map((card) => <span className="card" key={card}>{card}</span>)}</div>
-        {texture.length > 0 && <span className="muted">{t('Board texture')}: {texture.map((item) => t(item)).join(' · ')}</span>}
+        {texture.length > 0 && <span className="muted" role="status" aria-live="polite">{t('Board texture')}: {texture.map((item) => t(item)).join(' · ')}</span>}
       </div>
       {line && <div className="field"><div className="field__label">{t('Action line')}</div><code>{line.split(',').join(' → ')}</code><button className="btn" onClick={() => { setLine(''); onStreetChange('flop') }}>{t('Restart from flop')}</button></div>}
       {source === 'dense' && loading && <div className="empty">{t('Loading Solver range…')}</div>}

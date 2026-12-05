@@ -1989,7 +1989,7 @@ export function MttTrainer() {
               </div>
             </div>
 
-            {shownBoard.length > 0 && <><BoardCards cards={shownBoard} animationKey={handAnimationId} />{shownBoardTexture.length > 0 && <p className="editor__help" style={{ marginTop: 6 }}>{t('Board texture')}: {shownBoardTexture.map((item) => t(item)).join(' · ')}</p>}</>}
+            {shownBoard.length > 0 && <><BoardCards cards={shownBoard} animationKey={handAnimationId} />{shownBoardTexture.length > 0 && <p className="editor__help" style={{ marginTop: 6 }} role="status" aria-live="polite">{t('Board texture')}: {shownBoardTexture.map((item) => t(item)).join(' · ')}</p>}</>}
             <HoleCards key={handAnimationId} cards={hero.cards} folded={hero.folded} />
 
             {solverSession?.status === 'hero' && dynamicDecision && (
