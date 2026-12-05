@@ -20,5 +20,7 @@ describe('English and Ukrainian localization', () => {
     expect(translate('en', 'observations')).toBe('observations')
     expect(translate('ua', 'Base')).toBe('Базовий')
     expect(translate('en', 'Adapted')).toBe('Adapted')
+    expect(translate('ua', 'Data confidence')).toBe('Достовірність даних')
+    expect(translate('en', 'Exact exported Solver node')).toBe('Exact exported Solver node')
   })
 })

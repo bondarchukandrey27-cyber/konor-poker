@@ -171,6 +171,7 @@ export function MttPostflopRangeViewer({ street, onStreetChange }: Props) {
           <button className={`btn ${source === 'dense' ? 'btn--primary' : ''}`} onClick={() => setSource('dense')}>{t('Complete saved Solver spot')}</button>
           <button className={`btn ${source === 'archive' ? 'btn--primary' : ''}`} onClick={() => setSource('archive')}>{t('Sampled MTT Full Hands')}</button>
         </div>
+        <p className="notes" role="status" aria-live="polite"><strong>{t('Data confidence')}:</strong> {source === 'dense' ? t('Exact exported Solver node') : t('Sparse archived observations')} · {source === 'dense' ? t('Exact frequencies are available for the supported line.') : t('Frequencies describe saved observations and are not a complete range.')}</p>
       </div>
       {source === 'dense' && <>
       <div className="field">
