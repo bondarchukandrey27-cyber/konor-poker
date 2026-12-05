@@ -69,3 +69,4 @@
 - Текущий цикл: удалены оставшиеся русскоязычные сообщения исключений Solver; `npm run check` и production build проходят (коммит после проверок).
 - После локализации кнопок адаптированного диапазона повторно пройдены `npm run check` (44 файла, 312 тестов) и `npm run build` (Next.js production build успешно).
 - После локализации пояснения адаптивного диапазона повторно пройдены `npm run check` (44 файла, 313 тестов), `npm run build` и `npm run cf:build`; OpenNext успешно создал `.open-next/worker.js`.
+- Актуальный `wrangler deploy --dry-run` без публикации прочитал 3958 assets; Worker 5112,68 KiB (gzip 1033,71 KiB), binding `env.ASSETS` обнаружен.
