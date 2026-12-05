@@ -1,8 +1,8 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 
-const root = 'src'
-const allowedExtensions = new Set(['.ts', '.tsx', '.css', '.mjs'])
+const roots = ['src', 'bot-konor']
+const allowedExtensions = new Set(['.ts', '.tsx', '.css', '.js', '.mjs'])
 const forbidden = /[ыэъё]|\b(?:ошибк|загрузк|соперник)\b/iu
 const ignored = /\.test\.(?:ts|tsx)$/u
 const files = []
@@ -13,7 +13,7 @@ function walk(directory) {
     else if (allowedExtensions.has(path.slice(path.lastIndexOf('.'))) && !ignored.test(path)) files.push(path)
   }
 }
-walk(root)
+for (const root of roots) walk(root)
 const matches = []
 for (const file of files) {
   const lines = readFileSync(file, 'utf8').split(/\r?\n/u)
@@ -23,4 +23,4 @@ if (matches.length) {
   console.error(`Forbidden Russian UI text found:\n${matches.join('\n')}`)
   process.exit(1)
 }
-console.log(`Localization audit passed: ${files.length} source files scanned.`)
+console.log(`Localization audit passed: ${files.length} user-facing source files scanned.`)
