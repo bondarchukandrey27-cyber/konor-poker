@@ -9,6 +9,7 @@
     "prebuild": "node scripts/build-ranges.mjs --if-present",
     "build": "next build",
     "build:clean": "node scripts/clean-build.mjs && npm run build",
+    "verify:cf": "node scripts/verify-cloudflare-build.mjs",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
