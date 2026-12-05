@@ -30,7 +30,7 @@ export function fallbackLegalActions(hand: FallbackPostflopHand, player: 0 | 1):
 
 /** Deterministic style signal for the educational fallback opponent.
  * It is intentionally qualitative: no hidden cards or fake EV are used. */
-export function postflopBehaviorScore(profile: OpponentProfile | undefined, street: BettingStreet): number {
+export function postflopBehaviorScore(profile: OpponentProfile | undefined, street: BettingStreet, context?: { stack?: number; pot?: number; facingBet?: number }): number {
   if (!profile) return 0
   const base: Record<OpponentProfile['archetype'], number> = {
     Nit: -0.28,
@@ -49,7 +49,14 @@ export function postflopBehaviorScore(profile: OpponentProfile | undefined, stre
     ? (profile.stats.calls + 4 * 0.5) / (callOpps + 4)
     : null
   const memoryAdjustment = observedCalls === null ? 0 : (observedCalls > 0.65 ? -0.04 : observedCalls < 0.2 ? 0.04 : 0)
-  return base[profile.archetype] + streetBoost + variant + memoryAdjustment
+  const stack = context?.stack
+  const stackAdjustment = stack !== undefined && stack < 15
+    ? (profile.archetype === 'Maniac' ? 0.05 : profile.archetype === 'Nit' || profile.archetype === 'Loose Passive' ? -0.04 : 0)
+    : 0
+  const pressure = context?.facingBet !== undefined && context.pot !== undefined && context.pot > 0
+    ? Math.min(0.08, context.facingBet / context.pot * (profile.archetype === 'Calling Station' ? 0.04 : -0.02))
+    : 0
+  return base[profile.archetype] + streetBoost + variant + memoryAdjustment + stackAdjustment + pressure
 }
 
 /** Preserve the Solver's exact legal amount when leaving a prerecorded line. */
@@ -104,7 +111,11 @@ export function chooseFallbackBotAction(hand: FallbackPostflopHand, profile?: Op
   const bot = hand.heroPlayer === 0 ? 1 : 0
   const legal = fallbackLegalActions(hand, bot)
   const due = Math.max(0, liveBet(hand.betting) - hand.betting.seats[bot].streetCommitted)
-  const score = postflopBehaviorScore(profile, hand.betting.street)
+  const score = postflopBehaviorScore(profile, hand.betting.street, {
+    stack: hand.betting.seats[bot].stack,
+    pot: hand.betting.pot,
+    facingBet: due,
+  })
   const highPrice = due > Math.max(hand.betting.pot * 0.75, hand.betting.seats[bot].stack * 0.45)
   if (highPrice) {
     if (score <= -0.08) return legal.find((action) => action.kind === 'call') ?? legal.find((action) => action.kind === 'fold') ?? legal[0]

@@ -41,6 +41,16 @@ describe('postflop continuation without a matching Solver EV', () => {
     expect(Number.isFinite(postflopBehaviorScore(maniac, 'river'))).toBe(true)
   })
 
+  it('uses stack pressure and price context without hidden cards', () => {
+    const pool = createOpponentPool()
+    const nit = pool.find((profile) => profile.archetype === 'Nit')!
+    const maniac = pool.find((profile) => profile.archetype === 'Maniac')!
+    expect(postflopBehaviorScore(maniac, 'flop', { stack: 10 })).toBeGreaterThan(postflopBehaviorScore(maniac, 'flop', { stack: 30 }))
+    expect(postflopBehaviorScore(nit, 'flop', { stack: 10 })).toBeLessThan(postflopBehaviorScore(nit, 'flop', { stack: 30 }))
+    expect(postflopBehaviorScore(pool.find((profile) => profile.archetype === 'Calling Station'), 'flop', { pot: 10, facingBet: 8 }))
+      .toBeGreaterThan(postflopBehaviorScore(pool.find((profile) => profile.archetype === 'Calling Station'), 'flop', { pot: 10, facingBet: 0 }))
+  })
+
   it('shrinks small call samples toward a neutral prior', () => {
     const station = createOpponentPool().find((profile) => profile.archetype === 'Calling Station')!
     const sparse = { ...station, stats: { ...station.stats, callOpportunities: 5, calls: 0 } }
