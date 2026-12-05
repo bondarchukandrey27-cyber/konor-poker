@@ -7,6 +7,7 @@ import { aggregatePostflopRange, aggregateSparsePostflopRange } from '@/lib/post
 import { useLanguage } from '@/lib/i18n'
 import { loadMttFullHand, loadMttFullHandIndex, type MttFullHandIndex } from '@/lib/mttFullHands'
 import { collectSparsePostflopRanges, type SparseRangeNode } from '@/lib/mttSparseRange'
+import { classifyPostflopTexture } from '@/lib/postflopTexture'
 
 export type ViewerStreet = 'preflop' | 'flop' | 'turn' | 'river'
 
@@ -128,6 +129,7 @@ export function MttPostflopRangeViewer({ street, onStreetChange }: Props) {
   const board = [...MTT_SOLVER_SPOT.board, ...lineTokens.filter((token) => cardToken.test(token))]
   const displayedStreet = source === 'archive' ? activeSparseNode?.street ?? street : node?.street === 'turn' || node?.street === 'river' ? node.street : street
   const isChance = !node && cards.length > 0
+  const texture = classifyPostflopTexture(board)
 
   function selectHand(hand: string) {
     setSelectedHand(current => current === hand ? '' : hand)
@@ -231,6 +233,7 @@ export function MttPostflopRangeViewer({ street, onStreetChange }: Props) {
       <div className="field">
         <div className="field__label">{t('Board')}</div>
         <div className="actions">{board.map((card) => <span className="card" key={card}>{card}</span>)}</div>
+        {texture.length > 0 && <span className="muted">{t('Board texture')}: {texture.map((item) => t(item)).join(' · ')}</span>}
       </div>
       {line && <div className="field"><div className="field__label">{t('Action line')}</div><code>{line.split(',').join(' → ')}</code><button className="btn" onClick={() => { setLine(''); onStreetChange('flop') }}>{t('Restart from flop')}</button></div>}
       {source === 'dense' && loading && <div className="empty">{t('Loading Solver range…')}</div>}
