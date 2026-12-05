@@ -152,7 +152,7 @@ export function MttPostflopRangeViewer({ street, onStreetChange }: Props) {
     onStreetChange(street === 'flop' ? 'turn' : 'river')
   }
 
-  return <main className="page">
+  return <div className="mtt-postflop-viewer">
     <section className="card range-card">
       <div className="range-card__head">
         <div className="range-card__title"><h2>{t('MTT Range Viewer')}</h2><span>{t('Real solver strategy · one exported MTT spot')}</span></div>
@@ -291,5 +291,5 @@ export function MttPostflopRangeViewer({ street, onStreetChange }: Props) {
       </>}
       {source === 'archive' && !archiveLoading && !archiveError && sparseNodes.length === 0 && archiveIndex && <div className="empty">{t('No postflop Solver decisions are saved for this flop.')}</div>}
     </section>
-  </main>
+  </div>
 }
