@@ -533,6 +533,7 @@ export function MttTrainer() {
           return
         } catch {
           setError(t('Could not replay this saved hand.'))
+          return
         }
       }
       if (rangeType === 'gto' && preflopPack) {
