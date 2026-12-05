@@ -88,7 +88,7 @@ import { botDelayMs, readBotSpeed, saveBotSpeed, type BotSpeed } from '@/lib/bot
 import { mergePersonalEvents, personalDecisionFromAction, personalEventsFromHands, readPersonalStore, selectPersonalTip, writePersonalStore, type PersonalCoachStore } from '@/lib/personalCoach'
 import { loadPreflopTrainingPack, type PreflopTrainingPack } from '@/lib/preflopTrainingLibrary'
 import { classifyPreflopErrors, type PreflopTrainingSituation } from '@/lib/preflopTraining'
-import { recordAdaptiveEvent, type AdaptivePreflopProgress, type AdaptivePreflopPlan } from '@/lib/adaptivePreflop'
+import { planImproved, recordAdaptiveEvent, type AdaptivePreflopProgress, type AdaptivePreflopPlan } from '@/lib/adaptivePreflop'
 import { dealPreflopTrainingSituation, nextTrainingPackIndex } from '@/lib/preflopTrainingDeal'
 import { createOpponentPool, observeOpponent, opponentNote, opponentStorageKey, resetOpponentMemory, type OpponentProfile } from '@/lib/intelligentOpponents'
 import { adaptPreflopRange, adaptiveRangeExplanation, type AdaptiveRangeMode } from '@/lib/adaptiveRanges'
@@ -360,10 +360,12 @@ export function MttTrainer() {
   const [preflopPack, setPreflopPack] = useState<PreflopTrainingPack | null>(null)
   const [preflopSituation, setPreflopSituation] = useState<PreflopTrainingSituation | null>(null)
   const [adaptivePlan, setAdaptivePlan] = useState<AdaptivePreflopPlan | null>(null)
+  const [adaptiveOutcome, setAdaptiveOutcome] = useState<'improved' | 'needs-more' | null>(null)
   const [opponents, setOpponents] = useState<OpponentProfile[]>(() => createOpponentPool())
   const [selectedOpponentPosition, setSelectedOpponentPosition] = useState<Position | null>(null)
   const [adaptiveRangeMode, setAdaptiveRangeMode] = useState<AdaptiveRangeMode>('base')
   const adaptiveProgressRef = useRef<AdaptivePreflopProgress>({ events: [], completedPlans: [] })
+  const adaptivePracticeEventsRef = useRef<AdaptivePreflopProgress['events']>([])
   useEffect(() => {
     let cancelled = false
     loadPreflopEquityTable().then((table) => { if (!cancelled) setEquityTable(table) }).catch(() => { /* EV remains unavailable. */ })
@@ -1083,7 +1085,17 @@ export function MttTrainer() {
     if (preflopPack && preflopSituation) {
       const progress = recordAdaptiveEvent(adaptiveProgressRef.current, { situationId: preflopSituation.id, scenario: decision.scenario, position: decision.position, hand: hero?.hand ?? preflopSituation.hand, action, frequency: weights[action], exact: true }, preflopPack.situations)
       adaptiveProgressRef.current = progress
-      if (progress.plan) setAdaptivePlan(progress.plan)
+      if (progress.plan) {
+        if (!adaptivePlan || adaptivePlan.patternKey !== progress.plan.patternKey) {
+          setAdaptivePlan(progress.plan)
+          adaptivePracticeEventsRef.current = []
+          setAdaptiveOutcome(null)
+        } else {
+          const practice = [...adaptivePracticeEventsRef.current, { situationId: preflopSituation.id, scenario: decision.scenario, position: decision.position, hand: hero?.hand ?? preflopSituation.hand, action, frequency: weights[action], exact: true }].slice(-12)
+          adaptivePracticeEventsRef.current = practice
+          if (practice.length >= 6) setAdaptiveOutcome(planImproved(adaptivePlan, practice) ? 'improved' : 'needs-more')
+        }
+      }
       try { window.localStorage.setItem(`sharky-adaptive-preflop-v1:${personalUserRef.current}`, JSON.stringify(progress)) } catch { /* Continue without persistence. */ }
     }
 
@@ -1115,7 +1127,7 @@ export function MttTrainer() {
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not apply action.')
     }
-  }, [hand, decision, verdict, setup, ranges, fullHandScript, equityTable, preflopPack, preflopSituation, hero])
+  }, [hand, decision, verdict, setup, ranges, fullHandScript, equityTable, preflopPack, preflopSituation, hero, adaptivePlan])
 
   const answerSolver = useCallback((selected: number, actualAction?: SolverActionOverride, exact = true) => {
     if (
@@ -2131,7 +2143,7 @@ export function MttTrainer() {
 
             {verdict && (
               <>
-                {adaptivePlan && <div className="verdict" role="status"><strong>{language === 'en' ? `KONOR noticed a repeated pattern in ${adaptivePlan.patternKey.replace(':', ' from ')}. Compare these hands with the chart and play the assigned situations.` : adaptivePlan.message}</strong><span>{adaptivePlan.errors}/{adaptivePlan.opportunities} {t('confirmed opportunities')} · {t('next situations')}: {adaptivePlan.similarSituationIds.length}</span><span>{t('Focus')}: {adaptivePlan.focusHands.join(', ')}</span></div>}
+                {adaptivePlan && <div className="verdict" role="status"><strong>{language === 'en' ? `KONOR noticed a repeated pattern in ${adaptivePlan.patternKey.replace(':', ' from ')}. Compare these hands with the chart and play the assigned situations.` : adaptivePlan.message}</strong><span>{adaptivePlan.errors}/{adaptivePlan.opportunities} {t('confirmed opportunities')} · {t('next situations')}: {adaptivePlan.similarSituationIds.length}</span><span>{t('Focus')}: {adaptivePlan.focusHands.join(', ')}</span>{adaptiveOutcome && <span>{language === 'en' ? (adaptiveOutcome === 'improved' ? 'Corrective practice is improving: recent exact decisions meet the target.' : 'Keep practicing this pattern: the recent exact decisions still need more consistency.') : (adaptiveOutcome === 'improved' ? 'Коригувальна практика покращується: останні точні рішення відповідають цілі.' : 'Продовжуй цю тему: останнім точним рішенням ще бракує стабільності.')}</span>}</div>}
                 <KonorCoach
                   personalAdvice={personalAdvice}
                   rating={verdict.grade === 'correct' ? 'green' : verdict.grade === 'partial' ? 'yellow' : 'red'}
