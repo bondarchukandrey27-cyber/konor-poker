@@ -2,6 +2,7 @@
 
 import { HAND_GRID, type Hand } from '@/lib/hands'
 import type { ActionWeights } from '@/lib/range'
+import { useLanguage } from '@/lib/i18n'
 
 interface Props {
   weights: Map<string, ActionWeights>
@@ -24,8 +25,9 @@ function cellBackground(w: ActionWeights): string {
 }
 
 export function RangeGrid({ weights, onHover, highlight, mode = 'base', comparison, missingAsUnavailable = false }: Props) {
+  const { language } = useLanguage()
   return (
-    <div className={`grid range-grid--${mode}`} onMouseLeave={() => onHover?.(null)} role="grid" aria-label="Hand range">
+    <div className={`grid range-grid--${mode}`} onMouseLeave={() => onHover?.(null)} role="grid" aria-label={language === 'ua' ? 'Діапазон рук' : 'Hand range'}>
       {HAND_GRID.flat().map((hand) => {
         const available = weights.has(hand.label)
         const w = weights.get(hand.label) ?? { raise: 0, call: 0, fold: 1 }
@@ -40,7 +42,9 @@ export function RangeGrid({ weights, onHover, highlight, mode = 'base', comparis
             onMouseEnter={() => onHover?.(hand)}
             onFocus={() => onHover?.(hand)}
             tabIndex={0}
-            aria-label={missingAsUnavailable && !available ? `${hand.label}: unavailable in this solver node` : `${hand.label}: raise ${Math.round(w.raise * 100)}%, call ${Math.round(w.call * 100)}%, fold ${Math.round(w.fold * 100)}%`}
+            aria-label={missingAsUnavailable && !available
+              ? `${hand.label}: ${language === 'ua' ? 'недоступна у цьому вузлі solver' : 'unavailable in this solver node'}`
+              : `${hand.label}: ${language === 'ua' ? `рейз ${Math.round(w.raise * 100)}%, кол ${Math.round(w.call * 100)}%, фолд ${Math.round(w.fold * 100)}%` : `raise ${Math.round(w.raise * 100)}%, call ${Math.round(w.call * 100)}%, fold ${Math.round(w.fold * 100)}%`}`}
           >
             {hand.label}
           </div>
