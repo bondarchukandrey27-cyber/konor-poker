@@ -43,8 +43,16 @@ export async function POST(request: NextRequest) {
         { error: "Invalid Telegram authentication" },
         { status: 401 },
       );
-    if (!(await consumePersistentQuota(user.id)))
-      return NextResponse.json({ answer: "KONOR: reliable AI quota storage is unavailable, so this response uses the algorithmic coach. No Groq request was made.", source: "algorithmic-fallback", aiAvailable: false, fallback: true });
+    if (!(await consumePersistentQuota(user.id))) {
+      const body = (await request.clone().json().catch(() => ({}))) as { context?: { language?: unknown } }
+      const ua = body.context?.language !== 'en'
+      return NextResponse.json({
+        answer: ua
+          ? 'KONOR: зараз доступний алгоритмічний тренер. Точне пояснення AI тимчасово недоступне.'
+          : 'KONOR: the algorithmic coach is available now. The AI explanation is temporarily unavailable.',
+        source: "algorithmic-fallback", aiAvailable: false, fallback: true,
+      });
+    }
     const now = Date.now();
     const bucket = buckets.get(user.id);
     const perMinute = Number(process.env.KONOR_AI_PER_MINUTE ?? 12);

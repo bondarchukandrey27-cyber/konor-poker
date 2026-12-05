@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { BoardCards, HoleCards } from './HoleCards'
 import { KonorCoach, type SeaRating } from './KonorCoach'
-import { KonorAIAsk } from './KonorAIAsk'
 import { RangeGrid } from './RangeGrid'
 import { TableDiagram } from './TableDiagram'
 import {
@@ -399,11 +398,19 @@ export function MttTrainer() {
   const [botRunning, setBotRunning] = useState(false)
   const savedHandRef = useRef<MttHandState | null>(null)
   const fullHandActionsRef = useRef<MttActionRecord[]>([])
+  const preflopPackLastIdRef = useRef<string | null>(null)
   const observedPersonalActionRef = useRef<string | null>(null)
   useEffect(() => {
     const telegram = (window as Window & { Telegram?: { WebApp?: { initData?: string; initDataUnsafe?: { user?: { id?: number } } } } }).Telegram?.WebApp
     const userId = telegram?.initData && telegram.initDataUnsafe?.user?.id ? String(telegram.initDataUnsafe.user.id) : 'local'
     personalUserRef.current = userId
+    try {
+      const cursorKey = `sharky-preflop-pack-cursor-v2:${userId}`
+      const lastKey = `sharky-preflop-pack-last-v2:${userId}`
+      const storedCursor = Number(window.localStorage.getItem(cursorKey))
+      preflopPackCursorRef.current = Number.isSafeInteger(storedCursor) && storedCursor >= 0 ? storedCursor : Math.floor(Math.random() * 10_000)
+      preflopPackLastIdRef.current = window.localStorage.getItem(lastKey)
+    } catch { preflopPackCursorRef.current = Math.floor(Math.random() * 10_000) }
     try { personalStoreRef.current = readPersonalStore(window.localStorage, userId) } catch { /* Training works without browser storage. */ }
     try {
       const raw = window.localStorage.getItem(`sharky-adaptive-preflop-v1:${userId}`)
@@ -553,7 +560,10 @@ export function MttTrainer() {
         const candidates = trainingCandidateCount(planned.length, pool.length)
         for (let candidateIndex = 0; candidateIndex < candidates; candidateIndex++) {
           const cursor = preflopPackCursorRef.current++
-          const selected = pool[nextTrainingPackIndex(cursor, pool.length, planned.length > 0)]
+          let selected = pool[nextTrainingPackIndex(cursor, pool.length, planned.length > 0)]
+          if (selected && !planned.length && selected.id === preflopPackLastIdRef.current && pool.length > 1) {
+            selected = pool[nextTrainingPackIndex(cursor + 1, pool.length, false)]
+          }
           const training = selected ? dealPreflopTrainingSituation(selected, ranges, Math.random, planned.length ? 3000 : 120) : null
           if (!training) continue
           setTournamentSelection(null)
@@ -563,6 +573,11 @@ export function MttTrainer() {
           setSolverSession(null)
           setError(null)
           savedHandRef.current = null
+          preflopPackLastIdRef.current = selected.id
+          try {
+            window.localStorage.setItem(`sharky-preflop-pack-cursor-v2:${personalUserRef.current}`, String(preflopPackCursorRef.current))
+            window.localStorage.setItem(`sharky-preflop-pack-last-v2:${personalUserRef.current}`, selected.id)
+          } catch { /* Training remains available without browser storage. */ }
           return
         }
         if (planned.length) {
@@ -656,12 +671,12 @@ export function MttTrainer() {
 
   useEffect(() => {
     if (!loading && loadedRangeType === rangeType && !error && Object.keys(ranges).length === 5) {
-      const key = `${rangeType}:${loadedRangeType}:${Object.keys(ranges).sort().join(',')}`
+      const key = `${rangeType}:${loadedRangeType}:${preflopPack ? 'pack' : 'catalog'}:${Object.keys(ranges).sort().join(',')}`
       if (initialDealKeyRef.current === key) return
       initialDealKeyRef.current = key
       deal(false)
     }
-  }, [loading, loadedRangeType, rangeType, error, ranges, deal])
+  }, [loading, loadedRangeType, rangeType, error, ranges, preflopPack, deal])
 
   useEffect(() => {
     if (!botRunning || !hand || hand.ended) {
@@ -2208,7 +2223,6 @@ export function MttTrainer() {
                     Math.max(...Object.values(verdict.decision.weights)) * 100,
                   )}
                 />
-                <KonorAIAsk context={{ street: 'preflop', position: verdict.decision.position, action: verdict.action, scenario: verdict.decision.scenario, evConfidence: verdict.ev ? 'exact' : 'unavailable', baseStrategy: JSON.stringify(verdict.decision.weights), errors: personalAdvice ?? '' }} />
                 <div className="verdict">
                   <button
                     className="btn btn--primary verdict__next"
