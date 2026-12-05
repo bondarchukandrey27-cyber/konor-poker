@@ -4,6 +4,15 @@ import type { Rng } from './cards'
 
 export interface TrainingDealResult { hand: MttHandState; situation: PreflopTrainingSituation; attempts: number }
 
+/** Uses a coprime stride for ordinary play so a large pack is sampled across
+ * its scenarios/stacks instead of replaying its generated prefix. Corrective
+ * plans pass `planned=true` and remain sequential/strict. */
+export function nextTrainingPackIndex(cursor: number, length: number, planned = false): number {
+  if (!Number.isInteger(length) || length <= 0) return 0
+  const normalized = Math.max(0, Math.floor(cursor))
+  return (planned ? normalized : Math.imul(normalized, 997)) % length
+}
+
 /** Deals a real, unique-card MTT state whose first hero decision matches the selected pack situation. */
 export function dealPreflopTrainingSituation(situation: PreflopTrainingSituation, ranges: MttRangeSets, rng: Rng = Math.random, maxAttempts = 3000): TrainingDealResult | null {
   const setup: MttHandSetup = { players: situation.players as 6 | 8 | 9, rangeType: situation.rangeModel.type, seat: situation.hero as MttHandSetup['seat'], stacks: Array.from({ length: situation.players }, () => situation.stack) }

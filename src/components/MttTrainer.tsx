@@ -89,7 +89,7 @@ import { mergePersonalEvents, personalDecisionFromAction, personalEventsFromHand
 import { loadPreflopTrainingPack, type PreflopTrainingPack } from '@/lib/preflopTrainingLibrary'
 import { classifyPreflopErrors, type PreflopTrainingSituation } from '@/lib/preflopTraining'
 import { recordAdaptiveEvent, type AdaptivePreflopProgress, type AdaptivePreflopPlan } from '@/lib/adaptivePreflop'
-import { dealPreflopTrainingSituation } from '@/lib/preflopTrainingDeal'
+import { dealPreflopTrainingSituation, nextTrainingPackIndex } from '@/lib/preflopTrainingDeal'
 import { createOpponentPool, observeOpponent, opponentNote, opponentStorageKey, resetOpponentMemory, type OpponentProfile } from '@/lib/intelligentOpponents'
 import { adaptPreflopRange, adaptiveRangeExplanation, type AdaptiveRangeMode } from '@/lib/adaptiveRanges'
 import { postflopRangeWeights } from '@/lib/postflopRangeData'
@@ -515,7 +515,8 @@ export function MttTrainer() {
         // strict: they must use their assigned situation only.
         const candidates = Math.min(planned.length ? 1 : 24, pool.length)
         for (let candidateIndex = 0; candidateIndex < candidates; candidateIndex++) {
-          const selected = pool[preflopPackCursorRef.current++ % pool.length]
+          const cursor = preflopPackCursorRef.current++
+          const selected = pool[nextTrainingPackIndex(cursor, pool.length, planned.length > 0)]
           const training = selected ? dealPreflopTrainingSituation(selected, ranges, Math.random, planned.length ? 3000 : 120) : null
           if (!training) continue
           setTournamentSelection(null)
