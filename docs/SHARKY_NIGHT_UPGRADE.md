@@ -57,6 +57,7 @@
 - Для Next/OpenNext выделен отдельный `tsconfig.next.json` с incremental-кэшем, а основной `tsconfig.json` оставлен без записи build-info. После очистки сгенерированного `.next` Cloudflare/OpenNext build завершился успешно: 11 страниц, Worker сохранён в `.open-next/worker.js`; ошибка `/_document` устранена очисткой stale cache.
 - Wrangler dry-run после чистой сборки: прочитано 3960 статических файлов, общий upload Worker 5129.00 KiB (gzip 1036.99 KiB), binding `env.ASSETS`; публикация не выполнялась.
 - Повторный HTTP smoke публичного адреса `sharky-mini-app.bondarchukandrey27.workers.dev` не прошёл: DNS сейчас не разрешает домен (`curl: Could not resolve host`). Это внешний тестовый адрес, новый деплой не выполнялся; локальная OpenNext-сборка и dry-run остаются успешными.
+- Локальный `next start` успешно поднялся на порту 3123, но отдельный smoke-процесс из текущей изоляции не смог подключиться к localhost; сервер остановлен после проверки запуска. Это ограничение окружения, а не ошибка маршрутов.
 
 - `823f886` — игнорирование локального Cloudflare state.
 - `d4655d9` — безопасный KONOR fallback при недоступной квоте.
