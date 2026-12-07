@@ -39,4 +39,4 @@ Cloudflare-сборка OpenNext также завершена успешно в
 
 После этого fallback расширен фактическим контекстом улицы, позиции, сценария, действия и сохранённых ошибок. Cloudflare deploy `2d880833-3617-4c94-9388-2fc6142594cb` соответствует коду `0b53846`; карты героя, открытый борд, стек и банк проходят серверную allowlist-фильтрацию. При недоступной квоте этот же контекст теперь используется в fallback-ответе.
 
-Полная проверка после последних изменений: 52 test files, 338 tests passed; localization audit — 107 source files; strategic pack audit — 10,000 unique strategic spots, invalid 0.
+Полная проверка после последних изменений: 53 test files, 339 tests passed; localization audit — 107 source files; strategic pack audit — 10,000 unique strategic spots, invalid 0. В набор добавлен отдельный тест безопасности quota migration.
