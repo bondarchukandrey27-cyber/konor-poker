@@ -8,6 +8,7 @@ import { SeaCharacter } from './KonorCoach'
 import { careerStageForXp, rankRequirements, tournamentRecommendation } from '@/lib/playerProgress'
 import { challengesFor } from '@/lib/trainingChallenges'
 import { skillProgress } from '@/lib/skillProgress'
+import { careerAchievements } from '@/lib/careerAchievements'
 
 interface Bucket {
   hands: number
@@ -101,6 +102,10 @@ export function ProfilePage() {
               <section className="card">
                 <h2>{language === 'ua' ? 'Дерево навичок' : 'Skill tree'}</h2>
                 <div className={styles.table}>{skillProgress(data.stats).map((skill) => <div className={styles.tableRow} key={skill.id}><strong>{skill.title}</strong><span>{skill.quality === null ? '—' : `${skill.quality}%`}</span><span>{skill.percent}% {skill.unlocked ? '✓' : ''}</span></div>)}</div>
+              </section>
+              <section className="card">
+                <h2>{language === 'ua' ? 'Досягнення' : 'Achievements'}</h2>
+                <div className={styles.table}>{careerAchievements({ ...data.stats, completedTournaments: data.tournaments?.length ?? 0 }).map((achievement) => { const uaTitles: Record<string, string> = { 'First hand': 'Перша роздача', 'First 50 hands': 'Перші 50 роздач', 'Quality streak': 'Серія якісних рішень', 'Flop foundation': 'Основа флопу', 'Turn discipline': 'Дисципліна терну', 'River clarity': 'Чіткість ріверу', 'First tournament': 'Перший турнір' }; return <div className={styles.tableRow} key={achievement.id}><strong>{achievement.earned ? '✓' : '○'} {language === 'ua' ? uaTitles[achievement.title] ?? achievement.title : achievement.title}</strong><span>{language === 'ua' ? 'Підтверджений прогрес тренування' : achievement.description}</span><span>{achievement.progress}/{achievement.target}</span></div> })}</div>
               </section>
               <section className={`card ${styles.archetype}`}>
                 <h2>{t('Player style')}</h2>
