@@ -400,6 +400,7 @@ export function MttTrainer() {
   const savedHandRef = useRef<MttHandState | null>(null)
   const fullHandActionsRef = useRef<MttActionRecord[]>([])
   const preflopPackLastIdRef = useRef<string | null>(null)
+  const preflopPackDealtRef = useRef<Set<string>>(new Set())
   const observedPersonalActionRef = useRef<string | null>(null)
   const aiCoachRequestRef = useRef<string | null>(null)
   useEffect(() => {
@@ -412,6 +413,11 @@ export function MttTrainer() {
       const storedCursor = Number(window.localStorage.getItem(cursorKey))
       preflopPackCursorRef.current = Number.isSafeInteger(storedCursor) && storedCursor >= 0 ? storedCursor : Math.floor(Math.random() * 10_000)
       preflopPackLastIdRef.current = window.localStorage.getItem(lastKey)
+      const dealtRaw = window.localStorage.getItem(`sharky-preflop-pack-dealt-v1:${userId}`)
+      if (dealtRaw) {
+        const parsed = JSON.parse(dealtRaw)
+        if (Array.isArray(parsed)) preflopPackDealtRef.current = new Set(parsed.filter((id): id is string => typeof id === 'string'))
+      }
     } catch { preflopPackCursorRef.current = Math.floor(Math.random() * 10_000) }
     try { personalStoreRef.current = readPersonalStore(window.localStorage, userId) } catch { /* Training works without browser storage. */ }
     try {
@@ -550,7 +556,11 @@ export function MttTrainer() {
       }
       if (rangeType === 'gto' && preflopPack) {
         const planned = adaptivePlan?.similarSituationIds.length ? preflopPack.situations.filter((item) => adaptivePlan.similarSituationIds.includes(item.id)) : []
-        const pool = planned.length ? planned : preflopPack.situations
+        const pool = planned.length ? planned : preflopPack.situations.filter((item) => !preflopPackDealtRef.current.has(item.id))
+        if (!planned.length && pool.length === 0) {
+          setError(t('All available preflop situations have already been completed. Start a new training cycle to review them again.'))
+          return
+        }
         // Try a small deterministic window of pack entries. A single hard-to-deal
         // combination must not silently eject the user back to the old random catalog.
         // Sample a wider deterministic window so the large verified pack is
@@ -578,9 +588,11 @@ export function MttTrainer() {
           setError(null)
           savedHandRef.current = null
           preflopPackLastIdRef.current = selected.id
+          if (!planned.length) preflopPackDealtRef.current.add(selected.id)
           try {
             window.localStorage.setItem(`sharky-preflop-pack-cursor-v2:${personalUserRef.current}`, String(preflopPackCursorRef.current))
             window.localStorage.setItem(`sharky-preflop-pack-last-v2:${personalUserRef.current}`, selected.id)
+            if (!planned.length) window.localStorage.setItem(`sharky-preflop-pack-dealt-v1:${personalUserRef.current}`, JSON.stringify([...preflopPackDealtRef.current]))
           } catch { /* Training remains available without browser storage. */ }
           return
         }

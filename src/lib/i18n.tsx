@@ -115,7 +115,7 @@ const ua: Record<string, string> = {
   'Not rated': 'Без оцінки', 'Recorded {{action}} · {{position}} · {{street}}.': 'Зафіксовано: {{action}} · {{position}} · {{street}}.', 'Recorded {{action}} · {{position}} · preflop.': 'Зафіксовано: {{action}} · {{position}} · префлоп.',
   'Player style': 'Стиль гри', 'developing': 'Гравець у розвитку', 'maniac': 'Маніяк', 'nit': 'Ніт', 'tag': 'ТАГ', 'lag': 'ЛАГ', 'fish': 'Риба', 'whale': 'Кит', 'calling_station': 'Колінг-стейшн', 'rock': 'Скеля', 'shark': 'Акула',
   'Play at least 100 decisions to reveal a style.': 'Зіграйте щонайменше 100 рішень, щоб визначити стиль.', 'Style is estimated from your saved action frequencies and updates as you play.': 'Стиль оцінюється за збереженими діями та оновлюється під час гри.',
-  'History': 'Історія роздач', 'Hand history': 'Історія роздач', 'Replay this hand': 'Повторити цю роздачу', 'Could not replay this saved hand.': 'Не вдалося повторити збережену роздачу.',
+  'History': 'Історія роздач', 'Hand history': 'Історія роздач', 'Replay this hand': 'Повторити цю роздачу', 'Could not replay this saved hand.': 'Не вдалося повторити збережену роздачу.', 'All available preflop situations have already been completed. Start a new training cycle to review them again.': 'Усі доступні префлоп-ситуації вже пройдено. Почніть новий цикл тренування, щоб повторити їх.',
   'Last 100 saved hands': 'Останні 100 збережених роздач', 'Loading history…': 'Завантаження історії…',
   'No hands saved yet.': 'Збережених роздач поки немає.', 'Not graded': 'Без оцінки',
   'All decisions correct': 'Усі рішення правильні', 'Mistakes found': 'Є помилки',
