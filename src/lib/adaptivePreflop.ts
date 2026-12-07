@@ -27,6 +27,23 @@ export interface AdaptivePreflopProgress {
   plan?: AdaptivePreflopPlan
 }
 
+/**
+ * Returns corrective situations that have not already been completed in the
+ * user's ordinary cycle. Assigned IDs are preferred; when they were already
+ * seen, replace them with fresh spots from the same scenario and position.
+ */
+export function unseenCorrectiveSituationIds(
+  plan: AdaptivePreflopPlan,
+  situations: readonly PreflopTrainingSituation[],
+  dealtIds: ReadonlySet<string>,
+  limit = 5,
+): string[] {
+  const assigned = situations.filter((item) => plan.similarSituationIds.includes(item.id) && !dealtIds.has(item.id))
+  const [scenario, position] = plan.patternKey.split(':')
+  const replacements = situations.filter((item) => item.scenario === scenario && item.hero === position && !dealtIds.has(item.id) && !plan.similarSituationIds.includes(item.id))
+  return [...assigned, ...replacements].slice(0, Math.max(0, limit)).map((item) => item.id)
+}
+
 const MIN_WINDOW = 12
 const MIN_OPPORTUNITIES = 6
 const MIN_ERRORS = 3

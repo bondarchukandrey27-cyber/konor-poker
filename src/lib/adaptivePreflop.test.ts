@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { analyzeAdaptivePreflop, planImproved, recordAdaptiveEvent, type AdaptivePreflopEvent, type AdaptivePreflopProgress } from './adaptivePreflop'
+import { analyzeAdaptivePreflop, planImproved, recordAdaptiveEvent, unseenCorrectiveSituationIds, type AdaptivePreflopEvent, type AdaptivePreflopProgress } from './adaptivePreflop'
 import type { PreflopTrainingSituation } from './preflopTraining'
 
 const situations = Array.from({ length: 20 }, (_, i) => ({ id: `s${i}`, scenario: 'open', hero: 'UTG', hand: `A${i % 9 + 2}o`, actionWeights: { raise: 0.5, call: 0, fold: 0.5 } } as unknown as PreflopTrainingSituation))
@@ -37,5 +37,17 @@ describe('adaptive preflop cycle', () => {
     const plan = { patternKey: 'open:UTG' } as import('./adaptivePreflop').AdaptivePreflopPlan
     const approximate = Array.from({ length: 12 }, (_, i) => ({ ...event(i, 1), scenario: 'open', position: 'UTG', exact: false }))
     expect(planImproved(plan, approximate)).toBe(false)
+  })
+
+  it('replaces already-dealt corrective IDs with fresh same-pattern situations', () => {
+    const candidates = [
+      { id: 'a', scenario: 'open', hero: 'BTN', hand: 'A5s', actionWeights: { raise: 1, call: 0, fold: 0 } },
+      { id: 'b', scenario: 'open', hero: 'BTN', hand: 'K9s', actionWeights: { raise: 0.5, call: 0, fold: 0.5 } },
+      { id: 'c', scenario: 'open', hero: 'BTN', hand: 'Q8s', actionWeights: { raise: 0, call: 0, fold: 1 } },
+      { id: 'd', scenario: 'vs-raise', hero: 'BB', hand: 'A2s', actionWeights: { raise: 0, call: 0.5, fold: 0.5 } },
+    ] as unknown as PreflopTrainingSituation[]
+    const plan = { patternKey: 'open:BTN', message: '', samples: 6, opportunities: 6, errors: 3, similarSituationIds: ['a'], focusHands: ['A5s'], createdAt: 0 }
+    expect(unseenCorrectiveSituationIds(plan, candidates, new Set(['a']))).toEqual(['b', 'c'])
+    expect(unseenCorrectiveSituationIds(plan, candidates, new Set(['a', 'b', 'c']))).toEqual([])
   })
 })

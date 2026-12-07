@@ -89,7 +89,7 @@ import { botDelayMs, readBotSpeed, saveBotSpeed, type BotSpeed } from '@/lib/bot
 import { mergePersonalEvents, personalDecisionFromAction, personalEventsFromHands, readPersonalStore, selectPersonalTip, writePersonalStore, type PersonalCoachStore } from '@/lib/personalCoach'
 import { loadPreflopTrainingPack, type PreflopTrainingPack } from '@/lib/preflopTrainingLibrary'
 import { classifyPreflopErrors, type PreflopTrainingSituation } from '@/lib/preflopTraining'
-import { planImproved, recordAdaptiveEvent, type AdaptivePreflopProgress, type AdaptivePreflopPlan } from '@/lib/adaptivePreflop'
+import { planImproved, recordAdaptiveEvent, unseenCorrectiveSituationIds, type AdaptivePreflopProgress, type AdaptivePreflopPlan } from '@/lib/adaptivePreflop'
 import { dealPreflopTrainingSituation, filterUnseenTrainingSituations, nextTrainingPackIndex, trainingCandidateCount } from '@/lib/preflopTrainingDeal'
 import { createOpponentPool, observeOpponent, opponentEffectiveSample, opponentNote, opponentStorageKey, resetOpponentMemory, type OpponentProfile } from '@/lib/intelligentOpponents'
 import { adaptPreflopRange, adaptiveRangeExplanation, type AdaptiveRangeMode } from '@/lib/adaptiveRanges'
@@ -561,7 +561,13 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
         }
       }
       if (rangeType === 'gto' && preflopPack) {
-        const planned = adaptivePlan?.similarSituationIds.length ? preflopPack.situations.filter((item) => adaptivePlan.similarSituationIds.includes(item.id)) : []
+        const correctiveRequested = Boolean(adaptivePlan?.similarSituationIds.length)
+        const plannedIds = adaptivePlan ? unseenCorrectiveSituationIds(adaptivePlan, preflopPack.situations, preflopPackDealtRef.current) : []
+        const planned = plannedIds.length ? preflopPack.situations.filter((item) => plannedIds.includes(item.id)) : []
+        if (correctiveRequested && planned.length === 0) {
+          setError(t('The corrective training situation could not be dealt without changing its chart or cards.'))
+          return
+        }
         const pool = planned.length ? planned : filterUnseenTrainingSituations(preflopPack.situations, preflopPackDealtRef.current)
         if (!planned.length && pool.length === 0) {
           setError(t('All available preflop situations have already been completed. Start a new training cycle to review them again.'))
