@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bossActionWeights, bossOpponents } from './bossOpponents'
+import { bossActionWeights, bossIdForTrainingMode, bossOpponents } from './bossOpponents'
 
 describe('boss opponents', () => {
   it('keeps bosses locked until both career conditions are met', () => {
@@ -11,5 +11,10 @@ describe('boss opponents', () => {
     expect(weights.raise).toBeGreaterThan(.2)
     expect(weights.raise + weights.call + weights.fold).toBeCloseTo(1)
     expect(weights.fold).toBeGreaterThanOrEqual(0)
+  })
+  it('assigns a distinct boss to each training mode', () => {
+    expect(bossIdForTrainingMode('academy')).toBe('range-architect')
+    expect(bossIdForTrainingMode('career')).toBe('final-table-fox')
+    expect(bossIdForTrainingMode('exam')).toBe('pressure-engine')
   })
 })

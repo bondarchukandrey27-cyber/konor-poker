@@ -93,6 +93,7 @@ import { planImproved, recordAdaptiveEvent, type AdaptivePreflopProgress, type A
 import { dealPreflopTrainingSituation, filterUnseenTrainingSituations, nextTrainingPackIndex, trainingCandidateCount } from '@/lib/preflopTrainingDeal'
 import { createOpponentPool, observeOpponent, opponentEffectiveSample, opponentNote, opponentStorageKey, resetOpponentMemory, type OpponentProfile } from '@/lib/intelligentOpponents'
 import { adaptPreflopRange, adaptiveRangeExplanation, type AdaptiveRangeMode } from '@/lib/adaptiveRanges'
+import { bossIdForTrainingMode } from '@/lib/bossOpponents'
 import { postflopRangeWeights } from '@/lib/postflopRangeData'
 
 const STACKS: Stack[] = [5, 10, 20, 40, 100]
@@ -486,7 +487,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
     seat: seat === 'random' ? undefined : seat,
     opponents: Object.fromEntries(positionsFor(players).filter((position) => position !== (seat === 'random' ? undefined : seat)).map((position, index) => {
       const profile = opponents[index % opponents.length]
-      return [position, mode === 'exam' && index === 0 ? { ...profile, bossId: 'pressure-engine' as const } : profile]
+      return [position, index === 0 ? { ...profile, bossId: bossIdForTrainingMode(mode) } : profile]
     })),
   }), [players, rangeType, seat, opponents, mode])
 
