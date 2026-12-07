@@ -6,6 +6,7 @@ import styles from './ProfilePage.module.css'
 import { TopNav } from './TopNav'
 import { SeaCharacter } from './KonorCoach'
 import { careerStageForXp, rankRequirements, tournamentRecommendation } from '@/lib/playerProgress'
+import { challengesFor } from '@/lib/trainingChallenges'
 
 interface Bucket {
   hands: number
@@ -91,6 +92,10 @@ export function ProfilePage() {
                 <strong>{data.stats.rank}</strong><p className="muted">{data.stats.xp} XP · {t('next rank at')} {rankRequirements.find((item) => item.xp > data.stats.xp)?.xp ?? 'MAX'} XP</p><p className="muted">{language === 'ua' ? 'Етап кар’єри' : 'Career stage'}: {({ novice: language === 'ua' ? 'Новачок' : 'Novice', amateur: language === 'ua' ? 'Любитель' : 'Amateur', 'semi-pro': language === 'ua' ? 'Напівпрофесіонал' : 'Semi-professional', professional: language === 'ua' ? 'Професіонал' : 'Professional', elite: language === 'ua' ? 'Елітний гравець' : 'Elite player', 'world-champion': language === 'ua' ? 'Чемпіон світу' : 'World champion' } as const)[careerStageForXp(data.stats.xp)]}</p>
                 <div role="progressbar" aria-label={t('XP progress')} aria-valuenow={data.stats.xp} className={styles.xpBar}><span style={{ width: `${Math.min(100, ((data.stats.xp - (rankRequirements.find((item) => item.xp <= data.stats.xp)?.xp ?? 0)) / Math.max(1, (rankRequirements.find((item) => item.xp > data.stats.xp)?.xp ?? data.stats.xp + 1) - (rankRequirements.find((item) => item.xp <= data.stats.xp)?.xp ?? 0))) * 100)}%` }} /></div>
                 {tournamentRecommendation(data.stats) && <p className="muted">{t('Recommended training')}: {tournamentRecommendation(data.stats)?.replace('train:', '')}</p>}
+              </section>
+              <section className="card">
+                <h2>{language === 'ua' ? 'Завдання KONOR' : 'KONOR challenges'}</h2>
+                <div className={styles.table}>{challengesFor(new Date(), data.stats, careerStageForXp(data.stats.xp)).map((challenge) => <div className={styles.tableRow} key={challenge.id}><strong>{language === 'ua' ? (challenge.period === 'daily' ? 'Щодня' : 'Щотижня') : challenge.period}</strong><span>{language === 'ua' ? ({ 'Daily decisions': 'Щоденні рішення', 'Weekly quality': 'Якість тижня' } as Record<string, string>)[challenge.title] ?? challenge.title : challenge.title}</span><span>{challenge.progress}/{challenge.target} {challenge.completed ? '✓' : ''}</span></div>)}</div>
               </section>
               <section className={`card ${styles.archetype}`}>
                 <h2>{t('Player style')}</h2>

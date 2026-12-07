@@ -1,0 +1,29 @@
+import type { CareerStage } from './playerProgress'
+
+export interface TrainingChallenge {
+  id: string
+  period: 'daily' | 'weekly'
+  title: string
+  description: string
+  target: number
+  progress: number
+  completed: boolean
+  stage: CareerStage
+}
+
+function dayKey(date: Date): string { return date.toISOString().slice(0, 10) }
+
+/** Deterministic, non-destructive challenges derived from verified saved decisions. */
+export function challengesFor(date: Date, stats: { decisions: number; correctDecisions: number; byStreet?: Record<string, { decisions: number; correctDecisions: number }> }, stage: CareerStage): TrainingChallenge[] {
+  const key = dayKey(date)
+  const dailyTarget = 5
+  const weeklyTarget = 20
+  const dailyProgress = Math.min(dailyTarget, Math.max(0, stats.decisions))
+  const weeklyProgress = Math.min(weeklyTarget, Math.max(0, stats.correctDecisions))
+  const street = Object.entries(stats.byStreet ?? {}).sort((a, b) => a[1].correctDecisions / Math.max(1, a[1].decisions) - b[1].correctDecisions / Math.max(1, b[1].decisions))[0]?.[0] ?? 'flop'
+  return [
+    { id: `daily-decisions:${key}`, period: 'daily', title: 'Daily decisions', description: 'Complete five rated decisions.', target: dailyTarget, progress: dailyProgress, completed: dailyProgress >= dailyTarget, stage },
+    { id: `weekly-quality:${key.slice(0, 7)}`, period: 'weekly', title: 'Weekly quality', description: 'Accumulate twenty correct decisions.', target: weeklyTarget, progress: weeklyProgress, completed: weeklyProgress >= weeklyTarget, stage },
+    { id: `focus:${key}`, period: 'daily', title: `Focus: ${street}`, description: `Review decisions on ${street}; no result-based scoring.`, target: 1, progress: stats.byStreet?.[street]?.decisions ? 1 : 0, completed: Boolean(stats.byStreet?.[street]?.decisions), stage },
+  ]
+}
