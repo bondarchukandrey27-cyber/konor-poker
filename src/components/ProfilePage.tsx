@@ -73,6 +73,9 @@ export function ProfilePage() {
           </div>
         </div>
       </section>
+      <section className="card">
+        <p className="muted">SHARKY {process.env.NEXT_PUBLIC_SHARKY_BUILD_COMMIT ?? 'local'} · {process.env.NEXT_PUBLIC_SHARKY_BUILD_DATE ?? 'local'} · Cloudflare Workers</p>
+      </section>
       {loading ? <section className="card"><p>{t('Loading history…')}</p></section>
         : error ? <section className="card"><p>{t(error)}</p></section>
           : !data || data.stats.hands === 0 ? <section className="card"><p>{t('No saved hands yet. Play a hand to start your statistics.')}</p></section>

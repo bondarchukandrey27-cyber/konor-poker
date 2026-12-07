@@ -14,7 +14,7 @@ enabled = true
 head_sampling_rate = 0.01
 
 [vars]
-MINI_APP_URL = "https://sharky-mini-app.bondarchukandrey27.workers.dev/play?v=3544867"
+MINI_APP_URL = "https://sharky-mini-app.bondarchukandrey27.workers.dev/play"
 
 # Set these with `wrangler secret put`; never commit values.
 # TELEGRAM_BOT_TOKEN
