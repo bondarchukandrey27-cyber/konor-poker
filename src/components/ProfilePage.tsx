@@ -12,6 +12,7 @@ import { careerAchievements } from '@/lib/careerAchievements'
 import { careerWorld } from '@/lib/careerWorld'
 import { bossOpponents } from '@/lib/bossOpponents'
 import { skillRating } from '@/lib/skillRating'
+import { leagueDivision, leagueLabel } from '@/lib/skillLeague'
 
 interface Bucket {
   hands: number
@@ -120,7 +121,7 @@ export function ProfilePage() {
               </section>
               <section className="card">
                 <h2>{language === 'ua' ? 'Рейтинг майстерності' : 'Skill rating'}</h2>
-                {(() => { const rating = skillRating(data.stats); return <p className="muted">{rating.score} · {language === 'ua' ? ({ developing: 'Розвиток', steady: 'Стабільність', advanced: 'Просунутий', elite: 'Еліта' } as Record<string, string>)[rating.tier] : rating.tier} · {language === 'ua' ? `Достовірність: ${rating.confidence === 'low' ? 'низька' : rating.confidence === 'medium' ? 'середня' : 'висока'}` : `Confidence: ${rating.confidence}`}</p> })()}
+                {(() => { const rating = skillRating(data.stats); return <p className="muted">{rating.score} · {language === 'ua' ? ({ developing: 'Розвиток', steady: 'Стабільність', advanced: 'Просунутий', elite: 'Еліта' } as Record<string, string>)[rating.tier] : rating.tier} · {leagueLabel(leagueDivision(rating), language)} · {language === 'ua' ? `Достовірність: ${rating.confidence === 'low' ? 'низька' : rating.confidence === 'medium' ? 'середня' : 'висока'}` : `Confidence: ${rating.confidence}`}</p> })()}
               </section>
               <section className={`card ${styles.archetype}`}>
                 <h2>{t('Player style')}</h2>
