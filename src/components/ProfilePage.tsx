@@ -7,6 +7,7 @@ import { TopNav } from './TopNav'
 import { SeaCharacter } from './KonorCoach'
 import { careerStageForXp, rankRequirements, tournamentRecommendation } from '@/lib/playerProgress'
 import { challengesFor } from '@/lib/trainingChallenges'
+import { skillProgress } from '@/lib/skillProgress'
 
 interface Bucket {
   hands: number
@@ -96,6 +97,10 @@ export function ProfilePage() {
               <section className="card">
                 <h2>{language === 'ua' ? 'Завдання KONOR' : 'KONOR challenges'}</h2>
                 <div className={styles.table}>{challengesFor(new Date(), data.stats, careerStageForXp(data.stats.xp)).map((challenge) => <div className={styles.tableRow} key={challenge.id}><strong>{language === 'ua' ? (challenge.period === 'daily' ? 'Щодня' : 'Щотижня') : challenge.period}</strong><span>{language === 'ua' ? ({ 'Daily decisions': 'Щоденні рішення', 'Weekly quality': 'Якість тижня' } as Record<string, string>)[challenge.title] ?? challenge.title : challenge.title}</span><span>{challenge.progress}/{challenge.target} {challenge.completed ? '✓' : ''}</span></div>)}</div>
+              </section>
+              <section className="card">
+                <h2>{language === 'ua' ? 'Дерево навичок' : 'Skill tree'}</h2>
+                <div className={styles.table}>{skillProgress(data.stats).map((skill) => <div className={styles.tableRow} key={skill.id}><strong>{skill.title}</strong><span>{skill.quality === null ? '—' : `${skill.quality}%`}</span><span>{skill.percent}% {skill.unlocked ? '✓' : ''}</span></div>)}</div>
               </section>
               <section className={`card ${styles.archetype}`}>
                 <h2>{t('Player style')}</h2>
