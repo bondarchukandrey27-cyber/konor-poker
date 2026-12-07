@@ -38,12 +38,12 @@ export async function POST(request: NextRequest) {
         { status: 401 },
       );
     if (!(await consumePersistentQuota(user.id))) {
-      const body = (await request.clone().json().catch(() => ({}))) as { context?: { language?: unknown } }
-      const ua = body.context?.language !== 'en'
+      const body = (await request.clone().json().catch(() => ({}))) as { question?: unknown; context?: unknown }
+      const rawContext = body.context && typeof body.context === 'object' ? body.context as Record<string, unknown> : {}
+      const question = typeof body.question === 'string' ? body.question.slice(0, 240) : ''
+      const ua = rawContext.language !== 'en'
       return NextResponse.json({
-        answer: ua
-          ? 'KONOR: зараз доступний алгоритмічний тренер. Точне пояснення AI тимчасово недоступне.'
-          : 'KONOR: the algorithmic coach is available now. The AI explanation is temporarily unavailable.',
+        answer: `${fallback(question, rawContext)}${ua ? ' Алгоритмічний тренер активний, бо безпечна AI-квота недоступна.' : ' The algorithmic coach is active because secure AI quota storage is unavailable.'}`,
         source: "algorithmic-fallback", aiAvailable: false, fallback: true,
       });
     }
