@@ -1,4 +1,5 @@
 export type PlayerRank = 'FISH' | 'OCTOPUS' | 'DOLPHIN' | 'BARRACUDA' | 'SHARK'
+export type CareerStage = 'novice' | 'amateur' | 'semi-pro' | 'professional' | 'elite' | 'world-champion'
 
 export interface PlayerProgress {
   xp: number
@@ -12,6 +13,18 @@ const RANKS: readonly { rank: PlayerRank; xp: number }[] = [
   { rank: 'FISH', xp: 0 }, { rank: 'OCTOPUS', xp: 250 }, { rank: 'DOLPHIN', xp: 700 },
   { rank: 'BARRACUDA', xp: 1400 }, { rank: 'SHARK', xp: 2500 },
 ]
+
+const CAREER_STAGES: readonly { stage: CareerStage; xp: number }[] = [
+  { stage: 'novice', xp: 0 }, { stage: 'amateur', xp: 500 }, { stage: 'semi-pro', xp: 1200 },
+  { stage: 'professional', xp: 2200 }, { stage: 'elite', xp: 4000 }, { stage: 'world-champion', xp: 7000 },
+]
+
+export function careerStageForXp(xp: number): CareerStage {
+  const safe = Number.isFinite(xp) ? Math.max(0, xp) : 0
+  return [...CAREER_STAGES].reverse().find((item) => safe >= item.xp)?.stage ?? 'novice'
+}
+
+export const careerStageRequirements = CAREER_STAGES
 
 export function rankForXp(xp: number): PlayerRank {
   return [...RANKS].reverse().find((item) => xp >= item.xp)?.rank ?? 'FISH'

@@ -5,7 +5,7 @@ import { useLanguage } from '@/lib/i18n'
 import styles from './ProfilePage.module.css'
 import { TopNav } from './TopNav'
 import { SeaCharacter } from './KonorCoach'
-import { rankRequirements, tournamentRecommendation } from '@/lib/playerProgress'
+import { careerStageForXp, rankRequirements, tournamentRecommendation } from '@/lib/playerProgress'
 
 interface Bucket {
   hands: number
@@ -22,7 +22,7 @@ interface ProfileResponse {
 }
 
 export function ProfilePage() {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   const [data, setData] = useState<ProfileResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -88,7 +88,7 @@ export function ProfilePage() {
               <section className={`card ${styles.archetype}`}>
                 <h2>{t('Career progress')}</h2>
                 <SeaCharacter species={data.stats.rank.toLowerCase() as 'fish' | 'octopus' | 'dolphin' | 'barracuda' | 'shark'} label={data.stats.rank} />
-                <strong>{data.stats.rank}</strong><p className="muted">{data.stats.xp} XP · {t('next rank at')} {rankRequirements.find((item) => item.xp > data.stats.xp)?.xp ?? 'MAX'} XP</p>
+                <strong>{data.stats.rank}</strong><p className="muted">{data.stats.xp} XP · {t('next rank at')} {rankRequirements.find((item) => item.xp > data.stats.xp)?.xp ?? 'MAX'} XP</p><p className="muted">{language === 'ua' ? 'Етап кар’єри' : 'Career stage'}: {({ novice: language === 'ua' ? 'Новачок' : 'Novice', amateur: language === 'ua' ? 'Любитель' : 'Amateur', 'semi-pro': language === 'ua' ? 'Напівпрофесіонал' : 'Semi-professional', professional: language === 'ua' ? 'Професіонал' : 'Professional', elite: language === 'ua' ? 'Елітний гравець' : 'Elite player', 'world-champion': language === 'ua' ? 'Чемпіон світу' : 'World champion' } as const)[careerStageForXp(data.stats.xp)]}</p>
                 <div role="progressbar" aria-label={t('XP progress')} aria-valuenow={data.stats.xp} className={styles.xpBar}><span style={{ width: `${Math.min(100, ((data.stats.xp - (rankRequirements.find((item) => item.xp <= data.stats.xp)?.xp ?? 0)) / Math.max(1, (rankRequirements.find((item) => item.xp > data.stats.xp)?.xp ?? data.stats.xp + 1) - (rankRequirements.find((item) => item.xp <= data.stats.xp)?.xp ?? 0))) * 100)}%` }} /></div>
                 {tournamentRecommendation(data.stats) && <p className="muted">{t('Recommended training')}: {tournamentRecommendation(data.stats)?.replace('train:', '')}</p>}
               </section>
