@@ -8,12 +8,22 @@ let globalDay = "";
 let globalCount = 0;
 const SYSTEM_PROMPT =
   'You are KONOR, a professional NLHE tournament poker coach. Teach independent decision-making, adapt explanations to the player level, and critique the decision rather than the result. Use only the supplied mathematical data: never invent EV, frequencies, statistics, ranges, or GTO claims. Distinguish exact, model-dependent, and unavailable data. Do not make confident opponent reads from small samples. Answer briefly in the requested language. Return JSON {"answer":"a string up to 1200 characters","confidence":"exact|model-dependent|insufficient"}.';
-function fallback(question: string, context: Record<string, unknown>): string {
+export function fallback(question: string, context: Record<string, unknown>): string {
   const ua = context.language !== "en";
   const uncertain = context.evConfidence === "insufficient" || context.evConfidence === "unavailable";
-  if (/слаб|тренир|weak|train/i.test(question)) return ua ? `KONOR: зосередься на повторюваних рішеннях з історії та порівняй їх із базовим чартом.${uncertain ? " Точні EV-дані для цього вузла відсутні." : ""}` : `KONOR: focus on repeated decisions in your history and compare them with the base chart.${uncertain ? " Exact EV data is unavailable for this node." : ""}`;
-  if (/діапазон|диапазон|range/i.test(question)) return ua ? `KONOR: адаптований діапазон є навчальною рекомендацією, а не GTO-рішенням.${uncertain ? " Достовірний EV недоступний." : ""}` : `KONOR: the adapted range is an educational recommendation, not a GTO solution.${uncertain ? " Reliable EV is unavailable." : ""}`;
-  return ua ? `KONOR: враховуй позицію, стек, розмір банку та частоти базової стратегії.${uncertain ? " Числовий EV для цього рішення недоступний." : ""}` : `KONOR: consider position, stack, pot size and base-strategy frequencies.${uncertain ? " Numeric EV is unavailable for this decision." : ""}`;
+  const street = typeof context.street === 'string' ? context.street : '';
+  const position = typeof context.position === 'string' ? context.position : '';
+  const action = typeof context.action === 'string' ? context.action : '';
+  const scenario = typeof context.scenario === 'string' ? context.scenario : '';
+  const errors = Array.isArray(context.errors) ? context.errors.filter((item): item is string => typeof item === 'string').slice(0, 2) : [];
+  const situation = ua
+    ? [street && `вулиця: ${street}`, position && `позиція: ${position}`, scenario && `сценарій: ${scenario}`, action && `обрана дія: ${action}`].filter(Boolean).join(', ')
+    : [street && `street: ${street}`, position && `position: ${position}`, scenario && `spot: ${scenario}`, action && `chosen action: ${action}`].filter(Boolean).join(', ');
+  const contextText = situation ? (ua ? ` У цій ситуації (${situation})` : ` In this spot (${situation})`) : '';
+  const uncertainty = uncertain ? (ua ? ' Точний EV для цього вузла недоступний.' : ' Exact EV is unavailable for this node.') : '';
+  if (/слаб|тренир|weak|train/i.test(question)) return ua ? `KONOR:${contextText} повтори рішення, пов’язані з історією помилок, і порівняй їх із базовим чартом.${errors.length ? ` Зафіксовані теми: ${errors.join(', ')}.` : ''}${uncertainty}` : `KONOR:${contextText} review decisions linked to your saved mistakes and compare them with the base chart.${errors.length ? ` Recorded themes: ${errors.join(', ')}.` : ''}${uncertainty}`;
+  if (/діапазон|диапазон|range/i.test(question)) return ua ? `KONOR:${contextText} адаптований діапазон — навчальна рекомендація на основі спостережень, а не GTO-рішення.${uncertainty}` : `KONOR:${contextText} the adapted range is an observation-based educational recommendation, not a GTO solution.${uncertainty}`;
+  return ua ? `KONOR:${contextText} оцінюй дію за доступними частотами стратегії та лінією розіграшу, а не за результатом банку.${uncertainty}` : `KONOR:${contextText} evaluate the action from the available strategy frequencies and the line, not from the pot result.${uncertainty}`;
 }
 async function consumePersistentQuota(userId: number): Promise<boolean> {
   try {

@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { NextRequest } from 'next/server'
-import { POST } from './route'
+import { POST, fallback } from './route'
 describe('KONOR Groq route safety', () => {
   it('requires Telegram authentication before reading context', async () => { const response = await POST(new NextRequest('http://localhost/api/konor/coach', { method: 'POST', body: JSON.stringify({ question: 'x', context: { ev: 99 } }) })); expect(response.status).toBe(401) })
+  it('keeps algorithmic fallback concrete and localized', () => {
+    const answer = fallback('What should I train next?', { language: 'ua', street: 'turn', position: 'BB', scenario: 'vs-raise', action: 'call', errors: ['under-aggression'], evConfidence: 'unavailable' })
+    expect(answer).toContain('turn')
+    expect(answer).toContain('BB')
+    expect(answer).toContain('under-aggression')
+    expect(answer).toContain('EV')
+    expect(fallback('What should I train next?', { language: 'en', street: 'river', position: 'BTN', action: 'fold' })).toContain('river')
+  })
 })
