@@ -18,7 +18,7 @@
 
 ## Проверки
 
-Последний стабильный Cloudflare deploy выполнен из коммита `a18012f`. Worker version ID: `202936ec-9b98-4a66-a37e-67c7134cfae8`. Smoke-проверка `/play`, `/profile`, `/history` и `/mtt-preflop-v1/index.json` вернула HTTP 200; профиль показывает сборку `a18012f`.
+Последний стабильный Cloudflare deploy выполнен из коммита `94ba412`. Worker version ID: `39547d07-897b-4827-baa6-80290ca95bab`. Smoke-проверка `/play`, `/profile` и `/mtt-preflop-v1/index.json` вернула HTTP 200; профиль показывает сборку `94ba412`.
 
 После изменений требуется выполнить `npm run check`, `npm run build` и `npm run cf:build`. Массовые E2E, реальные Groq-вызовы и мобильный Telegram WebView пока не подтверждены в этом цикле.
 
