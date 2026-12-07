@@ -40,3 +40,13 @@ Cloudflare-сборка OpenNext также завершена успешно в
 После этого fallback расширен фактическим контекстом улицы, позиции, сценария, действия и сохранённых ошибок. Cloudflare deploy `afc15179-bf42-4ff2-935d-dabc0f3e0064` соответствует коду `98d3730`; карты героя, открытый борд, стек и банк проходят серверную allowlist-фильтрацию. При недоступной квоте этот же контекст теперь используется в локализованном fallback-ответе без технического текста о хранилище.
 
 Полная проверка после последних изменений: 53 test files, 339 tests passed; localization audit — 107 source files; strategic pack audit — 10,000 unique strategic spots, invalid 0. В набор добавлен отдельный тест безопасности quota migration.
+## 2026-12-08 — Supabase quota migration gate
+
+- Supabase CLI авторизован; проект `fjmwulypnmcicacarygl` найден и привязан.
+- Применение `202612070002_konor_ai_usage_service_role.sql` не выполнялось.
+- Обязательный логический backup не создан: `supabase db dump --linked` требует Docker/Podman, а локальные `docker`, `podman`, `pg_dump` и `psql` отсутствуют. Пустой временный файл не считается backup.
+- Production Supabase и пользовательские данные не изменялись.
+- `npm run check`: 53 файла, 339 тестов успешно; аудит локализации и пакет 10 000 ситуаций успешно.
+- `npm run build`: успешно (Next.js 15.5.25; 11 статических страниц; `/play` 44.2 kB, First Load JS 175 kB).
+- Следующий безопасный шаг: установить Docker/Podman либо PostgreSQL client, создать проверяемый backup, затем применить только указанную ACL-миграцию и проверить RPC.
+
