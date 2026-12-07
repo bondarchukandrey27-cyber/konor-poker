@@ -90,7 +90,7 @@ import { mergePersonalEvents, personalDecisionFromAction, personalEventsFromHand
 import { loadPreflopTrainingPack, type PreflopTrainingPack } from '@/lib/preflopTrainingLibrary'
 import { classifyPreflopErrors, type PreflopTrainingSituation } from '@/lib/preflopTraining'
 import { planImproved, recordAdaptiveEvent, type AdaptivePreflopProgress, type AdaptivePreflopPlan } from '@/lib/adaptivePreflop'
-import { dealPreflopTrainingSituation, nextTrainingPackIndex, trainingCandidateCount } from '@/lib/preflopTrainingDeal'
+import { dealPreflopTrainingSituation, filterUnseenTrainingSituations, nextTrainingPackIndex, trainingCandidateCount } from '@/lib/preflopTrainingDeal'
 import { createOpponentPool, observeOpponent, opponentEffectiveSample, opponentNote, opponentStorageKey, resetOpponentMemory, type OpponentProfile } from '@/lib/intelligentOpponents'
 import { adaptPreflopRange, adaptiveRangeExplanation, type AdaptiveRangeMode } from '@/lib/adaptiveRanges'
 import { postflopRangeWeights } from '@/lib/postflopRangeData'
@@ -556,7 +556,7 @@ export function MttTrainer() {
       }
       if (rangeType === 'gto' && preflopPack) {
         const planned = adaptivePlan?.similarSituationIds.length ? preflopPack.situations.filter((item) => adaptivePlan.similarSituationIds.includes(item.id)) : []
-        const pool = planned.length ? planned : preflopPack.situations.filter((item) => !preflopPackDealtRef.current.has(item.id))
+        const pool = planned.length ? planned : filterUnseenTrainingSituations(preflopPack.situations, preflopPackDealtRef.current)
         if (!planned.length && pool.length === 0) {
           setError(t('All available preflop situations have already been completed. Start a new training cycle to review them again.'))
           return

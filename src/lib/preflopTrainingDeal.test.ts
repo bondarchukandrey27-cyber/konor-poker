@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { dealPreflopTrainingSituation, nextTrainingPackIndex, trainingCandidateCount } from './preflopTrainingDeal'
+import { dealPreflopTrainingSituation, filterUnseenTrainingSituations, nextTrainingPackIndex, trainingCandidateCount } from './preflopTrainingDeal'
 import type { MttRangeSets } from './mttHandSim'
 import type { PreflopTrainingSituation } from './preflopTraining'
 
 describe('preflop training deal', () => {
+  it('excludes already dealt situations from ordinary training', () => {
+    const a = { id: 'a' } as PreflopTrainingSituation
+    const b = { id: 'b' } as PreflopTrainingSituation
+    expect(filterUnseenTrainingSituations([a, b], new Set(['a']))).toEqual([b])
+  })
   it('tries up to five assigned situations while keeping ordinary play bounded', () => {
     expect(trainingCandidateCount(0, 100)).toBe(24)
     expect(trainingCandidateCount(3, 100)).toBe(3)

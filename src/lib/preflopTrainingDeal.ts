@@ -4,6 +4,11 @@ import type { Rng } from './cards'
 
 export interface TrainingDealResult { hand: MttHandState; situation: PreflopTrainingSituation; attempts: number }
 
+/** Keeps ordinary training strictly on situations not dealt in this user's cycle. */
+export function filterUnseenTrainingSituations(pool: readonly PreflopTrainingSituation[], dealtIds: ReadonlySet<string>): PreflopTrainingSituation[] {
+  return pool.filter((situation) => !dealtIds.has(situation.id))
+}
+
 /** Number of pack entries to try before reporting an un-dealable plan. */
 export function trainingCandidateCount(plannedLength: number, poolLength: number): number {
   if (!Number.isInteger(poolLength) || poolLength <= 0) return 0
