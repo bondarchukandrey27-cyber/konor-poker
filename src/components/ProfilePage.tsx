@@ -11,6 +11,7 @@ import { skillProgress } from '@/lib/skillProgress'
 import { careerAchievements } from '@/lib/careerAchievements'
 import { careerWorld } from '@/lib/careerWorld'
 import { bossOpponents } from '@/lib/bossOpponents'
+import { skillRating } from '@/lib/skillRating'
 
 interface Bucket {
   hands: number
@@ -116,6 +117,10 @@ export function ProfilePage() {
               <section className="card">
                 <h2>{language === 'ua' ? 'Боси тренування' : 'Training bosses'}</h2>
                 <div className={styles.table}>{bossOpponents(data.stats.xp, data.tournaments?.length ?? 0).map((boss) => <div className={styles.tableRow} key={boss.id}><strong>{boss.unlocked ? '◉' : '○'} {language === 'ua' ? ({ 'Range Architect': 'Архітектор діапазонів', 'Pressure Engine': 'Двигун тиску', 'Final Table Fox': 'Лис фінального столу' } as Record<string, string>)[boss.title] : boss.title}</strong><span>{boss.unlocked ? (language === 'ua' ? 'Доступний' : 'Available') : (language === 'ua' ? `Потрібно ${boss.requiredXp} XP і ${boss.requiredTournaments} турнірів` : `${boss.requiredXp} XP and ${boss.requiredTournaments} tournaments required`)}</span></div>)}</div>
+              </section>
+              <section className="card">
+                <h2>{language === 'ua' ? 'Рейтинг майстерності' : 'Skill rating'}</h2>
+                {(() => { const rating = skillRating(data.stats); return <p className="muted">{rating.score} · {language === 'ua' ? ({ developing: 'Розвиток', steady: 'Стабільність', advanced: 'Просунутий', elite: 'Еліта' } as Record<string, string>)[rating.tier] : rating.tier} · {language === 'ua' ? `Достовірність: ${rating.confidence === 'low' ? 'низька' : rating.confidence === 'medium' ? 'середня' : 'висока'}` : `Confidence: ${rating.confidence}`}</p> })()}
               </section>
               <section className={`card ${styles.archetype}`}>
                 <h2>{t('Player style')}</h2>
