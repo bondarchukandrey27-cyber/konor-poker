@@ -100,7 +100,11 @@ export async function POST(request: NextRequest) {
     const allowed = [
       "rank",
       "street",
+      "cards",
+      "board",
       "position",
+      "stack",
+      "pot",
       "action",
       "scenario",
       "baseStrategy",
@@ -118,7 +122,10 @@ export async function POST(request: NextRequest) {
         .filter(([key]) => allowed.includes(key))
         .map(([key, value]) => [
           key,
-          typeof value === "string" ? value.slice(0, 800) : value,
+          typeof value === "string" ? value.slice(0, 800)
+            : Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string').slice(0, 5)
+            : typeof value === 'number' && Number.isFinite(value) ? value
+            : value,
         ]),
     );
     const fallbackAnswer = fallback(question, context);
