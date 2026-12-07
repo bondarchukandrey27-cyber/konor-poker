@@ -22,7 +22,7 @@
 
 После изменений требуется выполнить `npm run check`, `npm run build` и `npm run cf:build`. Массовые E2E, реальные Groq-вызовы и мобильный Telegram WebView пока не подтверждены в этом цикле.
 
-Проверено отдельно: уникальность ключей пакета по руке, позиции, стеку, числу игроков, сценарию и chart ID — 10 000 из 10 000 уникальны. `playerProgress.test.ts`, `trainingChallenges.test.ts`, `skillProgress.test.ts`, `careerAchievements.test.ts` и TypeScript-проверка проходят.
+Проверено отдельно: уникальность стратегических ключей пакета по руке, позиции, стеку, числу игроков, сценарию, chart ID и весам действий — 10 000 из 10 000 уникальны. `playerProgress.test.ts`, `trainingChallenges.test.ts`, `skillProgress.test.ts`, `careerAchievements.test.ts` и TypeScript-проверка проходят.
 
 Причина зависания production-сборки: одновременно оставались запущены несколько процессов `npm/next build`, удерживавших `.next` и SWC/Webpack-кэш. После завершения только этих процессов, очистки сгенерированного `.next` и запуска одной сборки `next build` сборка завершилась успешно: 11 статических страниц, динамические API-маршруты, First Load JS для `/play` — 174 kB.
 
