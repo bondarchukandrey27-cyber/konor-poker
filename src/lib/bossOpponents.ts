@@ -1,4 +1,5 @@
 export interface BossOpponent { id: string; nickname: string; title: string; description: string; requiredXp: number; requiredTournaments: number; unlocked: boolean }
+export type BossActionWeights = { raise: number; call: number; fold: number }
 
 const BOSSES = [
   { id: 'range-architect', nickname: 'The Architect', title: 'Range Architect', description: 'Tests disciplined range construction across positions.', requiredXp: 1200, requiredTournaments: 3 },
@@ -13,3 +14,14 @@ export function bossOpponents(xp: number, completedTournaments: number): BossOpp
 }
 
 export const bossCatalog = BOSSES
+
+/** Educational exploit model, not a solver/GTO strategy. It modifies a supplied legal baseline only. */
+export function bossActionWeights(bossId: string, base: BossActionWeights, context: { scenario: string; stack: number }): BossActionWeights {
+  const bias = bossId === 'range-architect' ? { raise: .08, call: -.02 } : bossId === 'pressure-engine' ? { raise: .16, call: -.05 } : bossId === 'final-table-fox' ? { raise: .03, call: .08 } : { raise: 0, call: 0 }
+  const stackFactor = context.stack <= 15 ? (bossId === 'pressure-engine' ? .04 : -.02) : 0
+  const scenarioFactor = context.scenario === 'vs-3bet' ? .5 : 1
+  const raise = Math.max(0, base.raise + bias.raise * scenarioFactor + stackFactor)
+  const call = Math.max(0, base.call + bias.call * scenarioFactor)
+  const total = raise + call
+  return total >= 1 ? { raise: raise / total, call: call / total, fold: 0 } : { raise, call, fold: 1 - total }
+}
