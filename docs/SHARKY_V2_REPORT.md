@@ -18,6 +18,8 @@
 
 ## Проверки
 
+Последний стабильный Cloudflare deploy выполнен из коммита `a18012f`. Worker version ID: `202936ec-9b98-4a66-a37e-67c7134cfae8`. Smoke-проверка `/play`, `/profile`, `/history` и `/mtt-preflop-v1/index.json` вернула HTTP 200; профиль показывает сборку `a18012f`.
+
 После изменений требуется выполнить `npm run check`, `npm run build` и `npm run cf:build`. Массовые E2E, реальные Groq-вызовы и мобильный Telegram WebView пока не подтверждены в этом цикле.
 
 Проверено отдельно: уникальность ключей пакета по руке, позиции, стеку, числу игроков, сценарию и chart ID — 10 000 из 10 000 уникальны. `playerProgress.test.ts`, `trainingChallenges.test.ts`, `skillProgress.test.ts`, `careerAchievements.test.ts` и TypeScript-проверка проходят.
