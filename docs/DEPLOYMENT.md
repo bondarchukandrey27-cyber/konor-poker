@@ -25,6 +25,10 @@ The existing Netlify site is retained only as a rollback reference. Do not use i
 
 Keep Groq, Telegram, and Supabase secrets in Cloudflare Worker secrets. Never place them in Git, frontend code, or logs. If Supabase quota RPC is unavailable, KONOR must remain on the algorithmic fallback.
 
+## KONOR quota migration (explicit approval required)
+
+The server calls `public.consume_konor_ai_quota` with the Supabase service role. The follow-up migration `supabase/migrations/202612070002_konor_ai_usage_service_role.sql` grants EXECUTE only to `service_role`; it must not be applied automatically by a deploy. Before applying it, create a database backup and obtain explicit owner approval. After applying, verify the RPC with a synthetic user ID and confirm that `PUBLIC` and `authenticated` still have no EXECUTE permission. If the RPC returns `42501` or the database is unavailable, do not call Groq: keep the algorithmic fallback active.
+
 ## Rollback
 
 Cloudflare keeps previous Worker versions. Before a release, record the current version ID. If smoke tests fail, use the Cloudflare dashboard or Wrangler deployment rollback to restore the previous version. Keep Netlify untouched until the Cloudflare release has been verified in Telegram.
