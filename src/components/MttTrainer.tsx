@@ -334,7 +334,9 @@ function displayCard(text: string): Card {
   }
 }
 
-export function MttTrainer() {
+export type TrainingMode = 'academy' | 'career' | 'exam'
+
+export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
   const { t, language } = useLanguage()
   const searchParams = useSearchParams()
   const replayHandId = searchParams.get('replayHand')
@@ -2134,7 +2136,7 @@ export function MttTrainer() {
 
             {solverSession?.status === 'fallback-verdict' && solverSession.fallback && (
               <>
-                <KonorCoach rating="unavailable" personalAdvice={personalAdvice}
+                <KonorCoach hidden={mode === 'exam' && !hand.ended} rating="unavailable" personalAdvice={personalAdvice}
                   action={solverSession.actions.at(-1)?.selected} position={solverSession.dynamic?.heroPosition ?? hand.hero}
                   street={solverSession.fallback.betting.street} evUnavailable
                   message={coachStrategyMessage(null, solverSession.actions.at(-1)?.selected ?? '', 0, '', 0, false, solverSession.fallback.betting.street)} />
@@ -2147,7 +2149,7 @@ export function MttTrainer() {
               <div className="verdict">
                 <button className="btn btn--primary verdict__next" onClick={continueSolver}>{t('Continue this hand')}</button>
               </div>
-              <KonorCoach
+              <KonorCoach hidden={mode === 'exam' && !hand.ended}
                 personalAdvice={personalAdvice}
                 rating={solverSession.verdict.tier ? (solverSession.verdict.tier === 'shark' || solverSession.verdict.tier === 'barracuda' ? 'green' : solverSession.verdict.tier === 'fish' ? 'red' : 'yellow') : 'unavailable'}
                 coachTier={solverSession.verdict.tier}
@@ -2174,7 +2176,7 @@ export function MttTrainer() {
               <div className="verdict">
                 <button className="btn btn--primary verdict__next" onClick={continueSolver}>{t('Continue along solver line')}</button>
               </div>
-              <KonorCoach
+              <KonorCoach hidden={mode === 'exam' && !hand.ended}
                 personalAdvice={personalAdvice}
                 rating={solverSession.verdict.tier ? (solverSession.verdict.tier === 'shark' || solverSession.verdict.tier === 'barracuda' ? 'green' : solverSession.verdict.tier === 'fish' ? 'red' : 'yellow') : 'unavailable'}
                 coachTier={solverSession.verdict.tier}
@@ -2227,7 +2229,7 @@ export function MttTrainer() {
               <div className="verdict">
                 <strong>{t('Hand review')}</strong>
                 <span>{t('Review the price to call, your position and the actions before you. Stronger hands that call your bet and weaker hands that fold change whether the bet achieves its goal.')}</span>
-                {solverSession.actions.at(-1)?.grade === null && <KonorCoach
+                {solverSession.actions.at(-1)?.grade === null && <KonorCoach hidden={mode === 'exam' && !hand.ended}
                   rating="yellow"
                   action={solverSession.actions.at(-1)?.selected}
                   position={solverSession.dynamic?.heroPosition ?? solverSession.spot?.heroPosition ?? hand.hero}
@@ -2254,7 +2256,7 @@ export function MttTrainer() {
             {verdict && (
               <>
                 {adaptivePlan && <div className="verdict" role="status"><strong>{language === 'en' ? `KONOR noticed a repeated pattern in ${adaptivePlan.patternKey.replace(':', ' from ')}. Compare these hands with the chart and play the assigned situations.` : adaptivePlan.message}</strong><span>{adaptivePlan.errors}/{adaptivePlan.opportunities} {t('confirmed opportunities')} · {t('next situations')}: {adaptivePlan.similarSituationIds.length}</span><span>{t('Focus')}: {adaptivePlan.focusHands.join(', ')}</span>{adaptiveOutcome && <span>{language === 'en' ? (adaptiveOutcome === 'improved' ? 'Corrective practice is improving: recent exact decisions meet the target.' : 'Keep practicing this pattern: the recent exact decisions still need more consistency.') : (adaptiveOutcome === 'improved' ? 'Коригувальна практика покращується: останні точні рішення відповідають цілі.' : 'Продовжуй цю тему: останнім точним рішенням ще бракує стабільності.')}</span>}</div>}
-                <KonorCoach
+                <KonorCoach hidden={mode === 'exam' && !hand.ended}
                   personalAdvice={personalAdvice}
                   rating={verdict.grade === 'correct' ? 'green' : verdict.grade === 'partial' ? 'yellow' : 'red'}
                   coachTier={preflopEvAssessment?.tier ?? assessStrategyFrequency(verdict.decision.weights[verdict.action] * 100).tier}
