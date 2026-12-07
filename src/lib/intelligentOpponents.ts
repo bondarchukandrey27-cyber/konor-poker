@@ -2,7 +2,7 @@ import type { Position } from './positions'
 
 export type OpponentArchetype = 'TAG' | 'LAG' | 'Nit' | 'Maniac' | 'Calling Station' | 'Loose Passive'
 export interface OpponentMemory { tournamentKey: string; heroActions: Array<{ scenario: string; action: 'raise' | 'call' | 'fold'; position: Position }>; hands: number }
-export interface OpponentProfile { id: string; nickname: string; archetype: OpponentArchetype; variant: number; base: { vpip: number; pfr: number; threeBet: number; call: number }; stats: OpponentStats; memory?: OpponentMemory }
+export interface OpponentProfile { id: string; nickname: string; archetype: OpponentArchetype; variant: number; base: { vpip: number; pfr: number; threeBet: number; call: number }; stats: OpponentStats; memory?: OpponentMemory; bossId?: 'range-architect' | 'pressure-engine' | 'final-table-fox' }
 export interface OpponentStats { observedHands: number; vpip: number; pfr: number; rfi: Partial<Record<Position, { opportunities: number; actions: number }>>; threeBet: number; threeBetOpportunities: number; foldToThreeBet: number; foldToThreeBetOpportunities: number; foldToSteal: number; foldToStealOpportunities: number; calls: number; callOpportunities: number }
 export interface OpponentObservation { opponentId: string; userId: string; tournamentKey: string; position: Position; action: 'raise' | 'call' | 'fold'; scenario: string; opportunity: boolean; at: number; source?: 'natural' | 'training' }
 
@@ -22,6 +22,15 @@ export function opponentEffectiveSample(profile: OpponentProfile): number {
 export function opponentNote(profile: OpponentProfile, position: Position, language: 'ua' | 'en' = 'ua'): string { const rfi = profile.stats.rfi[position]; if (!rfi || rfi.opportunities < 3) return language === 'en' ? 'Style is not reliable yet: there are not enough observations.' : 'Стиль ще не визначено достовірно: недостатньо спостережень.'; const rate = observedRate(rfi.actions, rfi.opportunities)!; return language === 'en' ? `Open from ${position}: ${rfi.actions} of ${rfi.opportunities} opportunities (${Math.round(rate * 100)}%). This may indicate ${rate > .5 ? 'higher aggression' : 'more restrained play'}, but the sample is still limited.` : `Відкриття з ${position}: ${rfi.actions} із ${rfi.opportunities} випадків (${Math.round(rate * 100)}%). Це може вказувати на ${rate > .5 ? 'підвищену агресію' : 'стриману гру'}, але вибірка ще обмежена.` }
 export function adaptOpponentDecision(profile: OpponentProfile, baseFrequency: number, scenario: string): number { const observed = scenario === 'open' ? observedRate(profile.stats.pfr, Math.max(profile.stats.observedHands, 1)) : observedRate(profile.stats.calls, profile.stats.callOpportunities); if (observed === null || opponentEffectiveSample(profile) < 5) return baseFrequency; return Math.min(1, Math.max(0, baseFrequency * .7 + observed * .3)) }
 export function opponentActionWeights(profile: OpponentProfile, base: { raise: number; call: number; fold: number }, context: { scenario: string; position: Position; stack: number }): { raise: number; call: number; fold: number } {
+  if (profile.bossId) {
+    const bias = profile.bossId === 'range-architect' ? { raise: .08, call: -.02 } : profile.bossId === 'pressure-engine' ? { raise: .16, call: -.05 } : { raise: .03, call: .08 }
+    const scenarioFactor = context.scenario === 'vs-3bet' ? .5 : 1
+    const shortStack = context.stack <= 15 && profile.bossId === 'pressure-engine' ? .04 : 0
+    const raise = Math.max(0, base.raise + bias.raise * scenarioFactor + shortStack)
+    const call = Math.max(0, base.call + bias.call * scenarioFactor)
+    const total = raise + call
+    return total >= 1 ? { raise: raise / total, call: call / total, fold: 0 } : { raise, call, fold: 1 - total }
+  }
   const aggression = { Nit: -.22, TAG: .04, LAG: .14, Maniac: .28, 'Calling Station': -.12, 'Loose Passive': -.08 }[profile.archetype]
   const callBias = { Nit: -.04, TAG: -.01, LAG: .02, Maniac: -.03, 'Calling Station': .24, 'Loose Passive': .16 }[profile.archetype]
   const positionBoost = ['CO', 'BTN', 'SB'].includes(context.position) ? .04 : 0

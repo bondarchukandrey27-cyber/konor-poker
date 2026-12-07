@@ -484,8 +484,11 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
     players,
     rangeType,
     seat: seat === 'random' ? undefined : seat,
-    opponents: Object.fromEntries(positionsFor(players).filter((position) => position !== (seat === 'random' ? undefined : seat)).map((position, index) => [position, opponents[index % opponents.length]])),
-  }), [players, rangeType, seat, opponents])
+    opponents: Object.fromEntries(positionsFor(players).filter((position) => position !== (seat === 'random' ? undefined : seat)).map((position, index) => {
+      const profile = opponents[index % opponents.length]
+      return [position, mode === 'exam' && index === 0 ? { ...profile, bossId: 'pressure-engine' as const } : profile]
+    })),
+  }), [players, rangeType, seat, opponents, mode])
 
   useEffect(() => {
     let cancelled = false
