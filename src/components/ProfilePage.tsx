@@ -10,6 +10,7 @@ import { challengesFor } from '@/lib/trainingChallenges'
 import { skillProgress } from '@/lib/skillProgress'
 import { careerAchievements } from '@/lib/careerAchievements'
 import { careerWorld } from '@/lib/careerWorld'
+import { bossOpponents } from '@/lib/bossOpponents'
 
 interface Bucket {
   hands: number
@@ -111,6 +112,10 @@ export function ProfilePage() {
               <section className="card">
                 <h2>{language === 'ua' ? 'Покерний світ' : 'Poker world'}</h2>
                 <div className={styles.table}>{careerWorld(data.stats.xp, data.tournaments?.length ?? 0).map((location) => <div className={styles.tableRow} key={location.id}><strong>{location.unlocked ? '◉' : '○'} {language === 'ua' ? ({ Academy: 'Академія', 'Local club': 'Місцевий клуб', 'Regional circuit': 'Регіональний тур', 'International tour': 'Міжнародний тур', 'World series': 'Світова серія' } as Record<string, string>)[location.title] : location.title}</strong><span>{location.unlocked ? (language === 'ua' ? 'Відкрито' : 'Unlocked') : (language === 'ua' ? `Потрібно ${location.xp} XP і ${location.tournaments} турнірів` : `${location.xp} XP and ${location.tournaments} tournaments required`)}</span></div>)}</div>
+              </section>
+              <section className="card">
+                <h2>{language === 'ua' ? 'Боси тренування' : 'Training bosses'}</h2>
+                <div className={styles.table}>{bossOpponents(data.stats.xp, data.tournaments?.length ?? 0).map((boss) => <div className={styles.tableRow} key={boss.id}><strong>{boss.unlocked ? '◉' : '○'} {language === 'ua' ? ({ 'Range Architect': 'Архітектор діапазонів', 'Pressure Engine': 'Двигун тиску', 'Final Table Fox': 'Лис фінального столу' } as Record<string, string>)[boss.title] : boss.title}</strong><span>{boss.unlocked ? (language === 'ua' ? 'Доступний' : 'Available') : (language === 'ua' ? `Потрібно ${boss.requiredXp} XP і ${boss.requiredTournaments} турнірів` : `${boss.requiredXp} XP and ${boss.requiredTournaments} tournaments required`)}</span></div>)}</div>
               </section>
               <section className={`card ${styles.archetype}`}>
                 <h2>{t('Player style')}</h2>
