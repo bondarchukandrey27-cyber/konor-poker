@@ -8,6 +8,13 @@ const buildDate = new Date().toISOString().slice(0, 10)
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // Keep the Windows build deterministic. The default parallel webpack/type
+  // check workers can remain alive after compilation in the local runner,
+  // making `next build` appear to hang even though the output is complete.
+  experimental: {
+    cpus: 1,
+    workerThreads: false,
+  },
   typescript: { tsconfigPath: './tsconfig.next.json' },
   env: {
     NEXT_PUBLIC_SHARKY_BUILD_COMMIT: buildCommit,
