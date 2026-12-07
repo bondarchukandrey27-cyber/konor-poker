@@ -43,8 +43,8 @@ export async function POST(request: NextRequest) {
       const question = typeof body.question === 'string' ? body.question.slice(0, 240) : ''
       const ua = rawContext.language !== 'en'
       return NextResponse.json({
-        answer: `${fallback(question, rawContext)}${ua ? ' Алгоритмічний тренер активний, бо безпечна AI-квота недоступна.' : ' The algorithmic coach is active because secure AI quota storage is unavailable.'}`,
-        source: "algorithmic-fallback", aiAvailable: false, fallback: true,
+        answer: `${fallback(question, rawContext)}${ua ? ' Зараз працює алгоритмічний тренер; AI-пояснення тимчасово недоступне.' : ' The algorithmic coach is active now; the AI explanation is temporarily unavailable.'}`,
+        source: "algorithmic-fallback", aiAvailable: false, fallback: true, quotaUnavailable: true,
       });
     }
     const now = Date.now();
