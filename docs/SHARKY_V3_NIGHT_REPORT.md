@@ -342,3 +342,10 @@ Fallback KONOR теперь формирует локализованный ко
 - Targeted suite: 60 MTT/training-mode тестов passed; TypeScript без ошибок.
 - Публикация Cloudflare: version `406a1b8d-2bf7-464d-ac95-8caa5b040f80`, Worker startup 87 ms.
 
+## 2026-12-08 — mode-specific event selection
+
+- Исправлен выбор события: активное событие теперь берётся из выбранного режима, а не только из недельной ротации. Academy закрепляет BB Defense, Duel — Against Aggression, Poker Rush — Short Stack Sprint, Exam — Final Table Focus; Career использует текущую недельную ротацию.
+- Прогресс и награда события также читаются/записываются для выбранного режима, поэтому UI и фактическая выдача ситуаций синхронизированы.
+- TypeScript и targeted suite: 61 тест успешен.
+- Опубликовано на Cloudflare: version `dc4a7a80-3544-4c02-a671-b1466241877b`, Worker startup 106 ms.
+
