@@ -85,7 +85,7 @@ import {
 } from '@/lib/mttSolverClient'
 import { resolvePostflopChoice, PRIMARY_POSTFLOP_ACTIONS, type PrimaryPostflopAction } from '@/lib/postflopActionChoices'
 import { buildSidePots, callAmount, settleSidePotsAtShowdown } from '@/lib/postflopBetting'
-import { chooseFallbackBotAction, completeFallbackBoard, fallbackActionFromSolver, fallbackBoard, fallbackLegalActions, playFallbackPostflop, startFallbackPostflop, type FallbackPostflopHand } from '@/lib/mttPostflopFallback'
+import { chooseFallbackBotAction, completeFallbackBoard, fallbackActionFromSolver, fallbackBoard, fallbackLegalActions, playFallbackPostflop, postflopBehaviorScore, startFallbackPostflop, type FallbackPostflopHand } from '@/lib/mttPostflopFallback'
 import { assessActionEv, assessStrategyFrequency, evHistoryFields, type EvHistoryFields } from '@/lib/strategyAssessment'
 import { loadPreflopEquityTable, terminalMttPreflopEv, type PreflopEquityTable, type MttTerminalEv } from '@/lib/mttPreflopEv'
 import { botDelayMs, readBotSpeed, saveBotSpeed, type BotSpeed } from '@/lib/botPacing'
@@ -826,15 +826,22 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
       // hidden Hero cards or invents strategy frequencies.
       for (let step = 0; step < 100 && !next.terminal && next.nextPlayer && next.nextPlayer !== hand.hero; step++) {
         const legal = multiwayLegalActions(next)
-        const response = legal.find((item) => item.kind === 'check')
-          ?? legal.find((item) => item.kind === 'call')
-          ?? legal.find((item) => item.kind === 'fold')
+        const profile = setup.opponents?.[next.nextPlayer as Position]
+        const seat = next.betting.seats.find((item) => item.id === next.nextPlayer)
+        const due = seat ? Math.max(0, Math.max(...next.betting.seats.map((item) => item.streetCommitted)) - seat.streetCommitted) : 0
+        const score = postflopBehaviorScore(profile, next.betting.street, { stack: seat?.stack, pot: next.betting.pot, facingBet: due })
+        const response = score >= 0.12
+          ? legal.find((item) => item.kind === 'raise' || item.kind === 'bet' || item.kind === 'allin')
+            ?? legal.find((item) => item.kind === 'call' || item.kind === 'check')
+          : legal.find((item) => item.kind === 'check')
+            ?? legal.find((item) => item.kind === 'call')
+            ?? legal.find((item) => item.kind === 'fold')
         if (!response) break
         next = playMultiwayPostflopAction(next, response)
       }
       return next
     })
-  }, [multiwayPostflop, hand])
+  }, [multiwayPostflop, hand, setup])
 
   // A completed heads-up MTT preflop hand may continue through the one
   // postflop spot currently present in the Rust export.
