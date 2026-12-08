@@ -1992,6 +1992,16 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
     const bossId = bossIdForTrainingMode(mode)
     return bossOpponents(sessionXp, completedTournamentCount).find((boss) => boss.id === bossId) ?? null
   }, [mode, sessionXp, completedTournamentCount])
+  const fallbackCoachMessage = useMemo(() => {
+    if (!solverSession?.fallback || !hand || !hero) return null
+    const street = solverSession.fallback.betting.street
+    const action = solverSession.actions.at(-1)?.selected ?? ''
+    const boardText = shownBoard.length ? shownBoard.join(' ') : language === 'ua' ? 'ще немає борду' : 'no board yet'
+    const handText = hero.cards.map((card) => displayCard(cardLabel(card))).join(' ')
+    const pot = solverSession.fallback.betting.pot.toFixed(1)
+    if (language === 'ua') return `KONOR: ${street === 'flop' ? 'Флоп' : street === 'turn' ? 'Терн' : 'Рівер'} · ${handText}. Борд: ${boardText}. Твоя дія: ${action || '—'}. У банку ${pot} BB; точний EV для цієї fallback-гілки недоступний, тому рішення оцінюється за легальністю, ціною колла та структурою борду.`
+    return `KONOR: ${street} · ${handText}. Board: ${boardText}. Your action: ${action || '—'}. Pot ${pot} BB; exact EV is unavailable for this fallback branch, so the decision is assessed from legality, call price and board structure.`
+  }, [solverSession, hand, hero, shownBoard, language])
   const handXp = verdict ? (verdict.grade === 'correct' ? 12 : verdict.grade === 'partial' ? 7 : 3) : 0
   if (loading) {
     return <section className="card"><p>{t('Loading MTT {{type}} ranges…', { type: rangeType.toUpperCase() })}</p></section>
@@ -2242,7 +2252,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
                 <KonorCoach hidden={mode === 'exam' && !hand.ended} rating="unavailable" personalAdvice={personalAdvice}
                   action={solverSession.actions.at(-1)?.selected} position={solverSession.dynamic?.heroPosition ?? hand.hero}
                   street={solverSession.fallback.betting.street} evUnavailable
-                  message={coachStrategyMessage(null, solverSession.actions.at(-1)?.selected ?? '', 0, '', 0, false, solverSession.fallback.betting.street)} />
+                  message={fallbackCoachMessage ?? coachStrategyMessage(null, solverSession.actions.at(-1)?.selected ?? '', 0, '', 0, false, solverSession.fallback.betting.street)} />
                 <div className="verdict"><button className="btn btn--primary verdict__next" onClick={solverSession.fallback.terminal ? finalizeCurrentHand : continueSolver}>{solverSession.fallback.terminal ? t('Next hand') : t('Continue this hand')}</button></div>
               </>
             )}
