@@ -23,4 +23,10 @@ describe('English and Ukrainian localization', () => {
     expect(translate('ua', 'Data confidence')).toBe('Достовірність даних')
     expect(translate('en', 'Exact exported Solver node')).toBe('Exact exported Solver node')
   })
+
+  it('localizes fallback postflop status messages', () => {
+    expect(translate('ua', 'This hand is not a heads-up postflop spot with MTT ranges available.')).toContain('хедз-ап')
+    expect(translate('ua', 'Building an experimental postflop strategy for this MTT hand…')).toContain('експериментальну')
+    expect(translate('en', 'Building an experimental postflop strategy for this MTT hand…')).toBe('Building an experimental postflop strategy for this MTT hand…')
+  })
 })

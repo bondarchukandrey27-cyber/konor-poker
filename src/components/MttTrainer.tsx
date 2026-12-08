@@ -943,14 +943,14 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
         setSolverSession({
           status: 'unsupported',
           actions: [],
-          message: 'This hand is not a heads-up postflop spot with MTT ranges available.',
+          message: t('This hand is not a heads-up postflop spot with MTT ranges available.'),
         })
         return
       }
       setSolverSession({
         status: 'loading',
         actions: [],
-        message: 'Building an experimental postflop strategy for this MTT hand…',
+        message: t('Building an experimental postflop strategy for this MTT hand…'),
         dynamic: {
           request,
           flop: flop.map((card) => `${card.rank}${card.suit}`),
