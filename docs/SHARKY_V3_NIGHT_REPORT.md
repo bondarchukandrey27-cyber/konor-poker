@@ -2,6 +2,8 @@
 
 Критическое исправление публикации: HTML-маршруты теперь имеют `Cache-Control: no-store, no-cache, must-revalidate`, поэтому Telegram WebView не удерживает старый build stamp. Проверено мобильным браузером и `curl`: `/play` отвечает `200 OK` с `no-store`. Cloudflare version `c5d98e16-5cf5-4c4c-a023-91af54ff4765`, commit `0a49e0f`.
 
+Повторная проверка публичного HTML после обновления подтвердила stamp `0a49e0f` и отсутствие старого `db48566`.
+
 Дополнение: коммит `6f5cafc` добавил legal sizing slider для fallback-постфлопа. Cloudflare version `948d9be0-6223-4c9f-bdb6-0b1b155c040d` опубликована после полного check/build.
 
 Дата: 2026-12-08
