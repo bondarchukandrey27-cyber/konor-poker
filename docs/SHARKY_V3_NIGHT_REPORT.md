@@ -247,3 +247,10 @@ Fallback KONOR теперь формирует локализованный ко
 - Full check: 58 files / 368 tests passed; Cloudflare production build succeeded.
 - Published version: `2652e723-38cb-433a-8b14-1933364f9a56` (code commit `7f19179`).
 
+## 2026-12-08 — multiway startup guard
+
+- Multiway postflop starts only for a genuine `preflop-complete` or `all-in` hand with at least three non-folded participants who actually entered the pot.
+- Walks and other early terminal states no longer open a phantom board or postflop panel.
+- Full quality gate: 58 files / 368 tests passed.
+- Published version: `4525b830-1629-4acd-8676-3e44051c590d` (code commit `d1cb467`).
+
