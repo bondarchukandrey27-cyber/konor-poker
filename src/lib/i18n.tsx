@@ -105,7 +105,7 @@ const ua: Record<string, string> = {
   'No saved Solver continuation exists for this action line.': 'Для цієї лінії дій немає продовження у збережених даних Solver.',
   'Position': 'Позиція', 'The saved strategy is shown only when this position is the player to act in the selected line.': 'Стратегія показується лише тоді, коли ця позиція має діяти у вибраній лінії.',
   'This position is not acting in the selected line. Follow the Solver actions to its next decision.': 'Ця позиція не діє у вибраній лінії. Продовжте за діями Solver до її наступного рішення.',
-  'POKER COACH': 'ПОКЕРНИЙ ТРЕНЕР', 'GREEN': 'ЗЕЛЕНИЙ', 'YELLOW': 'ЖОВТИЙ', 'RED': 'ЧЕРВОНИЙ', 'Evaluation unavailable': 'Оцінку не визначено',
+  'POKER COACH': 'ПОКЕРНИЙ ТРЕНЕР', 'SHARKY poker coach portrait': 'Портрет покерного тренера SHARKY', 'GREEN': 'ЗЕЛЕНИЙ', 'YELLOW': 'ЖОВТИЙ', 'RED': 'ЧЕРВОНИЙ', 'Evaluation unavailable': 'Оцінку не визначено',
   'SHARK': 'АКУЛА', 'BARRACUDA': 'БАРАКУДА', 'DOLPHIN': 'ДЕЛЬФІН', 'OCTOPUS': 'ВОСЬМИНІГ', 'FISH': 'РИБА',
   'coach.unavailable': 'Цей розмір зіставлено з найближчою збереженою гілкою Solver, а не з точною лінією, тому надійно оцінити його частоту неможливо. Продовжуй — у роздачі враховано твої фактичні фішки.',
   'coach.shark': 'Надана стратегія обирає {{action}} у цій ситуації у {{frequency}}% випадків.',

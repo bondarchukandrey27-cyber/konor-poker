@@ -54,7 +54,7 @@ export function KonorCoach({ message, personalAdvice, rating = 'unavailable', co
           : (frequency ?? 0) >= 10 ? 'dolphin' : 'octopus')
 
   return <section className={`card ${styles.coach} ${styles[`coach--${displayRating}`]}`} aria-live="polite" key={`${position}-${street}-${action}-${displayRating}-${coachTier ?? ''}`}>
-    <div className={styles.portrait} aria-label="SHARKY poker coach portrait" role="img">
+    <div className={styles.portrait} aria-label={t('SHARKY poker coach portrait')} role="img">
       <svg className={`${styles.coachArt} ${styles[`mood--${mood}`]}`} viewBox="0 0 220 200" aria-hidden="true">
         <defs>
           <linearGradient id={`${id}-bg`} x2="1" y2="1"><stop stopColor="#213c55"/><stop offset=".55" stopColor="#15283d"/><stop offset="1" stopColor="#0b1725"/></linearGradient>
