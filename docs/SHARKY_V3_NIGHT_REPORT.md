@@ -683,4 +683,5 @@ Fallback KONOR теперь формирует локализованный ко
 - Integrated the compact `Ask KONOR` disclosure into solver verdicts. It receives only the visible street, hero action/position, board, and pot context; no hidden opponent cards or internal bot parameters are sent.
 - Manual questions remain optional and appear next to a concrete explanation, rather than as persistent global controls.
 - Regression evidence: TypeScript passed; KONOR route and coach tests passed (4 tests).
+- Published Cloudflare version: `58ff40b2-1201-48f4-928d-a27de05b2db2`; assets 5235.54 KiB / gzip 1066.79 KiB; Worker startup 108 ms.
 
