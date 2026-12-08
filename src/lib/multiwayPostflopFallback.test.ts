@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest'
+import { multiwayLegalActions, playMultiwayPostflopAction, startMultiwayPostflop } from './multiwayPostflopFallback'
+
+describe('multiway postflop fallback', () => {
+  it('runs a three-player check-through across flop, turn and river', () => {
+    let hand = startMultiwayPostflop({
+      street: 'flop',
+      board: ['Qs', 'Jh', '2h', '4c', '5d'],
+      firstPlayer: 'hero',
+      seats: ['hero', 'v1', 'v2'].map((id) => ({ id, stack: 20, committed: 4, streetCommitted: 0 })),
+      holeCards: { hero: ['As', 'Kd'], v1: ['Ac', 'Kh'], v2: ['2c', '2d'] },
+    })
+
+    for (const street of ['flop', 'turn', 'river'] as const) {
+      expect(hand.betting.street).toBe(street)
+      for (let actor = 0; actor < 3; actor++) {
+        const check = multiwayLegalActions(hand).find((action) => action.kind === 'check')
+        expect(check).toBeDefined()
+        hand = playMultiwayPostflopAction(hand, check!)
+      }
+    }
+
+    expect(hand.terminal).toBe('showdown')
+    expect(hand.payouts?.pots.length).toBe(1)
+    expect(Object.values(hand.payouts?.payouts ?? {}).reduce((sum, value) => sum + value, 0)).toBeCloseTo(hand.betting.pot)
+  })
+
+  it('settles a short-stack side pot using only eligible winners', () => {
+    let hand = startMultiwayPostflop({
+      street: 'river',
+      board: ['Qs', 'Jh', '2h', '4c', '5d'],
+      firstPlayer: 'deep',
+      seats: [
+        { id: 'hero', stack: 0, committed: 10, streetCommitted: 10, allIn: true },
+        { id: 'short', stack: 0, committed: 10, streetCommitted: 10, allIn: true },
+        { id: 'deep', stack: 10, committed: 20, streetCommitted: 20 },
+      ],
+      holeCards: { hero: ['As', 'Kd'], short: ['Ac', 'Kh'], deep: ['2c', '3c'] },
+    })
+    // The first actor is already all-in; deep is the only live actor and can
+    // check through to showdown without inventing a further bet.
+    const check = multiwayLegalActions(hand).find((action) => action.kind === 'check')
+    expect(check).toBeDefined()
+    hand = playMultiwayPostflopAction(hand, check!)
+    expect(hand.terminal).toBe('showdown')
+    expect(hand.payouts?.payouts.deep).toBeGreaterThan(0)
+    expect(Object.values(hand.payouts?.payouts ?? {}).reduce((sum, value) => sum + value, 0)).toBeCloseTo(hand.betting.pot)
+  })
+})

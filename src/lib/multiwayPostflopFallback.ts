@@ -1,0 +1,104 @@
+import {
+  advanceBettingStreet,
+  applyBettingAction,
+  buildSidePots,
+  createBettingState,
+  isBettingRoundComplete,
+  legalPostflopActions,
+  nextBettingActor,
+  refundUncalledContribution,
+  settleSidePotsAtShowdown,
+  type BettingSeat,
+  type BettingState,
+  type PostflopAction,
+  type SidePotPayout,
+} from './postflopBetting'
+
+export type MultiwayTerminal = 'uncontested' | 'showdown' | null
+
+export interface MultiwayPostflopHand {
+  betting: BettingState
+  board: string[]
+  holeCards: Record<string, readonly string[]>
+  nextPlayer: string | null
+  terminal: MultiwayTerminal
+  payouts?: { payouts: Record<string, number>; pots: SidePotPayout[] }
+}
+
+export interface MultiwayPostflopInput {
+  seats: readonly BettingSeat[]
+  street: 'flop' | 'turn' | 'river'
+  board: readonly string[]
+  holeCards: Readonly<Record<string, readonly string[]>>
+  firstPlayer: string
+  lastFullRaise?: number
+}
+
+function activeSeats(state: BettingState): BettingSeat[] {
+  return state.seats.filter((seat) => !seat.folded)
+}
+
+function settle(state: BettingState, board: readonly string[], holeCards: Readonly<Record<string, readonly string[]>>): Pick<MultiwayPostflopHand, 'betting' | 'terminal' | 'payouts'> {
+  const normalized = refundUncalledContribution(state)
+  const active = activeSeats(normalized)
+  if (active.length <= 1) {
+    const winner = active[0]?.id
+    const pots = buildSidePots(normalized)
+    return {
+      betting: normalized,
+      terminal: 'uncontested',
+      payouts: winner
+        ? {
+            payouts: Object.fromEntries([[winner, pots.reduce((sum, pot) => sum + pot.amount, 0)]]),
+            pots: pots.map((pot) => ({ pot, winners: [winner], shares: { [winner]: pot.amount } })),
+          }
+        : undefined,
+    }
+  }
+  const pots = buildSidePots(normalized)
+  return { betting: normalized, terminal: 'showdown', payouts: settleSidePotsAtShowdown(pots, holeCards, board) }
+}
+
+function nextActorAfter(state: BettingState, actor: string): string | null {
+  if (isBettingRoundComplete(state)) return null
+  return nextBettingActor(state, actor)
+}
+
+export function startMultiwayPostflop(input: MultiwayPostflopInput): MultiwayPostflopHand {
+  if (input.seats.length < 2) throw new Error('A postflop hand needs at least two seats')
+  if (input.board.length < 3 || input.board.length > 5) throw new Error('Postflop board must contain three to five cards')
+  if (!input.seats.some((seat) => seat.id === input.firstPlayer)) throw new Error('The first actor is not seated')
+  const betting = createBettingState(input.seats.map((seat) => ({ ...seat })), input.street, input.lastFullRaise ?? 1)
+  return { betting, board: [...input.board], holeCards: { ...input.holeCards }, nextPlayer: input.firstPlayer, terminal: null }
+}
+
+export function multiwayLegalActions(hand: MultiwayPostflopHand): PostflopAction[] {
+  if (hand.terminal || !hand.nextPlayer) return []
+  return legalPostflopActions(hand.betting, hand.nextPlayer)
+}
+
+export function playMultiwayPostflopAction(hand: MultiwayPostflopHand, action: PostflopAction): MultiwayPostflopHand {
+  if (hand.terminal || !hand.nextPlayer) throw new Error('The multiway hand is not waiting for an action')
+  const actor = hand.nextPlayer
+  let betting = applyBettingAction(hand.betting, actor, action)
+
+  if (action.kind === 'fold' && activeSeats(betting).length <= 1) {
+    const result = settle(betting, hand.board, hand.holeCards)
+    return { ...hand, ...result, nextPlayer: null }
+  }
+
+  const allIn = betting.seats.some((seat) => seat.allIn)
+  if (isBettingRoundComplete(betting) || allIn) {
+    betting = refundUncalledContribution(betting)
+    if (betting.street === 'river' || betting.seats.every((seat) => seat.folded || seat.allIn)) {
+      const result = settle(betting, hand.board, hand.holeCards)
+      return { ...hand, ...result, nextPlayer: null }
+    }
+    betting = advanceBettingStreet(betting)
+    const next = betting.seats.find((seat) => !seat.folded && !seat.allIn)?.id ?? null
+    return { ...hand, betting, nextPlayer: next, terminal: next ? null : 'showdown' }
+  }
+
+  const next = nextActorAfter(betting, actor)
+  return { ...hand, betting, nextPlayer: next, terminal: next ? null : 'showdown' }
+}
