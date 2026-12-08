@@ -333,4 +333,5 @@ Fallback KONOR теперь формирует локализованный ко
 - Режимные правила вынесены в `src/lib/trainingModes.ts`: единый источник для числа мест, стартового стека, события и видимости тренера.
 - Добавлены 2 unit-теста на различия режимов и корректную длину stack overrides.
 - После 66 targeted-тестов и production/OpenNext build новая сборка опубликована: Cloudflare version `f43311b4-99fb-4d9f-8221-c4266e2049de`; Worker startup 112 ms; bundle 5208.61 KiB (gzip 1056.72 KiB).
+- Полный Vitest quality gate после рефакторинга: 60 файлов / 375 тестов passed (включая 10,000 heads-up и 1,000 multiway траекторий).
 
