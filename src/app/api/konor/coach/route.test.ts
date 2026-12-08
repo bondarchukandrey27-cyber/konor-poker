@@ -15,6 +15,8 @@ describe('KONOR Groq route safety', () => {
   it('uses factual board and price context without inventing EV', () => {
     const answer = fallback('Why is this a mistake?', { language: 'en', street: 'turn', board: ['As', '7d', '2c', 'Jh'], pot: 8, callAmount: 2, evConfidence: 'unavailable' })
     expect(answer).toContain('Board: As 7d 2c Jh')
+    expect(answer).toContain('Texture:')
+    expect(answer).toContain('dry')
     expect(answer).toContain('20.0% equity')
     expect(answer).toContain('Exact EV is unavailable')
   })
