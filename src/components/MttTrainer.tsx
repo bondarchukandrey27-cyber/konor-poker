@@ -629,7 +629,11 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
           const cursor = (advance && activeTournamentKeyRef.current === key) || completedStored
             ? nextTournamentCursor(catalog, key, stored)
             : stored
-          const selected = selectTournamentHand(catalog, players, seat, cursor, trainingEvents().find((event) => event.active)?.id)
+          // Each mode has a real training focus. Career follows the rotating event;
+          // the other modes pin a compatible catalog slice instead of only changing
+          // the label in the UI.
+          const modeEvent = mode === 'academy' ? 'bb-defense' : mode === 'duel' ? 'aggressor' : mode === 'rush' ? 'short-stack' : mode === 'exam' ? 'final-table' : undefined
+          const selected = selectTournamentHand(catalog, players, seat, cursor, modeEvent ?? trainingEvents().find((event) => event.active)?.id)
           if (selected) {
             const script = await loadMttFullHand(selected.handId)
             tournamentCursorRef.current.set(key, selected.cursor)
