@@ -306,3 +306,9 @@ Fallback KONOR теперь формирует локализованный ко
 - Мобильная browser-проверка после принудительного reload показала `SHARKY · df70c7b · 2026-12-08`; предыдущий `d1cb467` был локальным кэшем WebView. На актуальном экране видны новые карты, стеки и динамические preflop-действия.
 - Повторный полный quality gate после портретных изменений: 59 файлов / 373 теста passed; localization audit: 116 файлов; preflop-pack audit: 10000 уникальных ID и strategic spots, invalid 0.
 
+## 2026-12-08 — concrete algorithmic postflop coaching
+
+- Fallback KONOR теперь использует фактические карты Hero, текущий борд, классификацию текстуры, pot, цену колла и требуемую equity при наявності ціни.
+- Точный EV по fallback-ветке по-прежнему явно обозначается как недоступный; числовые solver-значения не выдумываются.
+- TypeScript и targeted postflop tests: 21 тест успешен.
+

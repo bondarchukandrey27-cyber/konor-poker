@@ -2138,8 +2138,13 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
     const boardText = shownBoard.length ? shownBoard.join(' ') : language === 'ua' ? 'ще немає борду' : 'no board yet'
     const handText = hero.cards.map((card) => displayCard(cardLabel(card))).join(' ')
     const pot = solverSession.fallback.betting.pot.toFixed(1)
-    if (language === 'ua') return `KONOR: ${street === 'flop' ? 'Флоп' : street === 'turn' ? 'Терн' : 'Рівер'} · ${handText}. Борд: ${boardText}. Твоя дія: ${action || '—'}. У банку ${pot} BB; точний EV для цієї fallback-гілки недоступний, тому рішення оцінюється за легальністю, ціною колла та структурою борду.`
-    return `KONOR: ${street} · ${handText}. Board: ${boardText}. Your action: ${action || '—'}. Pot ${pot} BB; exact EV is unavailable for this fallback branch, so the decision is assessed from legality, call price and board structure.`
+    const texture = classifyPostflopTexture(shownBoard.map(cardLabel))
+    const textureUa: Record<string, string> = { dry: 'сухий', dynamic: 'динамічний', monotone: 'монотонний', paired: 'спарений', 'flush-draw': 'з флеш-дро', 'straight-draw': 'зі стріт-дро' }
+    const textureText = texture.length ? (language === 'ua' ? texture.map((item) => textureUa[item] ?? item).join(', ') : texture.join(', ')) : language === 'ua' ? 'ще не визначена' : 'not classified'
+    const due = callAmount(solverSession.fallback.betting, String(solverSession.fallback.heroPlayer))
+    const potOdds = due > 0 ? due / Math.max(0.01, solverSession.fallback.betting.pot + due) : 0
+    if (language === 'ua') return `KONOR: ${street === 'flop' ? 'Флоп' : street === 'turn' ? 'Терн' : 'Рівер'} · ${handText}. Борд ${boardText} (${textureText}). Твоя дія: ${action || '—'}. Банк ${pot} BB${due > 0 ? `, колл ${due.toFixed(1)} BB (потрібно близько ${(potOdds * 100).toFixed(0)}% еквіті)` : ', ти можеш чекнути'}. Точний EV для цієї fallback-гілки недоступний; оцінка спирається на легальність, ціну колла та текстуру борду.`
+    return `KONOR: ${street} · ${handText}. Board ${boardText} (${textureText}). Your action: ${action || '—'}. Pot ${pot} BB${due > 0 ? `, call ${due.toFixed(1)} BB (about ${(potOdds * 100).toFixed(0)}% equity required)` : ', you can check'}. Exact EV is unavailable for this fallback branch; the explanation uses legality, call price and board texture.`
   }, [solverSession, hand, hero, shownBoard, language])
   const handXp = verdict ? (verdict.grade === 'correct' ? 12 : verdict.grade === 'partial' ? 7 : 3) : 0
   const multiwayActions = multiwayPostflop ? multiwayLegalActions(multiwayPostflop) : []
