@@ -419,6 +419,7 @@ function unsupportedMultiwayDecision(
         : state.raises === 3
           ? 'vs-4bet'
           : 'vs-5bet'
+  const facingBet = currentBet(state) > hero.streetCommitted + 1e-9
   return {
     scenario,
     position,
@@ -433,7 +434,12 @@ function unsupportedMultiwayDecision(
       range: {},
       note: 'Legal action state; no verified multiway strategy chart is available.',
     },
-    weights: { raise: 0, call: 0, fold: 0 },
+    // Keep the fallback terminating: without a verified multiway sizing tree
+    // it never invents another raise branch. Fold/call are still legal and
+    // opponent profiles can influence the fold/call split.
+    weights: facingBet
+      ? { raise: 0, call: 0.65, fold: 0.35 }
+      : { raise: 0, call: 1, fold: 0 },
     strategyAvailable: false,
   }
 }
@@ -704,12 +710,7 @@ export function playMttBotAction(
     )
   }
 
-  const decision = decisionForMtt(
-    state,
-    setup,
-    rangeSets,
-    seat.position,
-  )
+  const decision = decisionForMtt(state, setup, rangeSets, seat.position)
 
   if (!decision) {
     return finish(
@@ -808,7 +809,7 @@ function advanceMttHand(
       }
     }
 
-    if (isUnsupportedMultiwaySpot(state, seat.position)) {
+    if (isUnsupportedMultiwaySpot(state, seat.position) && !stopAtHero) {
       return finish(
         state,
         'unsupported-range',
@@ -816,12 +817,9 @@ function advanceMttHand(
       )
     }
 
-    const decision = decisionForMtt(
-      state,
-      setup,
-      rangeSets,
-      seat.position,
-    )
+    const decision = isUnsupportedMultiwaySpot(state, seat.position)
+      ? unsupportedMultiwayDecision(state, setup, seat.position)
+      : decisionForMtt(state, setup, rangeSets, seat.position)
 
     if (!decision) {
       return finish(

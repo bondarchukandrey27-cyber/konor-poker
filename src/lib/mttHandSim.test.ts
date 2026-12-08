@@ -340,7 +340,7 @@ describe('MTT multiway protection', () => {
     const decision = getMttHeroDecision(state, { players: 6, rangeType: 'pto' }, {})
 
     expect(decision?.strategyAvailable).toBe(false)
-    expect(decision?.weights).toEqual({ raise: 0, call: 0, fold: 0 })
+    expect(decision?.weights).toEqual({ raise: 0, call: 1, fold: 0 })
     expect(decision?.entry.note).toContain('no verified multiway strategy chart')
   })
 
@@ -352,9 +352,9 @@ describe('MTT multiway protection', () => {
     state.toAct = 2
 
     const next = playMttHeroAction(state, { players: 6, rangeType: 'pto' }, {}, 'call', () => 0.5)
-    expect(next.actionHistory.at(-1)?.position).toBe(state.hero)
-    expect(next.actionHistory.at(-1)?.grade).toBeNull()
-    expect(next.actionHistory.at(-1)?.strategy_frequency).toBeUndefined()
+    const heroAction = next.actionHistory.find((item) => item.position === state.hero)
+    expect(heroAction?.grade).toBeNull()
+    expect(heroAction?.strategy_frequency).toBeUndefined()
   })
 })
 
