@@ -35,8 +35,8 @@ export function TopNav({ active, setupParams }: Props) {
       <details className="topbar__more">
         <summary className={`topbar__link${active === 'profile' || active === 'history' ? ' topbar__link--active' : ''}`}>{t('More')}</summary>
         <div className="topbar__more-menu">
-          <Link href="/profile" className="topbar__more-link" aria-current={active === 'profile' ? 'page' : undefined}>{t('profile')}</Link>
-          <Link href="/history" className="topbar__more-link" aria-current={active === 'history' ? 'page' : undefined}>{t('history')}</Link>
+          <Link href="/profile" className="topbar__more-link" aria-label={t('profile')} aria-current={active === 'profile' ? 'page' : undefined}>{t('profile')}</Link>
+          <Link href="/history" className="topbar__more-link" aria-label={t('history')} aria-current={active === 'history' ? 'page' : undefined}>{t('history')}</Link>
         </div>
       </details>
 
