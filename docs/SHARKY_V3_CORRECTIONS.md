@@ -70,3 +70,9 @@
 - `audit:mtt-ev` reports 1,100 indexed Full Hands, 1,000 complete postflop hands, and 4,379 covered postflop decisions/actions with no audit errors; maximum reported exploitability is 0.49512017% of pot.
 - The same audit reports only 50/1,100 covered preflop decision rows (100 actions). This is evidence that the original Full Hands library is not a complete preflop EV source; frequency-only rows must not be presented as numeric EV.
 - The 10,000 training pack remains structurally valid (10,000 unique IDs and strategic spots, 0 invalid), but structural validity is intentionally reported separately from numeric EV coverage.
+
+## Multiway EV-gating follow-up
+
+- Multiway postflop fallback no longer exposes custom sizing, bet/raise/call/fold buttons, or an all-in choice when the branch has no verified EV.
+- The user receives a localized non-graded skip action; terminal multiway payouts remain viewable and can advance to the next hand.
+- TypeScript and 24 targeted tests pass after removing the unreachable free-sizing state and handler.
