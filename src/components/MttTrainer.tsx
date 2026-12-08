@@ -96,7 +96,7 @@ import { planImproved, recordAdaptiveEvent, unseenCorrectiveSituationIds, type A
 import { dealPreflopTrainingSituation, filterUnseenTrainingSituations, nextTrainingPackIndex, trainingCandidateCount } from '@/lib/preflopTrainingDeal'
 import { createOpponentPool, observeOpponent, opponentEffectiveSample, opponentNote, opponentStorageKey, resetOpponentMemory, type OpponentProfile } from '@/lib/intelligentOpponents'
 import { adaptPreflopRange, adaptiveRangeExplanation, type AdaptiveRangeMode } from '@/lib/adaptiveRanges'
-import { bossIdForTrainingMode } from '@/lib/bossOpponents'
+import { bossIdForTrainingMode, bossOpponents } from '@/lib/bossOpponents'
 import { postflopRangeWeights } from '@/lib/postflopRangeData'
 import { trainingEvents } from '@/lib/trainingEvents'
 import { XpGain } from './XpGain'
@@ -368,6 +368,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
   const [handAnimationId, setHandAnimationId] = useState(0)
   const [verdict, setVerdict] = useState<Verdict | null>(null)
   const [sessionXp, setSessionXp] = useState(0)
+  const [completedTournamentCount, setCompletedTournamentCount] = useState(0)
   const [eventProgress, setEventProgress] = useState(0)
   const [equityTable, setEquityTable] = useState<PreflopEquityTable | null>(null)
   const [preflopPack, setPreflopPack] = useState<PreflopTrainingPack | null>(null)
@@ -387,6 +388,8 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
   useEffect(() => {
     try {
       setSessionXp(readStoredXp(window.localStorage))
+      const storedTournaments = Number(window.localStorage.getItem('sharky-completed-tournaments-v1') ?? 0)
+      if (Number.isSafeInteger(storedTournaments) && storedTournaments >= 0) setCompletedTournamentCount(storedTournaments)
     } catch { /* XP animation still works for this session. */ }
   }, [])
   useEffect(() => {
@@ -506,9 +509,11 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
     seat: seat === 'random' ? undefined : seat,
     opponents: Object.fromEntries(positionsFor(players).filter((position) => position !== (seat === 'random' ? undefined : seat)).map((position, index) => {
       const profile = opponents[index % opponents.length]
-      return [position, index === 0 ? { ...profile, bossId: bossIdForTrainingMode(mode) } : profile]
+      const bossId = bossIdForTrainingMode(mode)
+      const unlocked = bossOpponents(sessionXp, completedTournamentCount).find((boss) => boss.id === bossId)?.unlocked ?? false
+      return [position, index === 0 && unlocked ? { ...profile, bossId } : profile]
     })),
-  }), [players, rangeType, seat, opponents, mode])
+  }), [players, rangeType, seat, opponents, mode, sessionXp, completedTournamentCount])
 
   useEffect(() => {
     let cancelled = false
@@ -1548,6 +1553,11 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
       if (tournamentSelection.handNumber === tournamentSelection.handCount) {
         try { window.localStorage.setItem(`sharky-mtt-completed-v1:${tournamentKey(players, seat)}`, String(tournamentSelection.cursor)) } catch { /* Continue without browser storage. */ }
         setCompletedTournament({ selection: tournamentSelection, progress })
+        setCompletedTournamentCount((count) => {
+          const next = count + 1
+          try { window.localStorage.setItem('sharky-completed-tournaments-v1', String(next)) } catch { /* Keep the current session progress. */ }
+          return next
+        })
         return
       }
       try { window.localStorage.setItem(`sharky-mtt-completed-v1:${tournamentKey(players, seat)}`, String(tournamentSelection.cursor)) } catch { /* Continue without browser storage. */ }
@@ -1971,6 +1981,10 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
     ? coachEvMessage(dynamicActionLabel(dynamicCoachDecision.actions[solverSession.verdict.selected], t), dynamicActionLabel(dynamicCoachDecision.actions[dynamicCoachBestIndex], t), dynamicCoachEvLoss, dynamicCoachDecision.pot)
     : null
   const activeTrainingEvent = useMemo(() => trainingEvents().find((event) => event.active), [])
+  const activeBoss = useMemo(() => {
+    const bossId = bossIdForTrainingMode(mode)
+    return bossOpponents(sessionXp, completedTournamentCount).find((boss) => boss.id === bossId) ?? null
+  }, [mode, sessionXp, completedTournamentCount])
   const handXp = verdict ? (verdict.grade === 'correct' ? 12 : verdict.grade === 'partial' ? 7 : 3) : 0
   if (loading) {
     return <section className="card"><p>{t('Loading MTT {{type}} ranges…', { type: rangeType.toUpperCase() })}</p></section>
@@ -2031,6 +2045,13 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
 
         {hand && hero && (
           <>
+            {activeBoss && <div className={`event-strip${activeBoss.unlocked ? ' event-strip--complete' : ''}`} role="status">
+              <strong>♛ {language === 'ua' ? `Випробування: ${activeBoss.nickname}` : `Challenge: ${activeBoss.nickname}`}</strong>
+              <span>{activeBoss.unlocked
+                ? (language === 'ua' ? ({ 'Range Architect': 'Перевіряє дисципліновану побудову діапазонів на різних позиціях.', 'Pressure Engine': 'Перевіряє рішення проти постійної агресії.', 'Final Table Fox': 'Перевіряє стабільність у складних турнірних ситуаціях.' } as Record<string, string>)[activeBoss.title] : activeBoss.description)
+                : (language === 'ua' ? `Розблокування: ${activeBoss.requiredXp} XP і ${activeBoss.requiredTournaments} завершених турніри.` : `Unlocks at ${activeBoss.requiredXp} XP and ${activeBoss.requiredTournaments} completed tournaments.`)}</span>
+              <small>{language === 'ua' ? `Прогрес: ${sessionXp}/${activeBoss.requiredXp} XP · ${completedTournamentCount}/${activeBoss.requiredTournaments} турніри` : `Progress: ${sessionXp}/${activeBoss.requiredXp} XP · ${completedTournamentCount}/${activeBoss.requiredTournaments} tournaments`}</small>
+            </div>}
             <div className="range-card__head">
               <div className="range-card__title">
                 <h2>
