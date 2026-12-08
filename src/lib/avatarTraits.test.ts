@@ -8,7 +8,7 @@ describe('opponent avatar traits', () => {
     const first = names.map((name) => avatarTraitsFor(name))
     const second = names.map((name) => avatarTraitsFor(name))
     expect(first).toEqual(second)
-    expect(new Set(first.map((traits) => JSON.stringify(traits))).size).toBeGreaterThanOrEqual(24)
+    expect(new Set(first.map((traits) => JSON.stringify(traits))).size).toBe(30)
     expect(new Set(first.map((traits) => traits.accessory)).size).toBeGreaterThanOrEqual(3)
     expect(new Set(first.map((traits) => traits.face)).size).toBe(3)
   })

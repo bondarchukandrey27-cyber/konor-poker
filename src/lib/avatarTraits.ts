@@ -25,7 +25,9 @@ export function avatarTraitsFor(name: string): AvatarTraits {
   return {
     skin: SKIN[seed % SKIN.length],
     eye: EYES[(seed * 5) % EYES.length],
-    shirt: `hsl(${(seed * 19) % 360} 42% 42%)`,
+    // Include a second stable name signal so the 30-character pool does not
+    // collapse two portraits into the same complete trait tuple.
+    shirt: `hsl(${(seed * 19 + name.length * 7 + name.charCodeAt(0)) % 360} 42% 42%)`,
     hair: HAIR[(seed * 3) % HAIR.length],
     face: FACES[(seed >> 2) % FACES.length],
     hairStyle: ((seed >> 3) % 4) as AvatarTraits['hairStyle'],
