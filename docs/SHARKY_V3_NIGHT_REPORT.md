@@ -140,3 +140,10 @@ Fallback KONOR теперь формирует локализованный ко
 - Added regression coverage for decision availability and actual Hero continuation; `npm run check`: 57 files / 362 tests passed.
 - Cloudflare version: `76e8777e-97da-4731-ab00-49369fad759a`; `/play` returned HTTP 200 with Next assets.
 
+## 2026-12-08 — multiway continuation fallback
+
+- Interactive multiway branches now continue through opponent responses with an explicitly ungraded fallback policy: no verified raise sizing is invented; opponents use only legal fold/call continuation weights and the branch can reach a terminal state.
+- Automatic 10,000-hand simulator behavior remains unchanged: unsupported multiway spots are still rejected in the batch acceptance path.
+- Targeted MTT suite: 54/54; full check: 57 files / 362 tests passed.
+- Cloudflare version: `66dfc0ee-3292-48ef-94d1-89179408740e` (code commit `a448208`).
+
