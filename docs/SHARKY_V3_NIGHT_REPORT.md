@@ -365,3 +365,10 @@ Fallback KONOR теперь формирует локализованный ко
 - TypeScript и targeted suite: 63 теста прошли.
 - Cloudflare deployment: version `694ac447-788d-4254-8b09-f81660e4f3ef`.
 
+## 2026-12-08 — richer opponent portraits
+
+- SVG-портреты 30 соперников получили дополнительные человеческие детали: индивидуальный цвет глаз, белки и зрачки, брови, нос, шея, причёска, аксессуары и реакция стола.
+- Визуальные признаки остаются детерминированными и не кодируют архетип, скрытые карты или силу руки.
+- Avatar/training-mode targeted tests: 3 passed; TypeScript без ошибок.
+- Production/OpenNext build и Cloudflare deploy прошли: version `30ff8109-0038-43ea-96c3-31039154e6c0`, Worker startup 88 ms, `/play` 53.4 kB.
+
