@@ -10,4 +10,10 @@ describe('thematic training events', () => {
     expect(trainingWeekKey(new Date('2026-12-13T23:59:00Z'))).toBe('2026-12-07')
     expect(trainingWeekKey(new Date('2026-12-14T00:00:00Z'))).toBe('2026-12-14')
   })
+
+  it('rotates only at the Monday boundary', () => {
+    const sunday = trainingEvents(new Date('2026-12-13T23:59:00Z'))
+    const monday = trainingEvents(new Date('2026-12-14T00:00:00Z'))
+    expect(sunday.find((event) => event.active)?.id).not.toBe(monday.find((event) => event.active)?.id)
+  })
 })

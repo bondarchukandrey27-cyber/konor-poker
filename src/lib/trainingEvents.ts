@@ -15,7 +15,7 @@ const EVENTS: Omit<TrainingEvent, 'active'>[] = [
 ]
 
 export function trainingEvents(now = new Date()): TrainingEvent[] {
-  const week = Math.floor(now.getTime() / (7 * 24 * 60 * 60 * 1000))
+  const week = Math.floor(Date.parse(`${trainingWeekKey(now)}T00:00:00.000Z`) / (7 * 24 * 60 * 60 * 1000))
   const active = week % EVENTS.length
   return EVENTS.map((event, index) => ({ ...event, active: index === active }))
 }
