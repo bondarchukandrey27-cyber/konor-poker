@@ -372,3 +372,12 @@ Fallback KONOR теперь формирует локализованный ко
 - Avatar/training-mode targeted tests: 3 passed; TypeScript без ошибок.
 - Production/OpenNext build и Cloudflare deploy прошли: version `30ff8109-0038-43ea-96c3-31039154e6c0`, Worker startup 88 ms, `/play` 53.4 kB.
 
+## 2026-12-08 — реальный heads-up Duel и публикация исправления
+
+- Исправлен источник расхождения режима Duel: 10,000-ситуационный префлоп-пак больше не подменяет live heads-up engine, а отсутствие каталога 2-max не приводит к ложному сообщению «deck complete».
+- Для 2 игроков добавлена корректная конфигурация BTN/BB: BTN постит малый блайнд, BB — большой; стековый профиль 25 BB, уникальные карты и легальные действия строятся игровым движком.
+- Устранены stale async hand updates при смене режима и размера стола: старый запрос выдачи не может перезаписать новую раздачу.
+- Фактическая браузерная проверка опубликованного `/play`: после нажатия Duel UI показывает `2-max`, `Table with 2 players, hero BTN`, конкретную руку `K♦ 9♠`, `BTN to act`, pot 2.5 BB и кнопки Fold/Call/Raise/All-in. Ложный `8-max`/`deck complete` больше не наблюдается.
+- Targeted suite: 61 тест passed; TypeScript без ошибок. Production/OpenNext build завершён.
+- Cloudflare deployment: version `64981c95-a6df-4b9a-89d0-7a60bbae37b3`; постоянный URL: https://sharky-mini-app.bondarchukandrey27.workers.dev/play
+

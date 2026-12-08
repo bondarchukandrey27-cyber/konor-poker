@@ -25,5 +25,7 @@
 - [x] Duel и Exam используют собственные стековые профили (25 BB и 30 BB); Career сохраняет стандартный tournament profile.
 - [x] Профиль передаётся непосредственно в `startMttHand`, поэтому режимы меняют фактические pot-odds, доступные all-in ветви и решения, а не только подпись экрана.
 - [x] Регрессия: 64 targeted теста MTT/multiway пройдены, TypeScript без ошибок.
+- [x] Реальный heads-up Duel: 2 игрока BTN/BB, live engine без каталожного fallback, корректный SB/BB и browser smoke на опубликованной сборке.
+- [x] Устранены stale async hand updates и подмена Duel префлоп-паком; опубликован deploy `64981c95-a6df-4b9a-89d0-7a60bbae37b3`.
 
 Инфраструктура Supabase/Groq в этот план не входит без отдельного запроса.
