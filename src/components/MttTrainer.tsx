@@ -2313,7 +2313,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
                       : hand.ended
                     ? hand.endReason
                     : preflopReplay ? t('Bots acting…') : decision
-                      ? `${decision.scenario}${decision.villain ? ` · vs ${decision.villain}` : ''} · ${decision.effectiveStack} BB effective`
+                      ? `${t(decision.scenario)}${decision.villain ? ` · ${language === 'ua' ? 'проти' : 'vs'} ${decision.villain}` : ''} · ${decision.effectiveStack} BB ${t('effective')}`
                       : t('Waiting for action')}
                 </span>
               </div>

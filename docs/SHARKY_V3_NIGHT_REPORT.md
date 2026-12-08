@@ -436,3 +436,9 @@ Fallback KONOR теперь формирует локализованный ко
 - Route fallback tests passed with concrete board, price-of-call, texture and unavailable-EV assertions.
 - Cloudflare deployment: version `633c3a40-16d1-462d-a4d9-1e4bdd39dd60`, Worker startup 89 ms.
 
+## 2026-12-08 — исправление украинских подписей игрового контекста
+
+- В `MttTrainer` сценарий и effective-stack теперь проходят через централизованный переводчик: украинский интерфейс показывает «відкриття», «проти 3-бету», «ефективно» и «Олл-ін» вместо сырых английских строк.
+- Реальная mobile smoke-проверка опубликованной версии подтвердила рабочий Duel: 2 игрока, BTN/BB, 20 BB effective, легальные Fold/Call/Raise/All-in действия; переключение English → Українська работает без перезагрузки.
+- Проверки после изменения: route tests 3/3, TypeScript без ошибок. Полный `npm run check` ранее прошёл (61 файл / 377 тестов); перед публикацией этой локализационной правки требуется новый Cloudflare deploy.
+
