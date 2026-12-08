@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { BoardCards, HoleCards } from './HoleCards'
 import { KonorCoach, type SeaRating } from './KonorCoach'
+import { KonorAIAsk } from './KonorAIAsk'
 import { RangeGrid } from './RangeGrid'
 import { TableDiagram } from './TableDiagram'
 import {
@@ -2595,6 +2596,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
                 evActions={dynamicCoachEvRows || undefined}
                 evLoss={dynamicCoachEvRows ? dynamicCoachEvLoss : undefined}
               />
+              <KonorAIAsk context={{ street: solverSession.dynamic.step?.decision?.street ?? 'flop', action: solverSession.actions.at(-1)?.selected, board: shownBoard, pot: solverSession.dynamic.step?.decision?.pot ?? solverSession.dynamic.pot, position: solverSession.dynamic.heroPosition }} />
               </>
             )}
 
@@ -2622,6 +2624,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
                   solverSession.verdict.approximate,
                 )}
               />
+              <KonorAIAsk context={{ street: solverSession.play.street, action: solverSession.actions.at(-1)?.selected, board: shownBoard, pot: solverSession.play.pot, position: solverSession.spot?.heroPosition ?? hand.hero }} />
               {postflopChartWeights && postflopChartWeights.size > 0 && (
                 <section className="card" style={{ marginTop: 14 }}>
                   <div className="range-card__head">

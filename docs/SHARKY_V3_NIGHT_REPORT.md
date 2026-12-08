@@ -678,3 +678,9 @@ Fallback KONOR теперь формирует локализованный ко
 - Regression evidence: coach feedback, strategy assessment, localization, and TypeScript checks passed (21 tests).
 - Published Cloudflare version: `3ac0e0a3-fd00-48ba-8372-fce1446f5b93`; assets 5233.04 KiB / gzip 1066.81 KiB; Worker startup 100 ms.
 
+## 2026-12-08 — contextual KONOR questions
+
+- Integrated the compact `Ask KONOR` disclosure into solver verdicts. It receives only the visible street, hero action/position, board, and pot context; no hidden opponent cards or internal bot parameters are sent.
+- Manual questions remain optional and appear next to a concrete explanation, rather than as persistent global controls.
+- Regression evidence: TypeScript passed; KONOR route and coach tests passed (4 tests).
+
