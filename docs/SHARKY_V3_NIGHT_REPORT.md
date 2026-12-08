@@ -869,4 +869,5 @@ Fallback KONOR теперь формирует локализованный ко
 - Алгоритмический fallback выводит эти карты в реплике и больше не может показать `[object Object]`.
 - Регрессионный тест маршрута KONOR: 4/4; TypeScript без ошибок.
 - Исправление опубликовано на Cloudflare Worker `dcdd361e-713e-4a4f-9e81-e91703040baa`.
+- Полный quality gate после изменения: 62 test files / 402 tests; localization audit 117 файлов; префлоп-пак 10 000 уникальных strategic spots, invalid 0. EV-покрытие пакета остаётся `unavailable: 10000` и поэтому корректно не выдаётся пользователю.
 
