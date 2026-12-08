@@ -648,3 +648,8 @@ Fallback KONOR теперь формирует локализованный ко
 - A stale generated tree was removed with elevated local rights only; no source, user data, or ignored training packs were touched.
 - Production build succeeded; `verify:next-build` confirmed build ID `cqbEuQ5SDOAnw4zKhvMm1` and all four required server artifacts (188,295 bytes).
 
+## 2026-12-08 — preflop pack traversal proof
+
+- Added a regression proving the ordinary coprime-stride traversal visits all 10,000 active training entries exactly once before wrapping to the first index.
+- Targeted evidence: `preflopTrainingDeal.test.ts` 5/5; TypeScript check passed.
+

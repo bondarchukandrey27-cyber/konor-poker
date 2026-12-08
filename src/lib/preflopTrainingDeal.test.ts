@@ -24,6 +24,13 @@ describe('preflop training deal', () => {
     expect(nextTrainingPackIndex(5, 5, true)).toBe(0)
   })
 
+  it('can walk the full active pack without repeating a strategic slot', () => {
+    const sequence = Array.from({ length: 10000 }, (_, cursor) => nextTrainingPackIndex(cursor, 10000))
+    expect(new Set(sequence).size).toBe(10000)
+    expect(sequence.at(-1)).toBe(997 * 9999 % 10000)
+    expect(nextTrainingPackIndex(10000, 10000)).toBe(0)
+  })
+
   it('never returns duplicate cards and refuses an impossible chart target', () => {
     const situation = { id: 'impossible', chartId: 'missing', hand: 'AA', stack: 20, players: 6, hero: 'BTN', scenario: 'open', actionWeights: { raise: 1, call: 0, fold: 0 }, preferredAction: 'raise', errorCategories: [], ev: { status: 'unavailable' }, rangeModel: { type: 'gto', adaptationReady: true, opponentProfiles: [] } } as unknown as PreflopTrainingSituation
     const result = dealPreflopTrainingSituation(situation, {} as MttRangeSets, () => 0.5, 2)
