@@ -38,25 +38,50 @@ function activeSeats(state: BettingState): BettingSeat[] {
   return state.seats.filter((seat) => !seat.folded)
 }
 
+/** Move a fully settled pot back into player stacks.  The betting ledger keeps
+ * contributions separate while a hand is in progress; once the showdown (or
+ * uncontested fold) has a complete payout map, no chips should remain locked
+ * in `committed` or `pot` when the caller advances to the next hand. */
+function creditPayouts(state: BettingState, payouts: Record<string, number>): BettingState {
+  const paid = Object.values(payouts).reduce((sum, amount) => sum + amount, 0)
+  const ledger = state.seats.reduce((sum, seat) => sum + seat.stack + seat.committed, 0)
+  if (!Number.isFinite(paid) || Math.abs(paid - state.pot) > 1e-7) return state
+  const seats = state.seats.map((seat) => ({
+    ...seat,
+    stack: seat.stack + (payouts[seat.id] ?? 0),
+    committed: 0,
+    streetCommitted: 0,
+    allIn: false,
+  }))
+  // `ledger` is intentionally computed above as an invariant guard/document
+  // for reviewers: payout settlement must conserve the total chip ledger.
+  if (Math.abs(seats.reduce((sum, seat) => sum + seat.stack, 0) - ledger) > 1e-7) return state
+  return { ...state, seats, pot: 0, acted: [] }
+}
+
 function settle(state: BettingState, board: readonly string[], holeCards: Readonly<Record<string, readonly string[]>>): Pick<MultiwayPostflopHand, 'betting' | 'terminal' | 'payouts'> {
   const normalized = refundUncalledContribution(state)
   const active = activeSeats(normalized)
   if (active.length <= 1) {
     const winner = active[0]?.id
     const pots = buildSidePots(normalized)
+    const payout = winner
+      ? Object.fromEntries([[winner, pots.reduce((sum, pot) => sum + pot.amount, 0)]])
+      : {}
     return {
-      betting: normalized,
+      betting: creditPayouts(normalized, payout),
       terminal: 'uncontested',
       payouts: winner
         ? {
-            payouts: Object.fromEntries([[winner, pots.reduce((sum, pot) => sum + pot.amount, 0)]]),
+            payouts: payout,
             pots: pots.map((pot) => ({ pot, winners: [winner], shares: { [winner]: pot.amount } })),
           }
         : undefined,
     }
   }
   const pots = buildSidePots(normalized)
-  return { betting: normalized, terminal: 'showdown', payouts: settleSidePotsAtShowdown(pots, holeCards, board) }
+  const payouts = settleSidePotsAtShowdown(pots, holeCards, board)
+  return { betting: creditPayouts(normalized, payouts.payouts), terminal: 'showdown', payouts }
 }
 
 function nextActorAfter(state: BettingState, actor: string): string | null {

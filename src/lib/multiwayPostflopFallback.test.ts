@@ -33,7 +33,7 @@ describe('multiway postflop fallback', () => {
 
     expect(hand.terminal).toBe('showdown')
     expect(hand.payouts?.pots.length).toBe(1)
-    expect(Object.values(hand.payouts?.payouts ?? {}).reduce((sum, value) => sum + value, 0)).toBeCloseTo(hand.betting.pot)
+    expect(Object.values(hand.payouts?.payouts ?? {}).reduce((sum, value) => sum + value, 0)).toBeCloseTo(hand.payouts!.pots.reduce((sum, item) => sum + item.pot.amount, 0))
   })
 
   it('settles a short-stack side pot using only eligible winners', () => {
@@ -55,7 +55,10 @@ describe('multiway postflop fallback', () => {
     hand = playMultiwayPostflopAction(hand, check!)
     expect(hand.terminal).toBe('showdown')
     expect(hand.payouts?.payouts.deep).toBeGreaterThan(0)
-    expect(Object.values(hand.payouts?.payouts ?? {}).reduce((sum, value) => sum + value, 0)).toBeCloseTo(hand.betting.pot)
+    expect(Object.values(hand.payouts?.payouts ?? {}).reduce((sum, value) => sum + value, 0)).toBeCloseTo(hand.payouts!.pots.reduce((sum, item) => sum + item.pot.amount, 0))
+    expect(hand.betting.pot).toBe(0)
+    expect(hand.betting.seats.every((seat) => seat.committed === 0 && seat.streetCommitted === 0)).toBe(true)
+    expect(hand.betting.seats.reduce((sum, seat) => sum + seat.stack, 0)).toBeCloseTo(50)
   })
 
   it('keeps live players in the street after a short stack goes all-in', () => {
@@ -108,6 +111,8 @@ describe('multiway postflop fallback', () => {
     })
     expect(hand.terminal).toBe('showdown')
     expect(hand.nextPlayer).toBeNull()
-    expect(Object.values(hand.payouts?.payouts ?? {}).reduce((sum, value) => sum + value, 0)).toBeCloseTo(hand.betting.pot)
+    expect(Object.values(hand.payouts?.payouts ?? {}).reduce((sum, value) => sum + value, 0)).toBeCloseTo(hand.payouts!.pots.reduce((sum, item) => sum + item.pot.amount, 0))
+    expect(hand.betting.pot).toBe(0)
+    expect(hand.betting.seats.every((seat) => seat.committed === 0)).toBe(true)
   })
 })
