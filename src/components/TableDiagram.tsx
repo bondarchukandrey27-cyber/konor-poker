@@ -15,6 +15,7 @@ seatNames?: Partial<Record<Position, string>>
 fixedSeatLayout?: boolean
 pot?: number
 street?: string
+board?: readonly string[]
 animationKey?: number
 winner?: Position | 'split'
 allIn?: ReadonlySet<Position>
@@ -54,6 +55,7 @@ seatNames,
 fixedSeatLayout = false,
 pot,
 street = 'preflop',
+board = [],
 animationKey = 0,
 winner,
 allIn,
@@ -154,6 +156,21 @@ return (
       >
         {language === 'ua' ? 'Банк' : 'Pot'} {formatBet(pot)}bb
       </text>
+    )}
+
+    {board.length > 0 && (
+      <g className="table-board" aria-label={language === 'ua' ? `Борд: ${board.join(' ')}` : `Board: ${board.join(' ')}`}>
+        {board.slice(0, 5).map((card, index) => {
+          const cardWidth = 28
+          const gap = 4
+          const start = CX - ((Math.min(board.length, 5) * cardWidth + (Math.min(board.length, 5) - 1) * gap) / 2)
+          const x = start + index * (cardWidth + gap)
+          return <g key={`${card}-${index}`} className="table-board-card" style={{ '--board-delay': `${index * 45}ms` } as CSSProperties}>
+            <rect x={x} y={CY - 25} width={cardWidth} height={38} rx={4} fill="#f7f3ea" stroke="#d4b76c" strokeWidth={1.2} />
+            <text x={x + cardWidth / 2} y={CY - 1} textAnchor="middle" fontSize={12} fontWeight={800} fill={/[♥♦]/.test(card) ? '#b94158' : '#1b2532'}>{card}</text>
+          </g>
+        })}
+      </g>
     )}
 
     {seats.map(({ position, angle, x, y }, i) => {

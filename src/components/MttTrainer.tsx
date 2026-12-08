@@ -2063,6 +2063,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
               fixedSeatLayout={!!tournamentSelection}
               pot={tablePot}
               street={street}
+              board={shownBoard.map(cardLabel)}
               animationKey={handAnimationId}
               winner={winner}
               allIn={allInPositions}
