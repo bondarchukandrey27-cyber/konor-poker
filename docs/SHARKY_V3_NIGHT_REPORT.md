@@ -589,3 +589,9 @@ Fallback KONOR теперь формирует локализованный ко
 - Localization audit: 117 user-facing source files; preflop audit: 10,000 unique IDs and strategic spots, invalid 0.
 - Full simulation coverage remained green: 10,000 deterministic trajectories and 1,000 interactive multiway trajectories.
 
+## 2026-12-08 — fallback board safety
+
+- `completeFallbackBoard` now canonicalizes only real deck cards, drops invalid inputs, and removes collisions with private cards before filling the runout.
+- Regression evidence: `mttPostflopFallback.test.ts` 19/19; full gate 62 files / 395 tests.
+- Published Cloudflare version: `2587e2b9-75d7-4909-8db7-e72c0e0b9b2c`; assets 5225.85 KiB / gzip 1060.76 KiB; Worker startup 140 ms.
+
