@@ -86,8 +86,15 @@ export function fallbackBoard(hand: FallbackPostflopHand): string[] {
 }
 
 export function completeFallbackBoard(board: readonly string[], blocked: readonly string[]): string[] {
-  const cards = [...board]
-  const used = new Set([...cards, ...blocked].map((card) => card.toLowerCase()))
+  const cards: string[] = []
+  const used = new Set<string>()
+  for (const card of board) {
+    const key = card.trim().toLowerCase()
+    if (!key || used.has(key)) continue
+    cards.push(card)
+    used.add(key)
+  }
+  for (const card of blocked) used.add(card.trim().toLowerCase())
   for (const card of DECK) {
     if (cards.length === 5) break
     const code = `${card.rank}${card.suit}`
