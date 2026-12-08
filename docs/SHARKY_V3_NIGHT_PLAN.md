@@ -8,7 +8,7 @@
 
 ## P1
 
-- [~] Динамические легальные ветви и произвольные сайзинги (fallback sizing slider и legal actions готовы; интерактивные multiway preflop-ветви теперь продолжаются, но полный NLHE tree и multiway postflop solver ещё ограничены).
+- [~] Динамические легальные ветви и произвольные сайзинги (fallback sizing slider, postflop multiway sizing slider и legal actions готовы; полный NLHE tree и multiway postflop solver ещё ограничены).
 - [x] Два основных режима Play/Preflop и компактная навигация.
 - [~] Новый стол, центрирование board и полный набор портретов (стол, SVG-портреты и центрированный board готовы; художественный пакет ещё не полный).
 - [~] Инициативный KONOR с конкретным постфлоп-контекстом (алгоритмический fallback готов; Groq/полный intervention цикл не входит в этот блок).

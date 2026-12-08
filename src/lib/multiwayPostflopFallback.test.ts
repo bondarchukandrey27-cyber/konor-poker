@@ -78,6 +78,22 @@ describe('multiway postflop fallback', () => {
     expect(hand.nextPlayer).toBe('deep')
   })
 
+  it('accepts an arbitrary legal full bet size within the slider interval', () => {
+    const hand = startMultiwayPostflop({
+      street: 'flop',
+      board: ['Qs', 'Jh', '2h'],
+      firstPlayer: 'hero',
+      seats: [
+        { id: 'hero', stack: 20, committed: 4, streetCommitted: 0 },
+        { id: 'villain', stack: 20, committed: 4, streetCommitted: 0 },
+      ],
+      holeCards: { hero: ['As', 'Kd'], villain: ['Ac', 'Kh'] },
+    })
+    const next = playMultiwayPostflopAction(hand, { kind: 'bet', amountTo: 2.3, amount: 2.3, fullRaise: true })
+    expect(next.betting.seats.find((seat) => seat.id === 'hero')?.streetCommitted).toBeCloseTo(2.3)
+    expect(next.nextPlayer).toBe('villain')
+  })
+
   it('settles immediately when every postflop participant is already all-in', () => {
     const hand = startMultiwayPostflop({
       street: 'flop',

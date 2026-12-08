@@ -289,3 +289,9 @@ Fallback KONOR теперь формирует локализованный ко
 - Проверенный код опубликован на Cloudflare: version `f66c788d-f708-4bbc-860e-0b6b03ea3f58`, Worker `sharky-mini-app`.
 - В этой среде прямой DNS-запрос к workers.dev не прошёл, поэтому удалённая проверка URL подтверждена результатом Wrangler deploy; повторная проверка HTTPS из Telegram остаётся обязательной.
 
+## 2026-12-08 — arbitrary multiway postflop sizing
+
+- В multiway fallback добавлен мобильный слайдер произвольного полного bet/raise в разрешённом интервале; кнопки fold/check/call/all-in и готовые сайзинги сохранены.
+- Слайдер формирует действие из фактического стека и текущей улицы, а движок повторно проверяет легальность и full-raise.
+- Добавлен тест на произвольный легальный размер; targeted suite: 6 multiway fallback тестов, TypeScript без ошибок.
+

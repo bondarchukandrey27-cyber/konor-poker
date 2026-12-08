@@ -406,6 +406,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
   }, [])
   const [solverSession, setSolverSession] = useState<SolverSession | null>(null)
   const [multiwayPostflop, setMultiwayPostflop] = useState<MultiwayPostflopHand | null>(null)
+  const [multiwaySizingAmount, setMultiwaySizingAmount] = useState<number | null>(null)
   const [postflopChartWeights, setPostflopChartWeights] = useState<Map<string, import('@/lib/range').ActionWeights> | null>(null)
   const [fullHandScript, setFullHandScript] = useState<MttFullHandScript | null>(null)
   const [tournamentSelection, setTournamentSelection] = useState<TournamentSelection | null>(null)
@@ -569,6 +570,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
       setAiCoachAnswer(null)
       setSelectedOpponentPosition(null)
       setMultiwayPostflop(null)
+      setMultiwaySizingAmount(null)
       setPreflopSituation(null)
       preflopPackBoundHandRef.current = null
       setFullHandScript(null)
@@ -814,6 +816,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
       // If a malformed deal ever reaches this boundary, preserve the normal
       // hand-completion path rather than blocking the table.
       setMultiwayPostflop(null)
+      setMultiwaySizingAmount(null)
     }
   }, [hand, multiwayPostflop])
 
@@ -2139,6 +2142,12 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
     return `KONOR: ${street} · ${handText}. Board: ${boardText}. Your action: ${action || '—'}. Pot ${pot} BB; exact EV is unavailable for this fallback branch, so the decision is assessed from legality, call price and board structure.`
   }, [solverSession, hand, hero, shownBoard, language])
   const handXp = verdict ? (verdict.grade === 'correct' ? 12 : verdict.grade === 'partial' ? 7 : 3) : 0
+  const multiwayActions = multiwayPostflop ? multiwayLegalActions(multiwayPostflop) : []
+  const multiwaySizingActions = multiwayActions.filter((action): action is Extract<typeof action, { amountTo: number }> => 'amountTo' in action && (action.kind === 'bet' || action.kind === 'raise'))
+  const multiwayActor = multiwayPostflop?.nextPlayer ? multiwayPostflop.betting.seats.find((seat) => seat.id === multiwayPostflop.nextPlayer) : undefined
+  const multiwayMinTarget = multiwaySizingActions.length ? Math.min(...multiwaySizingActions.map((action) => action.amountTo)) : 0
+  const multiwayMaxTarget = multiwayActor ? multiwayActor.streetCommitted + multiwayActor.stack : 0
+  const selectedMultiwayTarget = Math.min(multiwayMaxTarget, Math.max(multiwayMinTarget, multiwaySizingAmount ?? multiwayMinTarget))
   if (loading) {
     return <section className="card"><p>{t('Loading MTT {{type}} ranges…', { type: rangeType.toUpperCase() })}</p></section>
   }
@@ -2319,8 +2328,22 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
                 </div>
                 <p className="editor__help">{language === 'ua' ? `Банк ${multiwayPostflop.betting.pot.toFixed(1)} BB · точний EV для multiway fallback недоступний.` : `Pot ${multiwayPostflop.betting.pot.toFixed(1)} BB · exact EV is unavailable for this multiway fallback.`}</p>
                 {!multiwayPostflop.terminal && multiwayPostflop.nextPlayer === hand.hero && (
+                  <>
+                  {multiwaySizingActions.length > 0 && multiwayMaxTarget > multiwayMinTarget && (
+                    <div className="sizing-slider" style={{ marginTop: 8 }}>
+                      <label htmlFor="multiway-postflop-size">{language === 'ua' ? 'Власний розмір' : 'Custom size'}: <strong>{selectedMultiwayTarget.toFixed(1)} BB</strong></label>
+                      <input id="multiway-postflop-size" type="range" min={multiwayMinTarget} max={multiwayMaxTarget} step="0.1" value={selectedMultiwayTarget} onChange={(event) => setMultiwaySizingAmount(Number(event.target.value))} />
+                      <button type="button" className="btn btn--compact" onClick={() => {
+                        const actor = multiwayPostflop.betting.seats.find((seat) => seat.id === multiwayPostflop.nextPlayer)
+                        if (!actor) return
+                        const live = Math.max(...multiwayPostflop.betting.seats.map((seat) => seat.streetCommitted))
+                        const kind = live > actor.streetCommitted ? 'raise' : 'bet'
+                        playMultiwayHeroAction({ kind, amountTo: selectedMultiwayTarget, amount: selectedMultiwayTarget - actor.streetCommitted, fullRaise: true })
+                      }}>{language === 'ua' ? 'Застосувати' : 'Use size'}</button>
+                    </div>
+                  )}
                   <div className="actions decision-grid" style={{ marginTop: 8 }}>
-                    {multiwayLegalActions(multiwayPostflop).map((action, index) => {
+                    {multiwayActions.map((action, index) => {
                       const label = action.kind === 'allin'
                         ? t('All-in')
                         : 'amountTo' in action
@@ -2329,6 +2352,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
                       return <button key={`${action.kind}-${'amountTo' in action ? action.amountTo : index}`} type="button" className={`btn decision-button decision-button--${action.kind === 'fold' ? 'fold' : action.kind === 'check' || action.kind === 'call' ? 'call' : 'raise'}`} onClick={() => playMultiwayHeroAction(action)}>{label}</button>
                     })}
                   </div>
+                  </>
                 )}
                 {multiwayPostflop.terminal && multiwayPostflop.payouts && <div className="editor__help" role="status"><strong>{language === 'ua' ? 'Підтверджені виплати' : 'Confirmed payouts'}</strong>{multiwayPostflop.payouts.pots.map((item, index) => <span key={`${item.pot.cap}-${index}`} style={{ display: 'block' }}>{index === 0 ? (language === 'ua' ? 'Основний банк' : 'Main pot') : `${language === 'ua' ? 'Побічний банк' : 'Side pot'} ${index}`} · {item.winners.join(', ')} · {Object.entries(item.shares).map(([id, amount]) => `${id} ${amount.toFixed(1)} BB`).join(', ')}</span>)}</div>}
               </div>
