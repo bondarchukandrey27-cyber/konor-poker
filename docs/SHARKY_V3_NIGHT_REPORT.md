@@ -609,3 +609,9 @@ Fallback KONOR теперь формирует локализованный ко
 - First deploy attempt timed out at the Cloudflare API; retry succeeded.
 - Published Cloudflare version: `28817ebd-93f2-447a-b8dc-68e7c1a47ebf`; assets 5229.61 KiB / gzip 1061.17 KiB; Worker startup 132 ms.
 
+## 2026-12-08 — cumulative career milestones
+
+- Career achievement facts now accumulate across completed tournaments (`sharky-career-achievement-stats-v1`), so milestones such as 50 hands are not limited to one tournament deck.
+- Regression evidence: full gate 62 files / 398 tests; cross-tournament merge test passed.
+- Published Cloudflare version: `ab8f7c68-ebd8-40dd-8a2f-1a3777e13a16`; assets 5230.98 KiB / gzip 1061.44 KiB; Worker startup 108 ms.
+
