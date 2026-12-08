@@ -133,3 +133,10 @@ Fallback KONOR теперь формирует локализованный ко
 - Проверка опубликованного `/play`: HTTP 200, HTML содержит Next assets и SHARKY.
 - Постоянный адрес: `https://sharky-mini-app.bondarchukandrey27.workers.dev/play`.
 
+## 2026-12-08 — ungraded legal multiway actions
+
+- Interactive MTT engine now hands a multiway spot to Hero before the unsupported-chart guard, so legal Fold/Check/Call/Raise controls remain available instead of ending the hand immediately.
+- Synthetic multiway decision is explicitly marked `strategyAvailable: false`; no EV, frequency, error category or grade is recorded. The UI explains that the action is legal but not chart-graded.
+- Added regression coverage for decision availability and actual Hero continuation; `npm run check`: 57 files / 362 tests passed.
+- Cloudflare version: `76e8777e-97da-4731-ab00-49369fad759a`; `/play` returned HTTP 200 with Next assets.
+
