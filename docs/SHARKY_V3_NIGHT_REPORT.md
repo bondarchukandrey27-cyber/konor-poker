@@ -45,3 +45,11 @@ Fallback KONOR теперь формирует локализованный ко
 Слайдер fallback-постфлопа расширен на весь диапазон легального полного рейза: от минимального raise до уровня непосредственно перед all-in; отдельная кнопка All-in сохранена. Это устраняет ограничение preset-диапазона 33–66% банка. TypeScript и 14 fallback-тестов прошли. Cloudflare version `d08d3864-ee1d-446f-8f76-02985ff88a36`, commit `4e59bca`.
 
 Добавлен точный локальный Hold’em evaluator для fallback-showdown: перебор всех 5-карточных комбинаций из hole cards и board, категории straight/flush/full house/quads, wheel straight и split pot. При полном борде и известных картах результат winner сохраняется в fallback; при неполных данных результат не выдумывается. Добавлены 3 аналитических теста, всего 17 целевых тестов прошли. Cloudflare version `9061e548-a882-4305-b541-2423c6ba1090`, commit `1c9642a`.
+## 2026-12-08 — multiway side-pot accounting
+
+- Добавлена детерминированная функция `buildSidePots` в `src/lib/postflopBetting.ts`.
+- Вклад folded-мест учитывается в сумме банка, но folded-места исключаются из eligibility; уровни взносов формируют main/side pots.
+- Добавлен регрессионный тест для трёх уровней вкладов, all-in и folded игрока.
+- Проверка: `npm run typecheck`; `npx vitest run src/lib/postflopBetting.test.ts src/lib/holdemEvaluator.test.ts` — 17/17 тестов.
+- Cloudflare deploy: `sharky-mini-app`, версия `499a1fe5-3083-44f4-bf68-13765c6264bd`, адрес `https://sharky-mini-app.bondarchukandrey27.workers.dev/play`.
+
