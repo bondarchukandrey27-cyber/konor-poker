@@ -381,3 +381,10 @@ Fallback KONOR теперь формирует локализованный ко
 - Targeted suite: 61 тест passed; TypeScript без ошибок. Production/OpenNext build завершён.
 - Cloudflare deployment: version `64981c95-a6df-4b9a-89d0-7a60bbae37b3`; постоянный URL: https://sharky-mini-app.bondarchukandrey27.workers.dev/play
 
+## 2026-12-08 — multiway payout ledger integration
+
+- После showdown или uncontested fold рассчитанные payouts теперь зачисляются обратно в `stack`; `committed`, `streetCommitted` и `pot` очищаются перед переходом к следующей раздаче.
+- Добавлена проверка сохранения общего chip ledger; payout не применяется при неполной/недостоверной карте или неполной сумме.
+- Targeted suite: 22 теста multiway betting/fallback passed; TypeScript без ошибок.
+- Cloudflare deployment: version `497fb74b-b14c-416f-aa91-2f671d8e5360`, Worker startup 96 ms.
+
