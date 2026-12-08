@@ -446,6 +446,12 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
     setMultiwaySizingAmount(null)
     initialDealKeyRef.current = null
   }, [mode])
+  useEffect(() => {
+    // Invalidate a deal started with the previous table size before the
+    // post-update deal effect runs.
+    dealGenerationRef.current += 1
+    initialDealKeyRef.current = null
+  }, [players])
   useEffect(() => { try { setBotSpeed(readBotSpeed(window.localStorage)) } catch { /* Keep normal speed. */ } }, [])
   useEffect(() => { try { window.localStorage.removeItem('sharky-mtt-opponent-notes-v1') } catch { /* Training works without browser storage. */ } }, [])
   useEffect(() => { botSpeedRef.current = botSpeed }, [botSpeed])
@@ -785,12 +791,12 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
 
   useEffect(() => {
     if (!loading && loadedRangeType === rangeType && !error && Object.keys(ranges).length === 5) {
-      const key = `${mode}:${rangeType}:${loadedRangeType}:${preflopPack ? 'pack' : 'catalog'}:${Object.keys(ranges).sort().join(',')}`
+      const key = `${mode}:${players}:${rangeType}:${loadedRangeType}:${preflopPack ? 'pack' : 'catalog'}:${Object.keys(ranges).sort().join(',')}`
       if (initialDealKeyRef.current === key) return
       initialDealKeyRef.current = key
       deal(false)
     }
-  }, [loading, loadedRangeType, rangeType, error, ranges, preflopPack, deal, mode])
+  }, [loading, loadedRangeType, rangeType, error, ranges, preflopPack, deal, mode, players])
 
   useEffect(() => {
     if (!botRunning || !hand || hand.ended) {
