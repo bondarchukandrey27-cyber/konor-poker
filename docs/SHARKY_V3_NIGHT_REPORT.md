@@ -676,4 +676,5 @@ Fallback KONOR теперь формирует локализованный ко
 - Replaced generic praise such as “Perfect choice” and “Brilliantly played” with factual statements about the supplied chart support and frequency.
 - This keeps mixed-strategy feedback educational and avoids treating frequency alone as proof of an ideal decision.
 - Regression evidence: coach feedback, strategy assessment, localization, and TypeScript checks passed (21 tests).
+- Published Cloudflare version: `3ac0e0a3-fd00-48ba-8372-fce1446f5b93`; assets 5233.04 KiB / gzip 1066.81 KiB; Worker startup 100 ms.
 
