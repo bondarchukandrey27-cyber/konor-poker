@@ -831,3 +831,5 @@ Fallback KONOR теперь формирует локализованный ко
 
 - Повторный полный gate после UI-изменения: 62 test files / 401 tests; localization audit 117 файлов; preflop `evStatus: { unavailable: 10000 }`, invalid 0; 1000 multiway и 10 000 deterministic trajectories.
 
+- Полный gate повторён после публикации статуса очереди EV: 62 test files / 401 tests, TypeScript, localization 117 файлов и audit preflop 10 000/10 000 unique без invalid. Это подтверждает соответствие опубликованной версии `d81c5c9d-ffe4-459e-813a-a260113873ac` проверенному исходному состоянию.
+
