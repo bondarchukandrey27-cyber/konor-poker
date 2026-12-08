@@ -699,3 +699,12 @@ Fallback KONOR теперь формирует локализованный ко
 - Commit: `1a63642 fix(multiway): expose next hand after payouts`.
 - The subsequent production build stalled during `next build` and was stopped safely; no incomplete Cloudflare deployment was published.
 
+## 2026-12-08 — работа приостановлена по запросу владельца
+
+- За последний рабочий цикл завершены локализация `VerdictView` и блокировка непроверенных postflop fallback-действий: кнопки доступны только при наличии индексированного EV, иначе показывается безопасный пропуск без остановки игры.
+- Проверки: полный `npm run check` — 62 test files / 400 tests; TypeScript — успешно; пакет префлопа — 10 000 уникальных стратегических ситуаций, invalid 0; отдельные multiway/postflop regression suites — успешно.
+- Последний опубликованный стабильный Worker: Cloudflare Version ID `f581ef47-f0b4-4b50-84ed-a56d9364bd9c`, кодовый коммит `04dcded`, URL: https://sharky-mini-app.bondarchukandrey27.workers.dev/play.
+- Документационный коммит после публикации: `079804f`.
+- Текущие ограничения: production `next build` в последнем цикле зависал и был остановлен безопасно; полноценный Telegram WebView E2E и художественная проверка 30 портретов остаются неполными; Groq/Supabase не перепроверялись в этом остановленном цикле.
+- Новые игровые функции и новые публикации после этой записи не выполнялись. Глобальная цель SHARKY V3 остаётся открытой для последующего продолжения.
+
