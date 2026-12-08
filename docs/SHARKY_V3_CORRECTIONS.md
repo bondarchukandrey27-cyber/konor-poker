@@ -61,3 +61,9 @@
 - Карты борда в SVG увеличены с 28 до 42 units (пять карт сохраняют одну строку и читаемость на мобильном экране); тест `TableDiagram` 2/2 и TypeScript проходят. Опубликовано: `db2a1ebe-068d-43b5-93a6-37262147069c`; upload 5234.69 KiB / gzip 1066.59 KiB; startup 100 ms.
 - Кнопки скорости ботов убраны из постоянного игрового потока и перенесены в компактный раскрываемый контрол с сохранением выбранного режима. Профильные тесты 6/6 и TypeScript проходят. Опубликовано: `dd1a012e-7d37-41ec-aad4-0b06d2644959`; upload 5234.74 KiB / gzip 1066.64 KiB; startup 103 ms.
 - Панель активного босса свернута в компактный раскрываемый индикатор: прогресс, условия и описание доступны по нажатию, но не занимают экран во время решения. Профильные тесты 7/7 и TypeScript проходят. Опубликовано: `e0799047-e727-46e3-8a43-ead0bb122312`; upload 5234.80 KiB / gzip 1066.67 KiB; startup 135 ms.
+
+## EV coverage audit
+
+- `audit:mtt-ev` reports 1,100 indexed Full Hands, 1,000 complete postflop hands, and 4,379 covered postflop decisions/actions with no audit errors; maximum reported exploitability is 0.49512017% of pot.
+- The same audit reports only 50/1,100 covered preflop decision rows (100 actions). This is evidence that the original Full Hands library is not a complete preflop EV source; frequency-only rows must not be presented as numeric EV.
+- The 10,000 training pack remains structurally valid (10,000 unique IDs and strategic spots, 0 invalid), but structural validity is intentionally reported separately from numeric EV coverage.
