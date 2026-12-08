@@ -28,7 +28,7 @@ import { cardLabel, type Card } from '@/lib/cards'
 import { actionLabel } from '@/lib/fullHands'
 import { useLanguage } from '@/lib/i18n'
 import { readStoredXp, writeStoredXp } from '@/lib/playerProgress'
-import { triggerHaptic } from '@/lib/haptics'
+import { playPokerSound, triggerHaptic } from '@/lib/haptics'
 import {
   loadMttTournamentCatalog,
   nextTournamentCursor,
@@ -1187,6 +1187,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
 
   const answer = useCallback((action: Action) => {
     triggerHaptic(action === 'fold' ? 'warning' : 'light')
+    playPokerSound(action === 'fold' ? 'warning' : 'action')
     if (!hand || !decision || verdict) return
     if (action === 'fold') setBotRunning(false)
 
@@ -1289,6 +1290,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
 
   const answerDynamicSolver = useCallback((selected: number, actualAction?: SolverActionOverride, exact = true) => {
     triggerHaptic(actualAction?.kind === 'fold' ? 'warning' : 'light')
+    playPokerSound(actualAction?.kind === 'fold' ? 'warning' : actualAction?.kind === 'allin' ? 'street' : 'action')
     const dynamic = solverSession?.dynamic
     const decision = dynamic?.step?.decision
     if (
@@ -1404,6 +1406,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
 
   const answerFallbackAction = useCallback((choice: PrimaryPostflopAction) => {
     triggerHaptic(choice === 'fold' ? 'warning' : 'light')
+    playPokerSound(choice === 'fold' ? 'warning' : 'action')
     setSolverSession((current) => {
       if (current?.status !== 'hero' || !current.fallback || !current.dynamic) return current
       const fallback = current.fallback
