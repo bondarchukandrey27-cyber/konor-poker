@@ -394,3 +394,8 @@ Fallback KONOR теперь формирует локализованный ко
 - Engine evidence: 10,000 deterministic full preflop trajectories, 1,000 interactive legal multiway trajectories, 0 invalid preflop-pack records.
 - В текущей shell-сессии DNS-резолв внешнего Worker был временно недоступен; публикация Wrangler завершилась успешно, а опубликованный URL ранее подтверждён через браузерный smoke.
 
+## 2026-12-08 — payout display in mobile table
+
+- В multiway panel завершённый банк теперь показывает фактическую сумму распределённого pot до обнуления ledger (`bank distributed` / `банк розподілено`), поэтому пользователю не показывается misleading `0.0 BB`.
+- TypeScript и multiway fallback tests прошли; Cloudflare deployment `f30620d4-35b2-4dbc-ac25-62e0163af185`.
+
