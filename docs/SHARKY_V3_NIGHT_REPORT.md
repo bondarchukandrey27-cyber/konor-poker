@@ -399,3 +399,10 @@ Fallback KONOR теперь формирует локализованный ко
 - В multiway panel завершённый банк теперь показывает фактическую сумму распределённого pot до обнуления ledger (`bank distributed` / `банк розподілено`), поэтому пользователю не показывается misleading `0.0 BB`.
 - TypeScript и multiway fallback tests прошли; Cloudflare deployment `f30620d4-35b2-4dbc-ac25-62e0163af185`.
 
+## 2026-12-08 — exploratory multiway raise branches
+
+- Unsupported multiway decisions теперь сохраняют небольшую exploratory raise-ветвь, благодаря чему реальные live-траектории могут достигать re-raise/all-in узлов вместо искусственного fold/call-only завершения.
+- Ветка явно остаётся `strategyAvailable=false`: она не выдаётся за GTO, не получает EV и не используется для штрафа пользователя.
+- Добавлен воспроизводимый тест, подтверждающий фактический multiway raise.
+- Cloudflare deployment: version `d3ed001f-610c-4a6c-972c-20444e1d3b80`, Worker startup 164 ms.
+
