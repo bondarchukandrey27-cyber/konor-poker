@@ -622,3 +622,10 @@ Fallback KONOR теперь формирует локализованный ко
 - Regression evidence: full gate 62 files / 399 tests; challenge reward/reset test passed.
 - Published Cloudflare version: `eb486892-3722-4a18-a7df-983590bbee26`; assets 5233.21 KiB / gzip 1066.84 KiB; Worker startup 117 ms.
 
+## 2026-12-08 — challenge focus reward safety
+
+- Removed automatic focus XP from generic hand decisions. Focus rewards are now reserved for a verified weakest-street profile, preventing unsupported rewards from being shown when the profile has insufficient evidence.
+- Daily decision and weekly quality rewards remain persisted and one-time; challenge progress still survives reloads and UTC period changes.
+- Regression evidence: `trainingChallenges.test.ts` 5/5; TypeScript check passed.
+- Published Cloudflare version: `df9c826e-0bb7-48c8-88af-69b3005358c0`; assets 5233.07 KiB / gzip 1066.79 KiB.
+
