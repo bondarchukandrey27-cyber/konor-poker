@@ -325,5 +325,6 @@ Fallback KONOR теперь формирует локализованный ко
 - Режимы Academy, Poker Rush, Duel и Exam получили реальные стековые ограничения в setup игрового движка; Academy/Rush используют 6-max, остальные сохраняют поддерживаемые позиции и собственные стеки.
 - Профили применяются при фактической раздаче и перемешиваются движком, поэтому влияют на pot odds, короткие all-in ветви и доступные решения.
 - TypeScript и targeted MTT/multiway suite: 64 теста успешно.
-- Изменение пока локальное; публикация Cloudflare выполняется после полного quality gate.
+- Production build завершён успешно: `/play` 53.3 kB, First Load JS 186 kB; OpenNext bundle 5208.31 KiB (gzip 1056.35 KiB), Worker startup 113 ms.
+- После quality gate опубликовано на Cloudflare Worker `sharky-mini-app`: version `94b0ec14-7d18-4f27-9710-776e2d8cb23c`, URL `https://sharky-mini-app.bondarchukandrey27.workers.dev/play`.
 
