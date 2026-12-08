@@ -65,7 +65,7 @@ export function determineShowdownWinner(heroCards: readonly string[], villainCar
 /** Return all tied winners for a multiway showdown. Invalid or incomplete
  * cards return null so callers do not fabricate a winner. */
 export function determineMultiwayWinners(players: readonly (readonly string[])[], board: readonly string[]): number[] | null {
-  if (players.length < 2 || board.length < 5 || players.some((cards) => cards.length !== 2)) return null
+  if (players.length < 1 || board.length < 5 || players.some((cards) => cards.length !== 2)) return null
   const strengths = players.map((cards) => holdemStrength(cards, board))
   if (strengths.some((strength) => !strength)) return null
   const best = strengths.reduce<number[] | null>((current, strength) => !current || compareTuple(strength!, current) > 0 ? strength : current, null)

@@ -31,6 +31,8 @@ export interface SidePotPayout {
   shares: Record<string, number>
 }
 
+import { determineMultiwayWinners } from './holdemEvaluator'
+
 /** Split total committed chips into the main pot and side pots. Folded seats
  * contribute to the amount but are never eligible to win it. */
 export function buildSidePots(state: Pick<BettingState, 'seats'>): SidePot[] {
@@ -65,6 +67,21 @@ export function settleSidePots(
     settled.push({ pot, winners, shares })
   })
   return { payouts, pots: settled }
+}
+
+/** Evaluate and settle pots from actual showdown cards. Missing/invalid cards
+ * leave that pot unresolved instead of assigning a fabricated payout. */
+export function settleSidePotsAtShowdown(
+  pots: readonly SidePot[],
+  cardsBySeat: Readonly<Record<string, readonly string[]>>,
+  board: readonly string[],
+): { payouts: Record<string, number>; pots: SidePotPayout[] } {
+  const winnersByPot = pots.map((pot) => {
+    const eligible = pot.eligible.filter((id) => cardsBySeat[id]?.length === 2)
+    const winners = determineMultiwayWinners(eligible.map((id) => cardsBySeat[id]), board)
+    return winners?.map((index) => eligible[index]) ?? []
+  })
+  return settleSidePots(pots, winnersByPot)
 }
 
 export type PostflopAction =

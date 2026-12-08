@@ -11,6 +11,7 @@ import {
   nextBettingActor,
   refundUncalledContribution,
   settleSidePots,
+  settleSidePotsAtShowdown,
 } from './postflopBetting'
 
 const handStart = () => createBettingState([
@@ -44,6 +45,19 @@ describe('MTT postflop betting ledger', () => {
     const result = settleSidePots(buildSidePots(state), [ ['hero', 'caller'], ['deep', 'folded'], ['deep'] ])
     expect(result.payouts).toEqual({ hero: 20, caller: 20, deep: 25 })
     expect(result.pots[1].winners).toEqual(['deep'])
+  })
+
+  it('settles each pot from actual multiway showdown cards', () => {
+    const state = createBettingState([
+      { id: 'hero', stack: 0, committed: 10, streetCommitted: 10, allIn: true },
+      { id: 'caller', stack: 0, committed: 10, streetCommitted: 10, allIn: true },
+      { id: 'deep', stack: 20, committed: 30, streetCommitted: 10 },
+      { id: 'folded', stack: 20, committed: 15, streetCommitted: 0, folded: true },
+    ], 'river')
+    const result = settleSidePotsAtShowdown(buildSidePots(state), {
+      hero: ['As', 'Kd'], caller: ['Ah', 'Kc'], deep: ['2c', '3c'], folded: ['Qh', 'Qd'],
+    }, ['Qs', 'Jd', 'Ts', '4c', '5h'])
+    expect(result.payouts).toEqual({ hero: 20, caller: 20, deep: 25 })
   })
 
   it.each(['flop', 'turn', 'river'] as const)('waits for every live player after a %s bet', (street) => {
