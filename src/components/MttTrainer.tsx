@@ -1757,7 +1757,11 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
       // Keep the completed preflop shell alive while an interactive multiway
       // postflop fallback is awaiting Hero. It will be finalized only after
       // the fallback reaches a terminal showdown/uncontested result.
-      if (!hand.validFlop && multiwayPostflop && !multiwayPostflop.terminal) return
+      const multiwayParticipants = hand.seats.filter((seat) => seat.enteredPot && !seat.folded).length
+      const needsMultiwayPostflop = !hand.validFlop
+        && (hand.endReason === 'preflop-complete' || hand.endReason === 'all-in')
+        && multiwayParticipants >= 3
+      if (needsMultiwayPostflop && (!multiwayPostflop || !multiwayPostflop.terminal)) return
 
       if (
         hand.validFlop &&
