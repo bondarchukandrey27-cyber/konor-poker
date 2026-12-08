@@ -328,3 +328,9 @@ Fallback KONOR теперь формирует локализованный ко
 - Production build завершён успешно: `/play` 53.3 kB, First Load JS 186 kB; OpenNext bundle 5208.31 KiB (gzip 1056.35 KiB), Worker startup 113 ms.
 - После quality gate опубликовано на Cloudflare Worker `sharky-mini-app`: version `94b0ec14-7d18-4f27-9710-776e2d8cb23c`, URL `https://sharky-mini-app.bondarchukandrey27.workers.dev/play`.
 
+## 2026-12-08 — centralized training mode rules
+
+- Режимные правила вынесены в `src/lib/trainingModes.ts`: единый источник для числа мест, стартового стека, события и видимости тренера.
+- Добавлены 2 unit-теста на различия режимов и корректную длину stack overrides.
+- После 66 targeted-тестов и production/OpenNext build новая сборка опубликована: Cloudflare version `f43311b4-99fb-4d9f-8221-c4266e2049de`; Worker startup 112 ms; bundle 5208.61 KiB (gzip 1056.72 KiB).
+
