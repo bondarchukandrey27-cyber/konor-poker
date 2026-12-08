@@ -412,3 +412,8 @@ Fallback KONOR теперь формирует локализованный ко
 - The deterministic 10,000-trajectory test returned to 10,000/10,000 completed hands; the full `mttHandSim` suite is 59/59.
 - Cloudflare deployment: version `62a896d5-b4de-4479-9342-ed1c115fb6d2`.
 
+## 2026-12-08 — post-fix full quality gate
+
+- Full `npm run check` passed: 61 test files / 377 tests, TypeScript, localization audit (117 files) and 10,000-record preflop audit.
+- MTT engine: 10,000/10,000 deterministic full preflop trajectories and 1,000 interactive multiway trajectories completed without invalid stacks/cards.
+
