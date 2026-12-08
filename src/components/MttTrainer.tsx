@@ -27,6 +27,7 @@ import type { Stack } from '@/lib/scenarios'
 import { cardLabel, type Card } from '@/lib/cards'
 import { actionLabel } from '@/lib/fullHands'
 import { useLanguage } from '@/lib/i18n'
+import { readStoredXp, writeStoredXp } from '@/lib/playerProgress'
 import {
   loadMttTournamentCatalog,
   nextTournamentCursor,
@@ -383,8 +384,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
   }, [])
   useEffect(() => {
     try {
-      const stored = Number(window.localStorage.getItem('sharky-player-xp-v1') ?? 0)
-      if (Number.isFinite(stored) && stored >= 0) setSessionXp(Math.round(stored))
+      setSessionXp(readStoredXp(window.localStorage))
     } catch { /* XP animation still works for this session. */ }
   }, [])
   useEffect(() => {
@@ -1509,7 +1509,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
     const handXp = latestGrade === 'correct' ? 12 : latestGrade === 'partial' ? 7 : 3
     setSessionXp((value) => {
       const next = value + handXp
-      try { window.localStorage.setItem('sharky-player-xp-v1', String(next)) } catch { /* XP remains in memory. */ }
+      writeStoredXp(window.localStorage, next)
       return next
     })
     const activeEvent = trainingEvents().find((event) => event.active)
@@ -1519,7 +1519,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
         const next = Math.min(activeEvent.target, value + 1)
         if (value < activeEvent.target && next === activeEvent.target) setSessionXp((xp) => {
           const total = xp + activeEvent.rewardXp
-          try { window.localStorage.setItem('sharky-player-xp-v1', String(total)) } catch { /* Keep reward in memory. */ }
+          writeStoredXp(window.localStorage, total)
           return total
         })
         try { window.localStorage.setItem(`sharky-event-progress-v1:${activeEvent.id}:${week}`, String(next)) } catch { /* Event remains available in memory. */ }
