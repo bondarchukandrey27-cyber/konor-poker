@@ -98,6 +98,7 @@ import { dealPreflopTrainingSituation, filterUnseenTrainingSituations, nextTrain
 import { createOpponentPool, observeOpponent, opponentEffectiveSample, opponentNote, opponentStorageKey, resetOpponentMemory, type OpponentProfile } from '@/lib/intelligentOpponents'
 import { adaptPreflopRange, adaptiveRangeExplanation, type AdaptiveRangeMode } from '@/lib/adaptiveRanges'
 import { bossIdForTrainingMode, bossOpponents } from '@/lib/bossOpponents'
+import { modeStackOverrides, trainingModeRules } from '@/lib/trainingModes'
 import { postflopRangeWeights } from '@/lib/postflopRangeData'
 import { trainingEvents } from '@/lib/trainingEvents'
 import { XpGain } from './XpGain'
@@ -368,7 +369,8 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
   // constraints.  The stack profile is deliberately passed into the engine
   // (rather than only changing labels) so every mode produces a different
   // decision environment while preserving the supported 6/8-player seats.
-  const [players, setPlayers] = useState<PlayerCount>(mode === 'academy' || mode === 'rush' ? 6 : 8)
+  const modeRules = trainingModeRules(mode)
+  const [players, setPlayers] = useState<PlayerCount>(modeRules.players)
   const [rangeType, setRangeType] = useState<MttRangeType>('gto')
   const [seat, setSeat] = useState<Position | 'random'>('random')
   const [ranges, setRanges] = useState<MttRangeSets>({})
@@ -520,15 +522,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
   const setup: MttHandSetup = useMemo(() => ({
     players,
     rangeType,
-    stacks: mode === 'rush'
-      ? Array.from({ length: players }, () => 10)
-      : mode === 'academy'
-        ? Array.from({ length: players }, () => 40)
-        : mode === 'duel'
-          ? Array.from({ length: players }, () => 25)
-          : mode === 'exam'
-            ? Array.from({ length: players }, () => 30)
-            : undefined,
+    stacks: modeStackOverrides(mode, players),
     seat: seat === 'random' ? undefined : seat,
     // The live table may continue legal multiway preflop branches.  Solver
     // and batch generators keep their default heads-up-only safety gate.
@@ -681,7 +675,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
           // Each mode has a real training focus. Career follows the rotating event;
           // the other modes pin a compatible catalog slice instead of only changing
           // the label in the UI.
-          const modeEvent = mode === 'academy' ? 'bb-defense' : mode === 'duel' ? 'aggressor' : mode === 'rush' ? 'short-stack' : mode === 'exam' ? 'final-table' : undefined
+          const modeEvent = modeRules.eventId
           const activeEventId = modeEvent ?? trainingEvents().find((event) => event.active)?.id
           const selected = selectTournamentHand(catalog, players, seat, cursor, activeEventId)
           if (selected) {
@@ -2467,7 +2461,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
 
             {solverSession?.status === 'fallback-verdict' && solverSession.fallback && (
               <>
-                <KonorCoach hidden={mode === 'exam' && !hand.ended} rating="unavailable" personalAdvice={personalAdvice}
+                <KonorCoach hidden={modeRules.coachHiddenUntilEnd && !hand.ended} rating="unavailable" personalAdvice={personalAdvice}
                   action={solverSession.actions.at(-1)?.selected} position={solverSession.dynamic?.heroPosition ?? hand.hero}
                   street={solverSession.fallback.betting.street} evUnavailable
                   message={fallbackCoachMessage ?? coachStrategyMessage(null, solverSession.actions.at(-1)?.selected ?? '', 0, '', 0, false, solverSession.fallback.betting.street)} />
@@ -2480,7 +2474,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
               <div className="verdict">
                 <button className="btn btn--primary verdict__next" onClick={continueSolver}>{t('Continue this hand')}</button>
               </div>
-              <KonorCoach hidden={mode === 'exam' && !hand.ended}
+              <KonorCoach hidden={modeRules.coachHiddenUntilEnd && !hand.ended}
                 personalAdvice={personalAdvice}
                 rating={solverSession.verdict.tier ? (solverSession.verdict.tier === 'shark' || solverSession.verdict.tier === 'barracuda' ? 'green' : solverSession.verdict.tier === 'fish' ? 'red' : 'yellow') : 'unavailable'}
                 coachTier={solverSession.verdict.tier}
@@ -2507,7 +2501,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
               <div className="verdict">
                 <button className="btn btn--primary verdict__next" onClick={continueSolver}>{t('Continue along solver line')}</button>
               </div>
-              <KonorCoach hidden={mode === 'exam' && !hand.ended}
+              <KonorCoach hidden={modeRules.coachHiddenUntilEnd && !hand.ended}
                 personalAdvice={personalAdvice}
                 rating={solverSession.verdict.tier ? (solverSession.verdict.tier === 'shark' || solverSession.verdict.tier === 'barracuda' ? 'green' : solverSession.verdict.tier === 'fish' ? 'red' : 'yellow') : 'unavailable'}
                 coachTier={solverSession.verdict.tier}
@@ -2564,7 +2558,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
               <div className="verdict">
                 <strong>{t('Hand review')}</strong>
                 <span>{t('Review the price to call, your position and the actions before you. Stronger hands that call your bet and weaker hands that fold change whether the bet achieves its goal.')}</span>
-                {solverSession.actions.at(-1)?.grade === null && <KonorCoach hidden={mode === 'exam' && !hand.ended}
+                {solverSession.actions.at(-1)?.grade === null && <KonorCoach hidden={modeRules.coachHiddenUntilEnd && !hand.ended}
                   rating="yellow"
                   action={solverSession.actions.at(-1)?.selected}
                   position={solverSession.dynamic?.heroPosition ?? solverSession.spot?.heroPosition ?? hand.hero}
@@ -2608,7 +2602,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
               <>
                 {hand.ended && <div className="xp-row"><XpGain amount={handXp} totalXp={sessionXp} /></div>}
                 {adaptivePlan && <div className="verdict" role="status"><strong>{language === 'en' ? `KONOR noticed a repeated pattern in ${adaptivePlan.patternKey.replace(':', ' from ')}. Compare these hands with the chart and play the assigned situations.` : adaptivePlan.message}</strong><span>{adaptivePlan.errors}/{adaptivePlan.opportunities} {t('confirmed opportunities')} · {t('next situations')}: {adaptivePlan.similarSituationIds.length}</span><span>{t('Focus')}: {adaptivePlan.focusHands.join(', ')}</span>{adaptiveOutcome && <span>{language === 'en' ? (adaptiveOutcome === 'improved' ? 'Corrective practice is improving: recent exact decisions meet the target.' : 'Keep practicing this pattern: the recent exact decisions still need more consistency.') : (adaptiveOutcome === 'improved' ? 'Коригувальна практика покращується: останні точні рішення відповідають цілі.' : 'Продовжуй цю тему: останнім точним рішенням ще бракує стабільності.')}</span>}</div>}
-                <KonorCoach hidden={mode === 'exam' && !hand.ended}
+                <KonorCoach hidden={modeRules.coachHiddenUntilEnd && !hand.ended}
                   personalAdvice={personalAdvice}
                   rating={verdict.grade === null ? 'unavailable' : verdict.grade === 'correct' ? 'green' : verdict.grade === 'partial' ? 'yellow' : 'red'}
                   coachTier={verdict.decision.strategyAvailable === false ? undefined : preflopEvAssessment?.tier ?? assessStrategyFrequency(verdict.decision.weights[verdict.action] * 100).tier}
