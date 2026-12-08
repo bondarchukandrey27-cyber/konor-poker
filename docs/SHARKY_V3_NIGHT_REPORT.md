@@ -457,3 +457,10 @@ Fallback KONOR теперь формирует локализованный ко
 - Тесты: `mttPostflopFallback` 18/18, TypeScript без ошибок.
 - Cloudflare deployment: version `01764852-1b5d-4d24-ab26-ccdca93a1018`, Worker startup 94 ms.
 
+## 2026-12-08 — неповторение корректирующих ситуаций
+
+- Каждая успешно выданная префлоп-ситуация теперь сразу добавляется в персональный `dealt`-набор, включая назначенные корректирующие руки. Список сохраняется в localStorage пользователя.
+- Это закрывает сценарий, при котором незавершённая корректирующая серия могла после перезапуска снова выбрать ту же стратегическую ситуацию.
+- Targeted tests: preflop/adaptive 9/9, TypeScript без ошибок.
+- Cloudflare deployment: version `3ea70bed-fd7a-4ef0-aeca-f540c8251a6c`, Worker startup 173 ms.
+
