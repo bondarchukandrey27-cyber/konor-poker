@@ -412,6 +412,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
   const [preflopReplay, setPreflopReplay] = useState<{ actions: MttActionRecord[]; index: number; initial?: boolean; target?: MttHandState } | null>(null)
   const [botSpeed, setBotSpeed] = useState<BotSpeed>('normal')
   const [fallbackSizingAmount, setFallbackSizingAmount] = useState<number | null>(null)
+  const [preflopRaiseTarget, setPreflopRaiseTarget] = useState<number | null>(null)
   const botSpeedRef = useRef<BotSpeed>('normal')
   useEffect(() => { try { setBotSpeed(readBotSpeed(window.localStorage)) } catch { /* Keep normal speed. */ } }, [])
   useEffect(() => { try { window.localStorage.removeItem('sharky-mtt-opponent-notes-v1') } catch { /* Training works without browser storage. */ } }, [])
@@ -1191,7 +1192,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
       })
   }, [hand, hero, rangeType, players, solverSession, fullHandScript, tournamentSelection])
 
-  const answer = useCallback((action: Action) => {
+  const answer = useCallback((action: Action, raiseTarget?: number) => {
     triggerHaptic(action === 'fold' ? 'warning' : 'light')
     playPokerSound(action === 'fold' ? 'warning' : 'action')
     if (!hand || !decision || verdict) return
@@ -1221,7 +1222,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
 
     if (fullHandScript) {
       try {
-        const next = applyMttHeroActionStep(hand, setup, ranges, action, grade)
+        const next = applyMttHeroActionStep(hand, setup, ranges, action, grade, raiseTarget)
         const chosenAction = next.actionHistory.at(-1)
         if (chosenAction && ev) Object.assign(chosenAction, evHistoryFields(ev.action_evs, ev.frequencies, ev.actions.indexOf(action), ev.pot, ev.source), { solver_node_id: ev.node_key })
         if (chosenAction) {
@@ -1238,7 +1239,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
     }
 
     try {
-      const next = applyMttHeroActionStep(hand, setup, ranges, action, grade)
+      const next = applyMttHeroActionStep(hand, setup, ranges, action, grade, raiseTarget)
       const chosenAction = next.actionHistory.at(-1)
       if (chosenAction) Object.assign(chosenAction, { street: 'preflop', scenario: decision.scenario, grade, strategy_frequency: weights[action], preflop_error_categories: classifyPreflopErrors({ scenario: decision.scenario, hero: decision.position, actionWeights: weights }), personal_coach_event_id: `${personalHandIdRef.current}:preflop:${next.actionHistory.filter((item) => item.position === next.hero).length - 1}` })
       if (chosenAction && ev) Object.assign(chosenAction, evHistoryFields(ev.action_evs, ev.frequencies, ev.actions.indexOf(action), ev.pot, ev.source), { solver_node_id: ev.node_key })
@@ -2394,6 +2395,19 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
                   <button className="btn decision-button decision-button--call" onClick={() => answer('call')}>{Math.max(...hand.seats.map((seat) => seat.streetCommitted)) <= (hero.streetCommitted ?? 0) ? t('Check') : t('Call')}</button>
                   <button className="btn decision-button decision-button--raise" disabled={(hero.streetCommitted ?? 0) + hero.remainingStack <= Math.max(...hand.seats.map((seat) => seat.streetCommitted))} onClick={() => answer('raise')}>{t('Raise')}</button>
                 </div>
+                {(() => {
+                  const liveBet = Math.max(...hand.seats.map((seat) => seat.streetCommitted))
+                  const lastRaise = [...hand.actionHistory].reverse().find((item) => item.action === 'raise')
+                  const minTarget = Math.max(2, liveBet + (lastRaise && lastRaise.amount > 0 ? lastRaise.amount : Math.max(1, liveBet)))
+                  const maxTarget = hero.streetCommitted + hero.remainingStack
+                  if (maxTarget <= minTarget + 1e-9) return null
+                  const target = Math.min(maxTarget, Math.max(minTarget, preflopRaiseTarget ?? minTarget))
+                  return <div className="sizing-slider" aria-label={language === 'ua' ? 'Власний розмір префлоп рейзу' : 'Custom preflop raise size'}>
+                    <label htmlFor="preflop-raise-size">{language === 'ua' ? 'Розмір рейзу' : 'Raise size'}: <strong>{target.toFixed(1)} BB</strong></label>
+                    <input id="preflop-raise-size" type="range" min={minTarget} max={maxTarget} step="0.1" value={target} onChange={(event) => setPreflopRaiseTarget(Number(event.target.value))} />
+                    <button type="button" className="btn btn--compact" onClick={() => answer('raise', target)}>{language === 'ua' ? 'Застосувати' : 'Apply size'}</button>
+                  </div>
+                })()}
                 <p className="editor__help">
                   {decision.strategyAvailable === false
                     ? (language === 'ua' ? 'Легальні дії доступні, але перевіреного multiway-чарту для оцінки немає. Це рішення не оцінюється як помилка.' : 'Legal actions are available, but no verified multiway chart is available. This decision is not graded.')

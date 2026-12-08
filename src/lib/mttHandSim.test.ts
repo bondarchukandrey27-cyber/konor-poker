@@ -531,6 +531,19 @@ describe('interactive MTT trainer', () => {
     expect(next.ended || next.toAct !== actorIndex).toBe(true)
   })
 
+  it('applies a legal custom preflop raise target without inventing strategy data', async () => {
+    const sim = await import('./mttHandSim')
+    const rangeSets = loadRealMttGtoRanges()
+    const setup = { players: 6 as const, rangeType: 'gto' as const, seat: positionsFor(6)[0] }
+    const hand = sim.generateInteractiveMttHand(setup, rangeSets, seededRng(321), 1000).hand
+    const hero = hand.seats.find((seat) => seat.position === hand.hero)!
+    const target = Math.max(2, Math.max(...hand.seats.map((seat) => seat.streetCommitted)) + 1)
+    const next = sim.applyMttHeroActionStep(hand, setup, rangeSets, 'raise', null, target)
+    expect(next.actionHistory.find((item) => item.position === hand.hero)?.amount).toBeGreaterThan(0)
+    expect(next.seats.find((seat) => seat.position === hand.hero)!.streetCommitted).toBe(target)
+    expect(hero.remainingStack).toBeGreaterThan(0)
+  })
+
   it('does not act when it is Hero turn', async () => {
     const sim = await import('./mttHandSim')
     const rangeSets = loadRealMttGtoRanges()

@@ -285,6 +285,15 @@ function updatePot(state: MttHandState): number {
   )
 }
 
+function minimumRaiseTarget(state: MttHandState): number {
+  const bet = currentBet(state)
+  const lastRaise = [...state.actionHistory].reverse().find((item) => item.action === 'raise')
+  const increment = lastRaise && Number.isFinite(lastRaise.amount) && lastRaise.amount > 0
+    ? lastRaise.amount
+    : Math.max(1, bet)
+  return Math.max(2, bet + increment)
+}
+
 function startingEffectiveStack(
   hero: MttSeat,
   villain: MttSeat,
@@ -556,6 +565,7 @@ function applyAction(
   action: Action,
   decision: MttDecision,
   grade: 'correct' | 'partial' | 'wrong' | null = null,
+  raiseTarget?: number,
 ): MttHandState {
   const seats = state.seats.map((seat) => ({ ...seat }))
   const seat = seats[index]
@@ -602,15 +612,15 @@ function applyAction(
       seat.streetCommitted + available
 
     // A short all-in remains legal when the chart has no named raise size.
-    const requested = betSize(state, setup, decision) ?? maximumTarget
+    const requested = raiseTarget ?? betSize(state, setup, decision) ?? maximumTarget
 
     const target = Math.min(requested, maximumTarget)
 
-    if (target <= bet) {
+    if (target <= bet || (target < minimumRaiseTarget(state) && target < maximumTarget)) {
       return finish(
         next,
         'unsupported-action',
-        'The selected raise cannot exceed the current bet.',
+        'The selected raise is below the legal minimum raise.',
       )
     }
 
@@ -1046,6 +1056,7 @@ export function applyMttHeroActionStep(
   rangeSets: MttRangeSets,
   action: Action,
   grade: 'correct' | 'partial' | 'wrong' | null = null,
+  raiseTarget?: number,
 ): MttHandState {
   const decision = getMttHeroDecision(state, setup, rangeSets)
 
@@ -1054,7 +1065,7 @@ export function applyMttHeroActionStep(
   }
 
   const heroIndex = state.toAct
-  const next = applyAction(state, setup, heroIndex, action, decision, grade)
+  const next = applyAction(state, setup, heroIndex, action, decision, grade, raiseTarget)
 
   if (action === 'fold' && !next.ended) return finish(next, 'hero-fold')
 
