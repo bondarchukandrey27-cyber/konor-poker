@@ -161,3 +161,10 @@ Fallback KONOR теперь формирует локализованный ко
 - Added catalog exhaustion regression coverage; full check: 57 files / 362 tests passed.
 - Cloudflare version: `2040e20f-1491-48f4-a7d2-1528737eb7ce` (code commit `551fbe6`).
 
+## 2026-12-08 — event deck terminal state
+
+- Thematic MTT modes now calculate exhaustion against their filtered event deck, not the full catalog size.
+- When an event deck ends, the trainer reports completion instead of falling through to an unrelated random Full Hand.
+- Added event-deck count coverage; full check: 57 files / 362 tests passed.
+- Cloudflare version: `566363b8-e2ef-4c9e-8522-938f032c6e4b` (code commit `7924205`).
+
