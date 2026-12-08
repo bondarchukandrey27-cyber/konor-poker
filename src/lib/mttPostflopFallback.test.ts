@@ -104,6 +104,14 @@ describe('postflop continuation without a matching Solver EV', () => {
     const next = playFallbackPostflop(start, 0, custom!)
     expect(next.betting.seats[0].streetCommitted).toBeCloseTo(4.7)
   })
+
+  it('rejects custom sizes outside stack and minimum-raise bounds', () => {
+    const hand = startFallbackPostflop({ street: 'flop', pot: 6, bets: [0, 0], stacks: [5, 5], heroPlayer: 0, board: ['Qs', 'Jh', '2h'] })
+    expect(fallbackActionFromSolver(hand, 'bet', 0)).toBeNull()
+    expect(fallbackActionFromSolver(hand, 'bet', 6)).toBeNull()
+    expect(fallbackActionFromSolver(hand, 'raise', 0.5)).toBeNull()
+  })
+
   it('accepts a legal raise, waits for the bot, then reaches the next street', () => {
     const start = startFallbackPostflop({ street: 'flop', pot: 12, bets: [0, 3], stacks: [30, 27], heroPlayer: 0, board })
     const raise = fallbackLegalActions(start, 0).find((action) => action.kind === 'raise')!

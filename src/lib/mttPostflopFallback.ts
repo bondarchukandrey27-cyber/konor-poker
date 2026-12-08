@@ -71,8 +71,13 @@ export function fallbackActionFromSolver(hand: FallbackPostflopHand, kind: strin
   if (offered) return offered
   if ((kind !== 'bet' && kind !== 'raise') || amountTo === null) return null
   const current = hand.betting.seats[player].streetCommitted
+  const maxTo = current + Math.max(0, hand.betting.seats[player].stack)
+  const wager = liveBet(hand.betting)
+  const target = Number(amountTo)
+  if (!Number.isFinite(target) || target <= wager + 1e-9 || target > maxTo + 1e-9) return null
+  if (kind === 'raise' && target < wager + Math.max(hand.betting.lastFullRaise, 1) - 1e-9) return null
   return { kind, amountTo, amount: amountTo - current,
-    fullRaise: amountTo - liveBet(hand.betting) >= hand.betting.lastFullRaise } as PostflopAction
+    fullRaise: amountTo - wager >= hand.betting.lastFullRaise } as PostflopAction
 }
 
 export function fallbackBoard(hand: FallbackPostflopHand): string[] {
