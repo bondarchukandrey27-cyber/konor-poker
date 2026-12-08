@@ -64,6 +64,25 @@ export interface MttFullHandIndex {
   hands: MttFullHandIndexEntry[]
 }
 
+export interface MttFullHandPreflopEvIndex {
+  version: 1
+  source: 'mtt-full-hands'
+  count: number
+  policy: 'exact-terminal-only'
+  nodes: Array<{
+    handId: string
+    decisionIndex: number
+    stack: Stack
+    players: PlayerCount
+    hero: Position
+    villain?: Position
+    scenario: string
+    handClass?: string
+    evSource: 'terminal-all-in-equity'
+    nodeKey: string
+  }>
+}
+
 /** Return terminal preflop EV only for the exact archived state. */
 export function exactMttFullHandPreflopEv(
   script: MttFullHandScript | null | undefined,
@@ -126,6 +145,10 @@ export function normalizeMttFullHandBoards(hand: MttFullHandScript): MttFullHand
 
 export function loadMttFullHandIndex(): Promise<MttFullHandIndex> {
   return loadJson<MttFullHandIndex>(`${BASE}/index.json`)
+}
+
+export function loadMttFullHandPreflopEvIndex(): Promise<MttFullHandPreflopEvIndex> {
+  return loadJson<MttFullHandPreflopEvIndex>(`${BASE}/preflop-ev-index.json`)
 }
 
 export function loadMttFullHand(id: string): Promise<MttFullHandScript> {

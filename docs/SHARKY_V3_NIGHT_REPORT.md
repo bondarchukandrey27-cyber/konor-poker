@@ -894,3 +894,9 @@ Fallback KONOR теперь формирует локализованный ко
 - TypeScript и MTT-тесты: 64/64.
 - Опубликовано на Cloudflare Worker `9ba82e38-f19e-4d01-92b0-9c37456e1ef5`.
 
+## 2026-12-09 — отдельный индекс exact preflop EV
+
+- Создан воспроизводимый `scripts/build-mtt-preflop-ev-index.mjs` и статический `public/mtt-full-hands/preflop-ev-index.json`.
+- Индекс содержит ровно 50 узлов с provenance `terminal-all-in-equity` и политикой `exact-terminal-only`; 10 000 chart-only ситуаций в него не попадают.
+- Добавлен типизированный загрузчик и регрессионная проверка индекса: 8/8 профильных тестов.
+

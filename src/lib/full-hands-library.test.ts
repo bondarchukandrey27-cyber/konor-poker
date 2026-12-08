@@ -88,6 +88,13 @@ describe('production MTT Full Hands library', () => {
     expect(streetCoverage.river).toBeGreaterThan(0)
     expect(exactPreflopEv).toBe(50)
   }, 30_000)
+
+  it('keeps an explicit index for the exact terminal preflop EV subset', () => {
+    const directory = path.resolve(process.cwd(), 'public', 'mtt-full-hands')
+    const evIndex = JSON.parse(readFileSync(path.join(directory, 'preflop-ev-index.json'), 'utf8')) as { version: number; source: string; count: number; policy: string; nodes: unknown[] }
+    expect(evIndex).toMatchObject({ version: 1, source: 'mtt-full-hands', count: 50, policy: 'exact-terminal-only' })
+    expect(evIndex.nodes).toHaveLength(50)
+  })
 })
 
 describe('solver event board ordering', () => {
