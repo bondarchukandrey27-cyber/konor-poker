@@ -213,6 +213,7 @@ const ua: Record<string, string> = {
   '{{position}} to act': 'Хід {{position}}',
   '{{hero}} vs {{villain}} · generated flop{{message}}': '{{hero}} проти {{villain}} · згенерований флоп{{message}}',
   '{{hero}} vs {{villain}} · {{street}} · supported board Q♠ J♥ 2♥': '{{hero}} проти {{villain}} · {{street}} · підтримуваний борд Q♠ J♥ 2♥',
+  '{{hero}} vs {{villain}} · {{street}} · supported board {{board}}': '{{hero}} проти {{villain}} · {{street}} · підтримуваний борд {{board}}',
   'Bet to {{amount}} BB': 'Бет до {{amount}} BB', 'Raise to {{amount}} BB': 'Рейз до {{amount}} BB',
   'Bet {{amount}}bb': 'Бет {{amount}} bb', 'Raise to {{amount}}bb': 'Рейз до {{amount}} bb',
   'All-in {{amount}}bb': 'Олл-ін {{amount}} bb', 'Call {{amount}}bb': 'Кол {{amount}} bb',

@@ -2277,7 +2277,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
                   {solverSession?.dynamic
                     ? t('{{hero}} vs {{villain}} · generated flop{{message}}', { hero: solverSession.dynamic.heroPosition, villain: solverSession.dynamic.villainPosition, message: '' })
                     : solverSession?.spot
-                    ? t('{{hero}} vs {{villain}} · {{street}} · supported board Q♠ J♥ 2♥', { hero: solverSession.spot.heroPosition, villain: solverSession.spot.villainPosition, street: t(solverSession.play?.street ?? 'flop') })
+                    ? t('{{hero}} vs {{villain}} · {{street}} · supported board {{board}}', { hero: solverSession.spot.heroPosition, villain: solverSession.spot.villainPosition, street: t(solverSession.play?.street ?? 'flop'), board: (solverSession.spot.board ?? []).map(displayCard).join(' ') })
                     : solverSession?.message
                       ? t('Review this hand using its pot, position and action history')
                       : hand.ended
