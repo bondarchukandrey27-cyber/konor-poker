@@ -231,3 +231,12 @@ Fallback KONOR теперь формирует локализованный ко
 - Cloudflare production build succeeded. Published version: `081a5517-09e0-4b01-a810-28bdfd2f0cac` (code commit `1be4314`).
 - Limitation remains explicit: this engine is not yet wired into the main MTT Trainer postflop UI and has no solver-backed multiway EV.
 
+## 2026-12-08 — multiway postflop trainer integration
+
+- Completed multiway preflop hands with three or more active players now open the new postflop fallback panel in MTT Trainer instead of ending immediately.
+- The panel reveals the generated legal board street by street, offers the actual legal action set to Hero, advances virtual opponents through legal check/call/fold responses, and displays evaluator-confirmed main/side-pot payouts.
+- The panel explicitly labels exact EV as unavailable for this educational fallback; no solver frequency is used for grading.
+- Multiway state is reset on every new deal to prevent payout or board leakage between hands.
+- Full check: 58 files / 368 tests passed; localization and 10,000-situation audits passed.
+- Cloudflare production build succeeded. Published version: `8461ee3f-6ed6-4b26-97ec-00e08656bec7` (code commit `8e340f0`).
+
