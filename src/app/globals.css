@@ -674,6 +674,9 @@ button {
   border-radius: 10px;
 }
 
+.speed-control { margin: 8px 0; color: var(--muted); font-size: .78rem; }
+.speed-control summary { width: fit-content; cursor: pointer; padding: 5px 9px; border: 1px solid var(--border); border-radius: 999px; background: var(--card-2); color: var(--text); }
+
 .score {
   display: flex;
   justify-content: space-around;
