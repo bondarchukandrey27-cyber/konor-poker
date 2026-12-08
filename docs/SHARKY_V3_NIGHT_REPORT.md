@@ -260,3 +260,10 @@ Fallback KONOR теперь формирует локализованный ко
 - Targeted multiway tests: 60 passed; full quality gate: 58 files / 368 tests passed.
 - Published version: `57c7a5d3-2bf9-4295-95f2-817f52abbbfa` (code commit `78473a3`).
 
+## 2026-12-08 — immediate multiway all-in settlement
+
+- If every postflop participant is already all-in, the multiway session now settles immediately instead of exposing an actionless panel.
+- Evaluator-based showdown and main/side-pot payout conservation remain the only source of the result.
+- Full quality gate: 58 files / 369 tests passed.
+- Published version: `024f1934-dfb1-4873-8776-2602e269c65a` (code commit `8631fd3`).
+
