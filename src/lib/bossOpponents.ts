@@ -15,8 +15,8 @@ export function bossOpponents(xp: number, completedTournaments: number): BossOpp
 
 export const bossCatalog = BOSSES
 
-export function bossIdForTrainingMode(mode: 'academy' | 'career' | 'exam'): 'range-architect' | 'pressure-engine' | 'final-table-fox' {
-  return mode === 'academy' ? 'range-architect' : mode === 'career' ? 'final-table-fox' : 'pressure-engine'
+export function bossIdForTrainingMode(mode: 'academy' | 'career' | 'duel' | 'rush' | 'exam'): 'range-architect' | 'pressure-engine' | 'final-table-fox' {
+  return mode === 'academy' ? 'range-architect' : mode === 'career' || mode === 'rush' ? 'final-table-fox' : 'pressure-engine'
 }
 
 /** Educational exploit model, not a solver/GTO strategy. It modifies a supplied legal baseline only. */

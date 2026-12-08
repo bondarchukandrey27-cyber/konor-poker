@@ -14,7 +14,7 @@ export function PlayPage() {
       <TopNav active="play" setupParams={new URLSearchParams()} />
       <section className="card" aria-label={t('Training mode')}>
         <div className="actions">
-          {([['academy', t('Academy')], ['career', t('Career')], ['exam', t('Exam')]] as const).map(([value, label]) => <button key={value} type="button" className={`btn ${mode === value ? 'btn--primary' : ''}`} onClick={() => setMode(value)}>{label}</button>)}
+          {([['academy', t('Academy')], ['career', t('Career')], ['duel', languageLabel(t, 'Duel')], ['rush', languageLabel(t, 'Poker Rush')], ['exam', t('Exam')]] as const).map(([value, label]) => <button key={value} type="button" className={`btn ${mode === value ? 'btn--primary' : ''}`} onClick={() => setMode(value)}>{label}</button>)}
         </div>
         {mode === 'exam' && <p className="editor__help">{t('Exam mode hides Coach explanations until the hand is complete.')}</p>}
       </section>
@@ -24,4 +24,8 @@ export function PlayPage() {
       </footer>
     </main>
   )
+}
+
+function languageLabel(t: (key: string, params?: Record<string, string | number>) => string, value: string): string {
+  return t(value)
 }

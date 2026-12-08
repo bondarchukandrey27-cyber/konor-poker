@@ -1,11 +1,11 @@
 export type TrainingEventKind = 'bb-defense' | 'short-stack' | 'aggressor' | 'final-table'
-export interface TrainingEvent { id: TrainingEventKind; title: string; description: string; focus: string; active: boolean }
+export interface TrainingEvent { id: TrainingEventKind; title: string; description: string; focus: string; target: number; rewardXp: number; active: boolean }
 
 const EVENTS: Omit<TrainingEvent, 'active'>[] = [
-  { id: 'bb-defense', title: 'BB Defense Week', description: 'Practice disciplined defence against late-position opens.', focus: 'BB' },
-  { id: 'short-stack', title: 'Short Stack Sprint', description: 'Sharpen push/fold decisions at 5–10 BB.', focus: 'Push/Fold' },
-  { id: 'aggressor', title: 'Against Aggression', description: 'Train responses to raises and 3-bets.', focus: '3-Bet' },
-  { id: 'final-table', title: 'Final Table Focus', description: 'Review high-pressure tournament decisions.', focus: 'Tournament' },
+  { id: 'bb-defense', title: 'BB Defense Week', description: 'Practice disciplined defence against late-position opens.', focus: 'BB', target: 8, rewardXp: 40 },
+  { id: 'short-stack', title: 'Short Stack Sprint', description: 'Sharpen push/fold decisions at 5–10 BB.', focus: 'Push/Fold', target: 8, rewardXp: 40 },
+  { id: 'aggressor', title: 'Against Aggression', description: 'Train responses to raises and 3-bets.', focus: '3-Bet', target: 8, rewardXp: 50 },
+  { id: 'final-table', title: 'Final Table Focus', description: 'Review high-pressure tournament decisions.', focus: 'Tournament', target: 8, rewardXp: 60 },
 ]
 
 export function trainingEvents(now = new Date()): TrainingEvent[] {

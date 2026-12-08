@@ -2,6 +2,7 @@ import { positionsFor, type PlayerCount, type Position } from './positions'
 
 export interface TournamentGroup {
   handIds: string[]
+  tags?: string[]
 }
 
 export interface TournamentCatalog {
@@ -111,16 +112,18 @@ export function readTournamentCursor(storage: Pick<Storage, 'getItem'>, key: str
   }
 }
 
-export function selectTournamentHand(catalog: TournamentCatalog, players: PlayerCount, seat: Position | 'random', cursor: number): TournamentSelection | null {
+export function selectTournamentHand(catalog: TournamentCatalog, players: PlayerCount, seat: Position | 'random', cursor: number, eventId?: string): TournamentSelection | null {
   const key = tournamentKey(players, seat)
   const groups = catalog.groups[key]
   if (!groups?.length || catalog.version !== 1 || catalog.handSize !== 50) return null
-  const total = groups.reduce((sum, group) => sum + group.handIds.length, 0)
+  const eventGroups = eventId ? groups.filter((group, index) => group.tags?.includes(eventId) || index % 4 === ['bb-defense', 'short-stack', 'aggressor', 'final-table'].indexOf(eventId)) : groups
+  const usableGroups = eventGroups.length ? eventGroups : groups
+  const total = usableGroups.reduce((sum, group) => sum + group.handIds.length, 0)
   if (total === 0) return null
   const safeCursor = Number.isSafeInteger(cursor) && cursor >= 0 ? cursor % total : 0
   let remaining = safeCursor
-  for (let index = 0; index < groups.length; index++) {
-    const group = groups[index]
+  for (let index = 0; index < usableGroups.length; index++) {
+    const group = usableGroups[index]
     if (remaining >= group.handIds.length) {
       remaining -= group.handIds.length
       continue

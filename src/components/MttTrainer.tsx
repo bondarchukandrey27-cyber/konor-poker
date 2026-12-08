@@ -337,7 +337,7 @@ function displayCard(text: string): Card {
   }
 }
 
-export type TrainingMode = 'academy' | 'career' | 'exam'
+export type TrainingMode = 'academy' | 'career' | 'duel' | 'rush' | 'exam'
 
 export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
   const { t, language } = useLanguage()
@@ -629,7 +629,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
           const cursor = (advance && activeTournamentKeyRef.current === key) || completedStored
             ? nextTournamentCursor(catalog, key, stored)
             : stored
-          const selected = selectTournamentHand(catalog, players, seat, cursor)
+          const selected = selectTournamentHand(catalog, players, seat, cursor, trainingEvents().find((event) => event.active)?.id)
           if (selected) {
             const script = await loadMttFullHand(selected.handId)
             tournamentCursorRef.current.set(key, selected.cursor)
@@ -2028,7 +2028,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
               <strong>{tournamentName(tournamentSelection.number)}</strong>
               <span>{t('Training tournament · virtual opponents')}</span>
             </div>}
-            {activeTrainingEvent && <div className="event-strip"><strong>★ {language === 'ua' ? ({ 'BB Defense Week': 'Тиждень захисту BB', 'Short Stack Sprint': 'Спринт коротких стеків', 'Against Aggression': 'Проти агресії', 'Final Table Focus': 'Фокус фінального столу' } as Record<string, string>)[activeTrainingEvent.title] : activeTrainingEvent.title}</strong><span>{language === 'ua' ? ({ 'BB Defense Week': 'Тренуй захист великого блайнда', 'Short Stack Sprint': 'Тренуй рішення push/fold', 'Against Aggression': 'Тренуй відповіді на рейзи й 3-бети', 'Final Table Focus': 'Тренуй рішення під турнірним тиском' } as Record<string, string>)[activeTrainingEvent.title] : activeTrainingEvent.description}</span></div>}
+            {activeTrainingEvent && <div className="event-strip"><strong>★ {language === 'ua' ? ({ 'BB Defense Week': 'Тиждень захисту BB', 'Short Stack Sprint': 'Спринт коротких стеків', 'Against Aggression': 'Проти агресії', 'Final Table Focus': 'Фокус фінального столу' } as Record<string, string>)[activeTrainingEvent.title] : activeTrainingEvent.title}</strong><span>{language === 'ua' ? ({ 'BB Defense Week': 'Тренуй захист великого блайнда', 'Short Stack Sprint': 'Тренуй рішення push/fold', 'Against Aggression': 'Тренуй відповіді на рейзи й 3-бети', 'Final Table Focus': 'Тренуй рішення під турнірним тиском' } as Record<string, string>)[activeTrainingEvent.title] : activeTrainingEvent.description}</span><small>{language === 'ua' ? `Ціль: ${Math.min(activeTrainingEvent.target, tournamentSelection?.handNumber ?? 0)}/${activeTrainingEvent.target} · Нагорода: ${activeTrainingEvent.rewardXp} XP` : `Goal: ${Math.min(activeTrainingEvent.target, tournamentSelection?.handNumber ?? 0)}/${activeTrainingEvent.target} · Reward: ${activeTrainingEvent.rewardXp} XP`}</small></div>}
 
             <div className="score" style={{ marginBottom: 12 }}>
               <div className="score__item">
