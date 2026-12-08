@@ -844,6 +844,28 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
     })
   }, [multiwayPostflop, hand, setup])
 
+  useEffect(() => {
+    if (!multiwayPostflop || multiwayPostflop.terminal || !hand || multiwayPostflop.nextPlayer === hand.hero) return
+    const timer = window.setTimeout(() => {
+      setMultiwayPostflop((current) => {
+        if (!current || current.terminal || !current.nextPlayer || current.nextPlayer === hand.hero) return current
+        const legal = multiwayLegalActions(current)
+        const profile = setup.opponents?.[current.nextPlayer as Position]
+        const seat = current.betting.seats.find((item) => item.id === current.nextPlayer)
+        const due = seat ? Math.max(0, Math.max(...current.betting.seats.map((item) => item.streetCommitted)) - seat.streetCommitted) : 0
+        const score = postflopBehaviorScore(profile, current.betting.street, { stack: seat?.stack, pot: current.betting.pot, facingBet: due })
+        const action = score >= 0.12
+          ? legal.find((item) => item.kind === 'raise' || item.kind === 'bet' || item.kind === 'allin')
+            ?? legal.find((item) => item.kind === 'call' || item.kind === 'check')
+          : legal.find((item) => item.kind === 'check')
+            ?? legal.find((item) => item.kind === 'call')
+            ?? legal.find((item) => item.kind === 'fold')
+        return action ? playMultiwayPostflopAction(current, action) : current
+      })
+    }, botDelayMs(botSpeed))
+    return () => window.clearTimeout(timer)
+  }, [multiwayPostflop, hand, setup, botSpeed])
+
   // A completed heads-up MTT preflop hand may continue through the one
   // postflop spot currently present in the Rust export.
   useEffect(() => {
