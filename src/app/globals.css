@@ -795,6 +795,10 @@ button {
 .event-strip { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px 12px; margin: 8px 0 12px; padding: 8px 11px; border: 1px solid rgba(242,201,76,.35); border-radius: 9px; background: linear-gradient(100deg, rgba(64,49,14,.72), var(--control)); }
 .event-strip strong { color: #f2c94c; font-size: .82rem; }
 .event-strip span { color: var(--muted); font-size: .75rem; }
+.event-strip__progress { flex: 1 1 100%; width: 100%; height: 6px; accent-color: #f2c94c; border-radius: 999px; overflow: hidden; }
+.event-strip__progress::-webkit-progress-bar { background: rgba(255,255,255,.1); border-radius: 999px; }
+.event-strip__progress::-webkit-progress-value { background: linear-gradient(90deg, #16c79a, #f2c94c); border-radius: 999px; }
+.event-strip__progress::-moz-progress-bar { background: linear-gradient(90deg, #16c79a, #f2c94c); border-radius: 999px; }
 .xp-row { display: flex; justify-content: center; margin: 8px 0 2px; }
 
 .tournament-finish { text-align: center; padding: 30px 18px; }
