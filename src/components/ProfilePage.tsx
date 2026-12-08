@@ -13,6 +13,7 @@ import { careerWorld } from '@/lib/careerWorld'
 import { bossOpponents } from '@/lib/bossOpponents'
 import { skillRating } from '@/lib/skillRating'
 import { leagueDivision, leagueLabel } from '@/lib/skillLeague'
+import { collectionsFor } from '@/lib/collections'
 
 interface Bucket {
   hands: number
@@ -118,6 +119,10 @@ export function ProfilePage() {
               <section className="card">
                 <h2>{language === 'ua' ? 'Боси тренування' : 'Training bosses'}</h2>
                 <div className={styles.table}>{bossOpponents(data.stats.xp, data.tournaments?.length ?? 0).map((boss) => <div className={styles.tableRow} key={boss.id}><strong>{boss.unlocked ? '◉' : '○'} {language === 'ua' ? ({ 'Range Architect': 'Архітектор діапазонів', 'Pressure Engine': 'Двигун тиску', 'Final Table Fox': 'Лис фінального столу' } as Record<string, string>)[boss.title] : boss.title}</strong><span>{boss.unlocked ? (language === 'ua' ? 'Доступний' : 'Available') : (language === 'ua' ? `Потрібно ${boss.requiredXp} XP і ${boss.requiredTournaments} турнірів` : `${boss.requiredXp} XP and ${boss.requiredTournaments} tournaments required`)}</span></div>)}</div>
+              </section>
+              <section className="card">
+                <h2>{language === 'ua' ? 'Колекції' : 'Collections'}</h2>
+                <div className={styles.table}>{collectionsFor({ xp: data.stats.xp, hands: data.stats.hands, completedTournaments: data.tournaments?.length ?? 0 }).map((item) => <div className={styles.tableRow} key={item.id}><strong>{item.unlocked ? '◉' : '○'} {language === 'ua' ? ({ 'Academy felt': 'Академічний стіл', 'Pro felt': 'Професійний стіл', 'Champion cards': 'Карти чемпіона' } as Record<string, string>)[item.title] : item.title}</strong><span>{item.unlocked ? (language === 'ua' ? 'Відкрито' : 'Unlocked') : (language === 'ua' ? item.description.replace('Complete your first hand.', 'Завершіть першу роздачу.').replace('Reach 2,200 XP.', 'Досягніть 2200 XP.').replace('Complete five tournaments.', 'Завершіть п’ять турнірів.') : item.description)}</span></div>)}</div>
               </section>
               <section className="card">
                 <h2>{language === 'ua' ? 'Рейтинг майстерності' : 'Skill rating'}</h2>
