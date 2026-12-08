@@ -432,7 +432,6 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
   const [preflopReplay, setPreflopReplay] = useState<{ actions: MttActionRecord[]; index: number; initial?: boolean; target?: MttHandState } | null>(null)
   const [botSpeed, setBotSpeed] = useState<BotSpeed>('normal')
   const [soundEnabled, setSoundEnabled] = useState(true)
-  const [fallbackSizingAmount, setFallbackSizingAmount] = useState<number | null>(null)
   const botSpeedRef = useRef<BotSpeed>('normal')
   const dealGenerationRef = useRef(0)
   // PlayPage keeps MttTrainer mounted while the user switches modes. Reset
@@ -1573,32 +1572,6 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
     })
   }, [solverSession, hand, fullHandScript])
 
-  const answerFallbackAction = useCallback((choice: PrimaryPostflopAction) => {
-    triggerHaptic(choice === 'fold' ? 'warning' : 'light')
-    playPokerSound(choice === 'fold' ? 'warning' : 'action')
-    setSolverSession((current) => {
-      if (current?.status !== 'hero' || !current.fallback || !current.dynamic) return current
-      const fallback = current.fallback
-      const actions = fallbackLegalActions(fallback, fallback.heroPlayer)
-      const action = actions.find((item) => choice === 'fold' ? item.kind === 'fold'
-        : choice === 'check-call' ? item.kind === 'check' || item.kind === 'call'
-          : item.kind === 'bet' || item.kind === 'raise') ?? (choice === 'bet-raise' ? actions.find((item) => item.kind === 'allin') : undefined)
-      if (!action) return current
-      const next = playFallbackPostflop(fallback, fallback.heroPlayer, action)
-      return { ...current, fallback: next, dynamic: displayFallbackHand(current.dynamic, next,
-        next.showdownWinner === 'hero' ? current.dynamic.heroPosition : next.showdownWinner === 'villain' ? current.dynamic.villainPosition : next.showdownWinner === 'split' ? 'split' : fullHandScript?.postflop.result?.winner === 'split' ? 'split'
-          : fullHandScript?.postflop.result?.winner === 'hero' ? current.dynamic.heroPosition
-            : fullHandScript?.postflop.result?.winner === 'villain' ? current.dynamic.villainPosition : undefined),
-        status: 'fallback-verdict', actions: [...current.actions, {
-          personal_coach_event_id: `${personalHandIdRef.current}:postflop:${current.actions.length}`,
-          action_kind: action.kind, street: fallback.betting.street,
-          title: `${current.dynamic.heroPosition} · ${fallback.betting.street}`,
-          selected: 'amountTo' in action ? `${action.kind} to ${action.amountTo.toFixed(1)} BB` : action.kind,
-          expected: '', grade: null, probabilities: [], options: [],
-        }] }
-    })
-  }, [fullHandScript])
-
   const continueSolver = useCallback(() => {
     const dynamic = solverSession?.dynamic
     if (solverSession?.status === 'fallback-verdict' && solverSession.fallback) {
@@ -2541,34 +2514,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
 
             {solverSession?.status === 'hero' && solverSession.fallback && (
               <>
-              <div className={`actions decision-grid ${decisionGridClass(3)}`} style={{ marginTop: 16 }}>
-                {PRIMARY_POSTFLOP_ACTIONS.map((choice) => {
-                  const legal = fallbackLegalActions(solverSession.fallback!, solverSession.fallback!.heroPlayer)
-                  const available = choice === 'fold' ? legal.some((action) => action.kind === 'fold')
-                    : choice === 'check-call' ? legal.some((action) => action.kind === 'check' || action.kind === 'call')
-                      : legal.some((action) => action.kind === 'bet' || action.kind === 'raise' || action.kind === 'allin')
-                  return <button key={choice} className={`btn decision-button decision-button--${choice === 'fold' ? 'fold' : choice === 'check-call' ? 'call' : 'raise'}`}
-                    disabled={!available} onClick={() => answerFallbackAction(choice)}
-                  >{primaryActionLabel(choice, legal, t, callAmount(solverSession.fallback!.betting, String(solverSession.fallback!.heroPlayer)))}</button>
-                })}
-              </div>
-              <div className="actions actions--row actions--sizing" aria-label={t('Available bet sizes')}>
-                {fallbackLegalActions(solverSession.fallback, solverSession.fallback.heroPlayer).filter((action) => 'amountTo' in action).map((action) => <button key={`${action.kind}-${action.amountTo}`} type="button" className="btn btn--compact" onClick={() => answerLegalWithoutSolverSize(action.kind, action.amountTo)}>{action.kind === 'allin' ? t('All-in') : `${action.kind === 'raise' ? t('Raise') : t('Bet')} ${action.amountTo.toFixed(1)} BB`}</button>)}
-              </div>
-              {(() => {
-                const legalSizes = fallbackLegalActions(solverSession.fallback!, solverSession.fallback!.heroPlayer).filter((action): action is Extract<typeof action, { amountTo: number }> => 'amountTo' in action)
-                const sizes = legalSizes.filter((action) => action.kind !== 'allin')
-                if (sizes.length === 0) return null
-                const min = Math.min(...sizes.map((action) => action.amountTo))
-                const allInTarget = legalSizes.find((action) => action.kind === 'allin')?.amountTo
-                // Expose the whole legal full-raise interval, not just the
-                // two quick presets. Keep a small gap below all-in because
-                // all-in itself is offered as a separate action.
-                const max = allInTarget !== undefined ? Math.max(min, allInTarget - 0.1) : Math.max(...sizes.map((action) => action.amountTo))
-                if (max <= min + 1e-9) return null
-                const value = Math.min(max, Math.max(min, fallbackSizingAmount ?? min))
-                return <div className="sizing-slider"><label htmlFor="fallback-size">{language === 'ua' ? 'Власний розмір' : 'Custom size'}: <strong>{value.toFixed(1)} BB</strong></label><input id="fallback-size" type="range" min={min} max={max} step="0.1" value={value} onChange={(event) => setFallbackSizingAmount(Number(event.target.value))} /><button type="button" className="btn btn--compact" onClick={() => { const action = sizes.reduce((best, candidate) => Math.abs(candidate.amountTo - value) < Math.abs(best.amountTo - value) ? candidate : best, sizes[0]); answerLegalWithoutSolverSize(action.kind, value) }}>{language === 'ua' ? 'Застосувати розмір' : 'Use size'}</button></div>
-              })()}
+              <div className="verdict" role="status"><span>{language === 'ua' ? 'Перевіреного EV для цієї постфлоп-гілки немає, тому дії приховано. Це рішення не оцінюється.' : 'Verified EV is unavailable for this postflop branch, so actions are hidden and this spot is not graded.'}</span><button className="btn btn--primary verdict__next" onClick={finalizeCurrentHand}>{language === 'ua' ? 'Пропустити ситуацію' : 'Skip situation'}</button></div>
               </>
             )}
 
