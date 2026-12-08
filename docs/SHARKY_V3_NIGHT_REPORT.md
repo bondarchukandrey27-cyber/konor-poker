@@ -423,3 +423,10 @@ Fallback KONOR теперь формирует локализованный ко
 - 17 postflop fallback tests passed, including 10,000 deterministic postflop trajectories and collision checks.
 - Cloudflare deployment: version `4db3b773-d048-4a0a-8d82-97413e98cc26`, Worker startup 188 ms.
 
+## 2026-12-08 — concrete postflop KONOR context
+
+- Automatic KONOR requests from `MttTrainer` now send the actual solver/fallback street and visible board cards instead of hardcoded `preflop`.
+- This lets the algorithmic fallback and Groq explanation distinguish flop/turn/river context while preserving unavailable-EV honesty.
+- Targeted API/postflop tests: 20 passed; TypeScript passed.
+- Cloudflare deployment: version `14923875-1204-4dda-8a83-aa843d2db027`, Worker startup 105 ms.
+
