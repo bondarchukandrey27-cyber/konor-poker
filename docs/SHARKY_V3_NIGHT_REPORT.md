@@ -53,3 +53,10 @@ Fallback KONOR теперь формирует локализованный ко
 - Проверка: `npm run typecheck`; `npx vitest run src/lib/postflopBetting.test.ts src/lib/holdemEvaluator.test.ts` — 17/17 тестов.
 - Cloudflare deploy: `sharky-mini-app`, версия `499a1fe5-3083-44f4-bf68-13765c6264bd`, адрес `https://sharky-mini-app.bondarchukandrey27.workers.dev/play`.
 
+## 2026-12-08 — deterministic side-pot settlement
+
+- Добавлен `settleSidePots`: распределяет каждый main/side pot только между переданными eligible-победителями и корректно делит split-pot.
+- Слой ставок не вычисляет силу рук самостоятельно: победители должны приходить из evaluator, что исключает выдуманный showdown.
+- Проверка: TypeScript и `postflopBetting.test.ts` — 15/15; полный `npm run check` — 57 файлов, 353 теста.
+- Cloudflare deploy: версия `5f86c2c9-2117-40f3-927f-6b1623110d7c`.
+
