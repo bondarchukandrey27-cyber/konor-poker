@@ -376,6 +376,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
   const [ranges, setRanges] = useState<MttRangeSets>({})
   const [loadedRangeType, setLoadedRangeType] = useState<MttRangeType | null>(null)
   const [loading, setLoading] = useState(true)
+  const [showWelcome, setShowWelcome] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [hand, setHand] = useState<MttHandState | null>(null)
   const [handAnimationId, setHandAnimationId] = useState(0)
@@ -400,6 +401,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
   }, [])
   useEffect(() => {
     try {
+      setShowWelcome(window.localStorage.getItem('sharky-onboarding-v1') !== '1')
       setSessionXp(readStoredXp(window.localStorage))
       setSoundEnabled(window.localStorage.getItem('sharky-sound-enabled-v1') !== '0')
       const storedTournaments = Number(window.localStorage.getItem('sharky-completed-tournaments-v1') ?? 0)
@@ -2275,6 +2277,11 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
 
   return (
     <>
+      {showWelcome && !hand && <section className="card onboarding-card" role="dialog" aria-labelledby="sharky-welcome-title">
+        <div className="range-card__head"><div className="range-card__title"><h2 id="sharky-welcome-title">{language === 'ua' ? 'Вітаємо у SHARKY' : 'Welcome to SHARKY'}</h2><span>{language === 'ua' ? 'KONOR поруч під час кожного рішення.' : 'KONOR stays with you through every decision.'}</span></div></div>
+        <p>{language === 'ua' ? 'Грай за столом, отримуй XP за підтверджені якісні рішення та виконуй тематичні події. Після важливих помилок KONOR покаже конкретну причину й наступний крок.' : 'Play at the table, earn XP for confirmed quality decisions and complete themed events. After meaningful mistakes, KONOR explains the exact reason and next step.'}</p>
+        <button className="btn btn--primary" onClick={() => { setShowWelcome(false); try { window.localStorage.setItem('sharky-onboarding-v1', '1') } catch { /* Optional onboarding preference. */ } void deal(false) }}>{language === 'ua' ? 'Почати першу роздачу' : 'Start the first hand'}</button>
+      </section>}
       <section className="card">
         <div className="range-card__head">
           <div className="range-card__title">

@@ -799,6 +799,8 @@ button {
 .event-strip__progress::-webkit-progress-bar { background: rgba(255,255,255,.1); border-radius: 999px; }
 .event-strip__progress::-webkit-progress-value { background: linear-gradient(90deg, #16c79a, #f2c94c); border-radius: 999px; }
 .event-strip__progress::-moz-progress-bar { background: linear-gradient(90deg, #16c79a, #f2c94c); border-radius: 999px; }
+.onboarding-card { border-color: rgba(22,199,154,.45); background: linear-gradient(135deg, rgba(8,56,70,.92), var(--card-2)); }
+.onboarding-card p { max-width: 58ch; color: var(--muted); line-height: 1.5; }
 .xp-row { display: flex; justify-content: center; margin: 8px 0 2px; }
 
 .tournament-finish { text-align: center; padding: 30px 18px; }
