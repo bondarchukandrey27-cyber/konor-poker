@@ -267,3 +267,9 @@ Fallback KONOR теперь формирует локализованный ко
 - Full quality gate: 58 files / 369 tests passed.
 - Published version: `024f1934-dfb1-4873-8776-2602e269c65a` (code commit `8631fd3`).
 
+## 2026-12-08 — multiway bot pacing
+
+- Added a paced effect for bot-first multiway postflop states. Bots now act automatically until Hero's turn or a terminal payout, using the same profile/price-aware legal response policy as Hero-driven branches.
+- Full quality gate: 58 files / 369 tests passed.
+- Published version: `0e3a9f41-0f28-4816-ba21-9c21863f9a83` (code commit `9be48e6`).
+
