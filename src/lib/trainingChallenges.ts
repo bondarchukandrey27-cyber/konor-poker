@@ -16,12 +16,12 @@ export type ChallengeLanguage = 'ua' | 'en'
 function dayKey(date: Date): string { return date.toISOString().slice(0, 10) }
 
 /** Deterministic, non-destructive challenges derived from verified saved decisions. */
-export function challengesFor(date: Date, stats: { decisions: number; correctDecisions: number; byStreet?: Record<string, { decisions: number; correctDecisions: number }> }, stage: CareerStage, language: ChallengeLanguage = 'en'): TrainingChallenge[] {
+export function challengesFor(date: Date, stats: { decisions: number; correctDecisions: number; dailyDecisions?: number; weeklyCorrectDecisions?: number; byStreet?: Record<string, { decisions: number; correctDecisions: number }> }, stage: CareerStage, language: ChallengeLanguage = 'en'): TrainingChallenge[] {
   const key = dayKey(date)
   const dailyTarget = 5
   const weeklyTarget = 20
-  const dailyProgress = Math.min(dailyTarget, Math.max(0, stats.decisions))
-  const weeklyProgress = Math.min(weeklyTarget, Math.max(0, stats.correctDecisions))
+  const dailyProgress = Math.min(dailyTarget, Math.max(0, stats.dailyDecisions ?? stats.decisions))
+  const weeklyProgress = Math.min(weeklyTarget, Math.max(0, stats.weeklyCorrectDecisions ?? stats.correctDecisions))
   const street = Object.entries(stats.byStreet ?? {}).sort((a, b) => a[1].correctDecisions / Math.max(1, a[1].decisions) - b[1].correctDecisions / Math.max(1, b[1].decisions))[0]?.[0] ?? 'flop'
   const ua = language === 'ua'
   const streetLabel: Record<string, string> = { preflop: 'префлоп', flop: 'флоп', turn: 'терн', river: 'рівер' }

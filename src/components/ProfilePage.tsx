@@ -25,7 +25,7 @@ interface Bucket {
 }
 interface ProfileResponse {
   profile: { display_name: string | null; username: string | null; avatar_url: string | null }
-  stats: Bucket & { accuracy: number | null; byPosition: Record<string, Bucket>; byStreet: Record<string, Bucket>; ratedDecisions: number; evLossBb: number; xp: number; rank: string; ratingCounts: { green: number; yellow: number; red: number }; creatureCounts: { fish: number; octopus: number; dolphin: number; barracuda: number; shark: number }; archetype?: { name: string; decisions: number; aggression: number | null; participation: number | null } }
+  stats: Bucket & { accuracy: number | null; byPosition: Record<string, Bucket>; byStreet: Record<string, Bucket>; ratedDecisions: number; evLossBb: number; xp: number; rank: string; dailyDecisions?: number; weeklyCorrectDecisions?: number; ratingCounts: { green: number; yellow: number; red: number }; creatureCounts: { fish: number; octopus: number; dolphin: number; barracuda: number; shark: number }; archetype?: { name: string; decisions: number; aggression: number | null; participation: number | null } }
   tournaments?: { number: number; completedAt: string; hands: number; correct: number; wrong: number; evLossBb: number; handDetails: { id: string | number; date: string; correct: boolean | null; actions: unknown[] }[] }[]
 }
 
