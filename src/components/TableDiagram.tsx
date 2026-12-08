@@ -140,7 +140,20 @@ useEffect(() => {
 return (
 <div className="table-wrap">
 <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={language === 'ua' ? `Стіл на ${players} гравців, герой ${hero}` : `Table with ${players} players, hero ${hero}`}>
-<ellipse        cx={CX}        cy={CY}        rx={RX}        ry={RY}        fill="none"        stroke="var(--accent)"        strokeWidth={1.5}      />
+    <defs>
+      <radialGradient id="table-felt" cx="50%" cy="42%" r="70%">
+        <stop offset="0%" stopColor="#164f4d" />
+        <stop offset="72%" stopColor="#0d383d" />
+        <stop offset="100%" stopColor="#08242d" />
+      </radialGradient>
+      <linearGradient id="table-rail" x1="0" x2="0" y1="0" y2="1">
+        <stop offset="0%" stopColor="#d5aa52" />
+        <stop offset="48%" stopColor="#7e5728" />
+        <stop offset="100%" stopColor="#3b2818" />
+      </linearGradient>
+    </defs>
+    <ellipse cx={CX} cy={CY} rx={RX + 5} ry={RY + 5} fill="url(#table-rail)" stroke="#e5c978" strokeWidth={1} />
+    <ellipse cx={CX} cy={CY} rx={RX} ry={RY} fill="url(#table-felt)" stroke="var(--accent)" strokeWidth={1.5} />
     {winner && winner !== 'split' && <ellipse className="table-winner-ring" cx={CX} cy={CY} rx={RX - 5} ry={RY - 5} fill="none" stroke="var(--ok)" strokeWidth={2} />}
 
     {pot !== undefined && (
