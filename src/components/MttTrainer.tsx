@@ -2237,10 +2237,16 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
                 {fallbackLegalActions(solverSession.fallback, solverSession.fallback.heroPlayer).filter((action) => 'amountTo' in action).map((action) => <button key={`${action.kind}-${action.amountTo}`} type="button" className="btn btn--compact" onClick={() => answerLegalWithoutSolverSize(action.kind, action.amountTo)}>{action.kind === 'allin' ? t('All-in') : `${action.kind === 'raise' ? t('Raise') : t('Bet')} ${action.amountTo.toFixed(1)} BB`}</button>)}
               </div>
               {(() => {
-                const sizes = fallbackLegalActions(solverSession.fallback!, solverSession.fallback!.heroPlayer).filter((action): action is Extract<typeof action, { amountTo: number }> => 'amountTo' in action && action.kind !== 'allin')
-                if (sizes.length < 2) return null
+                const legalSizes = fallbackLegalActions(solverSession.fallback!, solverSession.fallback!.heroPlayer).filter((action): action is Extract<typeof action, { amountTo: number }> => 'amountTo' in action)
+                const sizes = legalSizes.filter((action) => action.kind !== 'allin')
+                if (sizes.length === 0) return null
                 const min = Math.min(...sizes.map((action) => action.amountTo))
-                const max = Math.max(...sizes.map((action) => action.amountTo))
+                const allInTarget = legalSizes.find((action) => action.kind === 'allin')?.amountTo
+                // Expose the whole legal full-raise interval, not just the
+                // two quick presets. Keep a small gap below all-in because
+                // all-in itself is offered as a separate action.
+                const max = allInTarget !== undefined ? Math.max(min, allInTarget - 0.1) : Math.max(...sizes.map((action) => action.amountTo))
+                if (max <= min + 1e-9) return null
                 const value = Math.min(max, Math.max(min, fallbackSizingAmount ?? min))
                 return <div className="sizing-slider"><label htmlFor="fallback-size">{language === 'ua' ? 'Власний розмір' : 'Custom size'}: <strong>{value.toFixed(1)} BB</strong></label><input id="fallback-size" type="range" min={min} max={max} step="0.1" value={value} onChange={(event) => setFallbackSizingAmount(Number(event.target.value))} /><button type="button" className="btn btn--compact" onClick={() => { const action = sizes.reduce((best, candidate) => Math.abs(candidate.amountTo - value) < Math.abs(best.amountTo - value) ? candidate : best, sizes[0]); answerLegalWithoutSolverSize(action.kind, value) }}>{language === 'ua' ? 'Застосувати розмір' : 'Use size'}</button></div>
               })()}
