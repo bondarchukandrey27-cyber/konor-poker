@@ -382,6 +382,12 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
     return () => { cancelled = true }
   }, [])
   useEffect(() => {
+    try {
+      const stored = Number(window.localStorage.getItem('sharky-player-xp-v1') ?? 0)
+      if (Number.isFinite(stored) && stored >= 0) setSessionXp(Math.round(stored))
+    } catch { /* XP animation still works for this session. */ }
+  }, [])
+  useEffect(() => {
     let cancelled = false
     loadPreflopTrainingPack().then((pack) => { if (!cancelled) setPreflopPack(pack) }).catch(() => { /* Existing Full Hands remain available. */ })
     return () => { cancelled = true }
@@ -1500,13 +1506,22 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
     if (advancingHandRef.current) return
     advancingHandRef.current = true
     const latestGrade = [...fullHandActionsRef.current, ...(solverSession?.actions ?? [])].map((item) => item.grade).filter((grade): grade is Grade => grade !== null).at(-1)
-    setSessionXp((value) => value + (latestGrade === 'correct' ? 12 : latestGrade === 'partial' ? 7 : 3))
+    const handXp = latestGrade === 'correct' ? 12 : latestGrade === 'partial' ? 7 : 3
+    setSessionXp((value) => {
+      const next = value + handXp
+      try { window.localStorage.setItem('sharky-player-xp-v1', String(next)) } catch { /* XP remains in memory. */ }
+      return next
+    })
     const activeEvent = trainingEvents().find((event) => event.active)
     if (activeEvent) {
       const week = Math.floor(Date.now() / (7 * 24 * 60 * 60 * 1000))
       setEventProgress((value) => {
         const next = Math.min(activeEvent.target, value + 1)
-        if (value < activeEvent.target && next === activeEvent.target) setSessionXp((xp) => xp + activeEvent.rewardXp)
+        if (value < activeEvent.target && next === activeEvent.target) setSessionXp((xp) => {
+          const total = xp + activeEvent.rewardXp
+          try { window.localStorage.setItem('sharky-player-xp-v1', String(total)) } catch { /* Keep reward in memory. */ }
+          return total
+        })
         try { window.localStorage.setItem(`sharky-event-progress-v1:${activeEvent.id}:${week}`, String(next)) } catch { /* Event remains available in memory. */ }
         return next
       })
