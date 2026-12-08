@@ -2155,6 +2155,11 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
     if (!hand || !decision || !equityTable || decision.strategyAvailable === false) return false
     return terminalMttPreflopEv(hand, setup, ranges, decision, equityTable) !== undefined
   }, [hand, decision, equityTable, setup, ranges])
+  const preflopEvActions = useMemo(() => {
+    if (!hand || !decision || !equityTable || decision.strategyAvailable === false) return new Set<Action>()
+    const ev = terminalMttPreflopEv(hand, setup, ranges, decision, equityTable)
+    return new Set(ev?.actions ?? [])
+  }, [hand, decision, equityTable, setup, ranges])
   const preflopEvAssessment = preflopEv && verdict
     ? assessActionEv(preflopEv.action_evs, preflopEv.frequencies, preflopEv.actions.indexOf(verdict.action), preflopEv.pot)
     : null
@@ -2633,9 +2638,9 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
             {decision && !verdict && !hand.ended && (
               <>
                 {preflopActionEvReady ? <div className={`actions decision-grid ${decisionGridClass(3)}`} style={{ marginTop: 16 }}>
-                  {Math.max(...hand.seats.map((seat) => seat.streetCommitted)) > (hero.streetCommitted ?? 0) && <button className="btn decision-button decision-button--fold" onClick={() => answer('fold')}>{t('Fold')}</button>}
-                  <button className="btn decision-button decision-button--call" onClick={() => answer('call')}>{Math.max(...hand.seats.map((seat) => seat.streetCommitted)) <= (hero.streetCommitted ?? 0) ? t('Check') : t('Call')}</button>
-                  {(hero.streetCommitted ?? 0) + hero.remainingStack > Math.max(...hand.seats.map((seat) => seat.streetCommitted)) && <button className="btn decision-button decision-button--raise" onClick={() => answer('raise')}>{t('Raise')}</button>}
+                  {preflopEvActions.has('fold') && <button className="btn decision-button decision-button--fold" onClick={() => answer('fold')}>{t('Fold')}</button>}
+                  {preflopEvActions.has('call') && <button className="btn decision-button decision-button--call" onClick={() => answer('call')}>{Math.max(...hand.seats.map((seat) => seat.streetCommitted)) <= (hero.streetCommitted ?? 0) ? t('Check') : t('Call')}</button>}
+                  {preflopEvActions.has('raise') && <button className="btn decision-button decision-button--raise" onClick={() => answer('raise')}>{t('Raise')}</button>}
                 </div> : <div className="verdict" role="status"><span>{language === 'ua' ? 'Розрахунок EV для цієї ситуації ще не готовий. Дії приховано, щоб не оцінювати рішення без математики.' : 'EV for this situation is not ready yet. Actions are hidden so an unpriced decision is never graded.'}</span><button className="btn btn--primary verdict__next" onClick={finalizeCurrentHand}>{language === 'ua' ? 'Пропустити ситуацію' : 'Skip situation'}</button></div>}
                 <p className="editor__help">
                   {decision.strategyAvailable === false
