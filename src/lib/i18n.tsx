@@ -241,7 +241,7 @@ Object.assign(ua, {
   'GAME SETUP': 'НАЛАШТУВАННЯ ГРИ', 'Stack': 'Стек', 'MTT stack depth.': 'Глибина стеку МТТ.',
   'How solver strategies are simplified into a chart.': 'Як стратегії solver спрощені до діапазону.',
   'Open size': 'Розмір відкриття', 'Open size.': 'Розмір відкриття.', 'THEME': 'ТЕМА', 'Select theme': 'Оберіть тему',
-  'Customize setup': 'Налаштувати гру',
+  'Customize setup': 'Налаштувати гру', 'Table sounds': 'Звуки столу',
   'Players': 'Гравці', 'Format': 'Формат', 'Your seat': 'Ваша позиція', 'Random': 'Випадково',
   'Full hands are generated from the Cash 100bb PTO charts at a 6-max table.': 'Повні роздачі згенеровані за кеш-діапазонами PTO 100 BB для столу 6-max.',
   'PTO charts play one action per hand, so every question has a single right answer. Mixed charts grade a less frequent action as partially correct.': 'У PTO кожна рука має одну дію, тому в кожному запитанні одна правильна відповідь. У змішаних діапазонах менш часта дія оцінюється як частково правильна.',

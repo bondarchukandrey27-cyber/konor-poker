@@ -401,6 +401,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
   useEffect(() => {
     try {
       setSessionXp(readStoredXp(window.localStorage))
+      setSoundEnabled(window.localStorage.getItem('sharky-sound-enabled-v1') !== '0')
       const storedTournaments = Number(window.localStorage.getItem('sharky-completed-tournaments-v1') ?? 0)
       if (Number.isSafeInteger(storedTournaments) && storedTournaments >= 0) setCompletedTournamentCount(storedTournaments)
     } catch { /* XP animation still works for this session. */ }
@@ -425,6 +426,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
   const [scriptPreflopIndex, setScriptPreflopIndex] = useState(0)
   const [preflopReplay, setPreflopReplay] = useState<{ actions: MttActionRecord[]; index: number; initial?: boolean; target?: MttHandState } | null>(null)
   const [botSpeed, setBotSpeed] = useState<BotSpeed>('normal')
+  const [soundEnabled, setSoundEnabled] = useState(true)
   const [fallbackSizingAmount, setFallbackSizingAmount] = useState<number | null>(null)
   const [preflopRaiseTarget, setPreflopRaiseTarget] = useState<number | null>(null)
   const botSpeedRef = useRef<BotSpeed>('normal')
@@ -2734,6 +2736,14 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
       <details className="card play-settings">
         <summary>{t('Customize setup')}</summary>
         <div className="play-settings__content">
+          <label className="field" style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+            <input type="checkbox" checked={soundEnabled} onChange={(event) => {
+              const enabled = event.target.checked
+              setSoundEnabled(enabled)
+              try { window.localStorage.setItem('sharky-sound-enabled-v1', enabled ? '1' : '0') } catch { /* Optional preference. */ }
+            }} />
+            <span className="field__label" style={{ margin: 0 }}>{t('Table sounds')}</span>
+          </label>
           <div className="field" style={{ marginBottom: 12 }}>
           <div className="field__label">{t('Players')}</div>
           <div className="actions">
