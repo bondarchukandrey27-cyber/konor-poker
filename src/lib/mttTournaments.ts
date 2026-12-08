@@ -132,6 +132,9 @@ export function selectTournamentHand(catalog: TournamentCatalog, players: Player
   const usableGroups = eventGroups.length ? eventGroups : groups
   const total = usableGroups.reduce((sum, group) => sum + group.handIds.length, 0)
   if (total === 0) return null
+  // A completed deck is terminal. Do not silently wrap to the first hand;
+  // callers can explicitly start a new cycle after showing the user a result.
+  if (!Number.isSafeInteger(cursor) || cursor < 0 || cursor >= total) return null
   const eventOffset = eventId === 'bb-defense' ? 1 : eventId === 'short-stack' ? 2 : eventId === 'aggressor' ? 3 : eventId === 'final-table' ? 4 : 0
   const safeCursor = Number.isSafeInteger(cursor) && cursor >= 0 ? (cursor + eventOffset) % total : eventOffset % total
   let remaining = safeCursor
@@ -156,7 +159,11 @@ export function selectTournamentHand(catalog: TournamentCatalog, players: Player
 
 export function nextTournamentCursor(catalog: TournamentCatalog, key: string, cursor: number): number {
   const total = catalog.groups[key]?.reduce((sum, group) => sum + group.handIds.length, 0) ?? 0
-  return total ? (cursor + 1) % total : 0
+  return total ? Math.min(total, Math.max(0, cursor) + 1) : 0
+}
+
+export function tournamentHandCount(catalog: TournamentCatalog, key: string): number {
+  return catalog.groups[key]?.reduce((sum, group) => sum + group.handIds.length, 0) ?? 0
 }
 
 export function loadMttTournamentCatalog(): Promise<TournamentCatalog> {

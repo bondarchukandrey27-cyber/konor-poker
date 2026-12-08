@@ -39,6 +39,7 @@ import {
   recordTournamentHand,
   readTournamentProgress,
   tournamentTotals,
+  tournamentHandCount,
   type TournamentProgress,
   tournamentStorageKey,
   type TournamentSelection,
@@ -677,6 +678,10 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
             setSolverSession(null)
             setError(null)
             savedHandRef.current = null
+            return
+          }
+          if (cursor >= tournamentHandCount(catalog, key)) {
+            setError(t('This training tournament deck is complete. Start a new tournament cycle to review these hands again.'))
             return
           }
         } catch {
