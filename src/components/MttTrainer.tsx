@@ -88,7 +88,7 @@ import {
 } from '@/lib/mttSolverClient'
 import { resolvePostflopChoice, PRIMARY_POSTFLOP_ACTIONS, type PrimaryPostflopAction } from '@/lib/postflopActionChoices'
 import { buildSidePots, callAmount, settleSidePotsAtShowdown } from '@/lib/postflopBetting'
-import { chooseFallbackBotAction, completeFallbackBoard, fallbackActionFromSolver, fallbackBoard, fallbackLegalActions, playFallbackPostflop, postflopBehaviorScore, startFallbackPostflop, type FallbackPostflopHand } from '@/lib/mttPostflopFallback'
+import { chooseFallbackBotAction, completeFallbackBoard, fallbackActionFromSolver, fallbackBoard, playFallbackPostflop, postflopBehaviorScore, startFallbackPostflop, type FallbackPostflopHand } from '@/lib/mttPostflopFallback'
 import { assessActionEv, assessStrategyFrequency, evHistoryFields, type EvHistoryFields } from '@/lib/strategyAssessment'
 import { loadPreflopEquityTable, terminalMttPreflopEv, type PreflopEquityTable, type MttTerminalEv } from '@/lib/mttPreflopEv'
 import { botDelayMs, readBotSpeed, saveBotSpeed, type BotSpeed } from '@/lib/botPacing'
@@ -1487,60 +1487,6 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
     })
   }, [solverSession, fullHandScript])
 
-  const answerLegalWithoutSolverSize = useCallback((kind: string, amountTo?: number) => {
-    if (solverSession?.status !== 'hero' || !hand) return
-    const currentStreet = solverSession.dynamic?.step?.decision?.street ?? solverSession.play?.street ?? 'flop'
-    const title = `${hand.hero} · ${currentStreet}`
-    setSolverSession((current) => {
-      if (current?.status !== 'hero') return current
-      const heroPlayer: 0 | 1 = current.dynamic ? current.dynamic.heroIsOop ? 0 : 1 : hand.hero === 'BB' ? 0 : 1
-      const bets = current.dynamic?.bets ?? current.play?.bets ?? { oop: 0, ip: 0 }
-      const side: 'oop' | 'ip' = heroPlayer === 0 ? 'oop' : 'ip'
-      const available = current.dynamic?.stacks[heroPlayer] ?? Math.max(0,
-        (hand.seats.find((seat) => seat.position === hand.hero)?.remainingStack ?? 0) - (current.play?.invested[side] ?? 0))
-      const villainPosition = current.dynamic?.villainPosition ?? current.spot?.villainPosition ?? hand.seats.find((seat) => seat.position !== hand.hero && seat.enteredPot && !seat.folded)?.position ?? 'BB'
-      const stacks: [number, number] = current.dynamic?.stacks ?? [0, 1].map((player) => {
-        const position = player === heroPlayer ? hand.hero : villainPosition
-        const seat = hand.seats.find((item) => item.position === position)
-        const invested = current.play?.invested[player === 0 ? 'oop' : 'ip'] ?? 0
-        return Math.max(0, (seat?.remainingStack ?? 0) - invested)
-      }) as [number, number]
-      stacks[heroPlayer] = current.dynamic?.stacks[heroPlayer] ?? available
-      const board = fullHandScript?.board ?? current.spot?.board ?? current.dynamic?.board ?? current.dynamic?.flop ?? []
-      const blocked = hand.seats.flatMap((seat) => seat.cards.map((card) => `${card.rank}${card.suit}`))
-      const fallback = startFallbackPostflop({ street: currentStreet as 'flop' | 'turn' | 'river',
-        pot: current.dynamic?.pot ?? current.play?.pot ?? hand.pot, bets: [bets.oop, bets.ip], stacks,
-        heroPlayer, board: completeFallbackBoard(board, blocked),
-        holeCards: [hand.hero, villainPosition].map((position) => hand.seats.find((seat) => seat.position === position)?.cards.map((card) => `${card.rank}${card.suit}`) ?? []) as [string[], string[]] })
-      const legalCandidates = fallbackLegalActions(fallback, heroPlayer).filter((candidate) => candidate.kind === kind)
-      const exactAction = legalCandidates.find((candidate) => !('amountTo' in candidate) || amountTo === undefined || Math.abs(candidate.amountTo - amountTo) < 1e-6)
-      // The slider may choose a legal full-raise size that is not one of the
-      // two quick presets. Preserve that amount instead of silently snapping
-      // to the nearest preset; fallbackActionFromSolver validates the minimum
-      // raise, stack cap and action kind before it reaches the ledger.
-      const action = exactAction ?? (amountTo === undefined ? undefined : fallbackActionFromSolver(fallback, kind, amountTo))
-      if (!action) return current
-      const next = playFallbackPostflop(fallback, heroPlayer, action)
-      const baseDynamic = current.dynamic ?? { flop: board.slice(0, 3), bets, pot: fallback.betting.pot, stacks,
-        heroPosition: hand.hero, villainPosition, heroIsOop: heroPlayer === 0 }
-      const winner = fullHandScript?.postflop.result?.winner
-      const showdownWinner = winner === 'split' ? 'split'
-        : winner === 'hero' ? baseDynamic.heroPosition
-          : winner === 'villain' ? baseDynamic.villainPosition : undefined
-      return {
-        ...current, dynamic: displayFallbackHand(baseDynamic, next, next.showdownWinner === 'hero' ? baseDynamic.heroPosition : next.showdownWinner === 'villain' ? baseDynamic.villainPosition : next.showdownWinner === 'split' ? 'split' : showdownWinner), fallback: next,
-        scripted: undefined, play: undefined, decision: undefined, status: 'fallback-verdict', verdict: undefined,
-        actions: [...current.actions, {
-          personal_coach_event_id: `${personalHandIdRef.current}:postflop:${current.actions.length}`,
-          action_kind: kind, street: currentStreet, title,
-          selected: 'amountTo' in action ? `${kind} to ${action.amountTo.toFixed(1)} BB` : kind,
-          expected: '', grade: null, probabilities: [], options: [],
-        }],
-        message: undefined,
-      }
-    })
-  }, [solverSession, hand, fullHandScript])
-
   const continueSolver = useCallback(() => {
     const dynamic = solverSession?.dynamic
     if (solverSession?.status === 'fallback-verdict' && solverSession.fallback) {
@@ -2197,6 +2143,8 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
   }, [solverSession, hand, hero, shownBoard, language])
   const displayedAction = [...fullHandActionsRef.current, ...(solverSession?.actions ?? [])].at(-1)
   const handXp = xpForDecision(verdict?.grade ?? displayedAction?.grade ?? null, verdict?.ev ? verdict.ev.action_ev_losses[verdict.ev.actions.indexOf(verdict.action)] : displayedAction?.ev_loss_bb, verdict ? verdict.decision.weights[verdict.action] : displayedAction?.strategy_frequency)
+  const dynamicEvAvailable = dynamicDecision?.action_evs?.some((value) => Number.isFinite(value)) ?? false
+  const staticEvAvailable = staticDecision?.action_evs?.some((value) => Number.isFinite(value)) ?? false
   if (loading) {
     return <section className="card"><p>{t('Loading MTT {{type}} ranges…', { type: rangeType.toUpperCase() })}</p></section>
   }
@@ -2420,10 +2368,9 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
                     return <button
                       key={choice}
                       className={`btn decision-button decision-button--${choice === 'fold' ? 'fold' : choice === 'check-call' ? 'call' : 'raise'}`}
-                      disabled={!resolved.legal}
+                      disabled={!resolved.legal || resolved.index === null}
                       onClick={() => {
                         if (resolved.index !== null) answerDynamicSolver(resolved.index)
-                        else if (resolved.fallback) answerLegalWithoutSolverSize(resolved.fallback.kind, 'amountTo' in resolved.fallback ? resolved.fallback.amountTo : undefined)
                       }}
                     >{primaryActionLabel(choice, dynamicDecision.actions, t,
                       Math.min(solverSession.dynamic!.stacks[dynamicDecision.player], Math.max(0,
@@ -2432,6 +2379,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
                   })}
                 </div>
                 <p className="editor__help">{t('Experimental MTT solve using ranges reconstructed from this hand’s preflop actions. Payout pressure (ICM) is not included yet.')}</p>
+                {!dynamicEvAvailable && <div className="verdict" role="status"><span>{language === 'ua' ? 'Перевіреного EV для цієї гілки немає, тому непідтверджені дії вимкнено.' : 'Verified EV is unavailable for this branch, so unpriced actions are disabled.'}</span><button className="btn btn--primary verdict__next" onClick={finalizeCurrentHand}>{language === 'ua' ? 'Пропустити ситуацію' : 'Skip situation'}</button></div>}
               </>
             )}
 
@@ -2448,10 +2396,9 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
                     return <button
                       key={choice}
                       className={`btn decision-button decision-button--${choice === 'fold' ? 'fold' : choice === 'check-call' ? 'call' : 'raise'}`}
-                      disabled={!resolved.legal}
+                      disabled={!resolved.legal || resolved.index === null}
                       onClick={() => {
                         if (resolved.index !== null) answerSolver(resolved.index)
-                        else if (resolved.fallback) answerLegalWithoutSolverSize(resolved.fallback.kind, 'amountTo' in resolved.fallback ? resolved.fallback.amountTo : undefined)
                       }}
                     >{primaryActionLabel(choice, staticDecision.node.actions, t,
                       Math.min(stacks[hand.hero] ?? 0, Math.max(0, hand.hero === 'BB'
@@ -2460,6 +2407,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
                   })}
                 </div>
                 <p className="editor__help">{t('This solver line is for the GTO BTN vs BB 17 BB spot on Q♠ J♥ 2♥.')}</p>
+                {!staticEvAvailable && <div className="verdict" role="status"><span>{language === 'ua' ? 'Перевіреного EV для цієї гілки немає, тому непідтверджені дії вимкнено.' : 'Verified EV is unavailable for this branch, so unpriced actions are disabled.'}</span><button className="btn btn--primary verdict__next" onClick={finalizeCurrentHand}>{language === 'ua' ? 'Пропустити ситуацію' : 'Skip situation'}</button></div>}
               </>
             )}
 
