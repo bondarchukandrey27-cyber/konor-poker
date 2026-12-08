@@ -175,3 +175,10 @@ Fallback KONOR теперь формирует локализованный ко
 - TypeScript, full check and localization audit passed (57 files / 362 tests).
 - Cloudflare version: `5b6b8602-d5d4-4873-8a8e-83d53367d739` (code commit `64a5afd`).
 
+## 2026-12-08 — custom preflop sizing
+
+- MTT Trainer now exposes a preflop raise-size slider from the legal minimum to the hero's all-in cap.
+- Engine validates minimum raise, current live wager, finite target and stack cap; short all-in remains legal.
+- The custom size changes the game ledger only; no unsupported EV/frequency is invented.
+- Full check: 57 files / 363 tests passed; Cloudflare version `7658a16c-a4f7-4282-ad2c-31cfa6f14432` (code commit `d4dcc20`).
+
