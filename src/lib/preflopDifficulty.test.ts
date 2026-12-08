@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { classifyPreflopSituation, prioritizePreflopSituations } from './preflopDifficulty'
+import { classifyPreflopSituation, prioritizeForTrainingEvent, prioritizePreflopSituations } from './preflopDifficulty'
 
 describe('preflop difficulty classification', () => {
   it('marks close mixed frequencies as borderline without changing them', () => {
@@ -20,5 +20,15 @@ describe('preflop difficulty classification', () => {
     const easy = { id: 'easy', scenario: 'open', hero: 'UTG', stack: 100, actionWeights: { raise: 1, call: 0, fold: 0 } }
     const hard = { id: 'hard', scenario: 'bb-defense', hero: 'BB', villain: 'BTN', stack: 20, actionWeights: { raise: .33, call: .34, fold: .33 } }
     expect(prioritizePreflopSituations([easy, hard]).map((item) => item.id)).toEqual(['hard', 'easy'])
+  })
+
+  it('prioritizes event-matching situations without dropping the rest of the pack', () => {
+    const spots = [
+      { id: 'deep-open', scenario: 'open', hero: 'BTN', stack: 100, actionWeights: { raise: 1, call: 0, fold: 0 } },
+      { id: 'short-vs', scenario: 'vs-3bet', hero: 'BTN', stack: 10, actionWeights: { raise: .4, call: .3, fold: .3 } },
+      { id: 'bb', scenario: 'bb-defense', hero: 'BB', stack: 20, actionWeights: { raise: .3, call: .4, fold: .3 } },
+    ]
+    expect(prioritizeForTrainingEvent(spots, 'short-stack').map((item) => item.id)).toEqual(['short-vs', 'bb', 'deep-open'])
+    expect(prioritizeForTrainingEvent(spots, 'unknown').map((item) => item.id)).toHaveLength(3)
   })
 })

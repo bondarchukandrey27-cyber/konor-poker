@@ -39,3 +39,20 @@ export function prioritizePreflopSituations<T extends Pick<PreflopTrainingSituat
     .sort((a, b) => b.classification.boundaryScore - a.classification.boundaryScore || b.classification.strategyDistance - a.classification.strategyDistance || a.index - b.index)
     .map((item) => item.situation)
 }
+
+/** Order the verified pack around the active weekly event without changing
+ * any chart weights. If the pack has no exact matches, keep the complete
+ * difficult-first ordering so an event never blocks play. */
+export function prioritizeForTrainingEvent<T extends Pick<PreflopTrainingSituation, 'id' | 'scenario' | 'stack' | 'actionWeights' | 'hero' | 'villain'>>(situations: readonly T[], eventId?: string): T[] {
+  if (!eventId) return prioritizePreflopSituations(situations)
+  const matches = situations.filter((situation) => {
+    if (eventId === 'bb-defense') return situation.hero === 'BB' || situation.hero === 'SB' || situation.scenario === 'bb-defense'
+    if (eventId === 'short-stack') return situation.stack <= 10 || situation.scenario === 'push-fold'
+    if (eventId === 'aggressor') return situation.scenario === 'vs-3bet' || situation.scenario === 'vs-4bet' || situation.scenario === 'vs-raise'
+    if (eventId === 'final-table') return situation.stack <= 20 || situation.scenario === 'vs-raise'
+    return false
+  })
+  if (!matches.length) return prioritizePreflopSituations(situations)
+  const matchIds = new Set(matches.map((situation) => situation.id))
+  return [...prioritizePreflopSituations(matches), ...prioritizePreflopSituations(situations.filter((situation) => !matchIds.has(situation.id)))]
+}

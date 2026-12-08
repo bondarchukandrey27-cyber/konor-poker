@@ -92,7 +92,7 @@ import { botDelayMs, readBotSpeed, saveBotSpeed, type BotSpeed } from '@/lib/bot
 import { mergePersonalEvents, personalDecisionFromAction, personalEventsFromHands, readPersonalStore, selectPersonalTip, writePersonalStore, type PersonalCoachStore } from '@/lib/personalCoach'
 import { loadPreflopTrainingPack, type PreflopTrainingPack } from '@/lib/preflopTrainingLibrary'
 import { classifyPreflopErrors, type PreflopTrainingSituation } from '@/lib/preflopTraining'
-import { prioritizePreflopSituations } from '@/lib/preflopDifficulty'
+import { prioritizeForTrainingEvent } from '@/lib/preflopDifficulty'
 import { planImproved, recordAdaptiveEvent, unseenCorrectiveSituationIds, type AdaptivePreflopProgress, type AdaptivePreflopPlan } from '@/lib/adaptivePreflop'
 import { dealPreflopTrainingSituation, filterUnseenTrainingSituations, nextTrainingPackIndex, trainingCandidateCount } from '@/lib/preflopTrainingDeal'
 import { createOpponentPool, observeOpponent, opponentEffectiveSample, opponentNote, opponentStorageKey, resetOpponentMemory, type OpponentProfile } from '@/lib/intelligentOpponents'
@@ -645,7 +645,8 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
           setError(t('The corrective training situation could not be dealt without changing its chart or cards.'))
           return
         }
-        const pool = planned.length ? planned : prioritizePreflopSituations(filterUnseenTrainingSituations(preflopPack.situations, preflopPackDealtRef.current))
+        const eventId = modeRules.eventId ?? trainingEvents().find((event) => event.active)?.id
+        const pool = planned.length ? planned : prioritizeForTrainingEvent(filterUnseenTrainingSituations(preflopPack.situations, preflopPackDealtRef.current), eventId)
         if (!planned.length && pool.length === 0) {
           setError(t('All available preflop situations have already been completed. Start a new training cycle to review them again.'))
           return
