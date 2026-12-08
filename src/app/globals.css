@@ -58,7 +58,7 @@ button {
 .page {
   max-width: 680px;
   margin: 0 auto;
-  padding: 16px 16px 48px;
+  padding: calc(16px + env(safe-area-inset-top)) 16px calc(48px + env(safe-area-inset-bottom));
 }
 
 .build-stamp {
@@ -901,6 +901,7 @@ button {
   .decision-grid { gap: 7px; }
   .decision-grid .decision-button { min-height: 48px; padding-inline: 6px; }
   .table-wrap { margin-inline: -4px; }
+  .page { padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right)); }
 }
 
 .verdict--correct {
