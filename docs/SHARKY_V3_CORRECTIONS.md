@@ -77,3 +77,4 @@
 - The user receives a localized non-graded skip action; terminal multiway payouts remain viewable and can advance to the next hand.
 - TypeScript and 24 targeted tests pass after removing the unreachable free-sizing state and handler.
 - Published stable Worker version `5ebd624f-c8d4-4309-b479-484ab504bd8b` from commit `754cd48`; upload 5225.12 KiB / gzip 1064.54 KiB, startup 120 ms.
+- Mobile browser verification with cache-busting query `build=5ebd624f` displayed build stamp `754cd48`, two-mode navigation, compact speed control, and no preflop size slider in the fresh deployment. The older query URL served a stale cached UI and is not evidence of the current build.
