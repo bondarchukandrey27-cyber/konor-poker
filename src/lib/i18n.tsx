@@ -79,6 +79,7 @@ const ua: Record<string, string> = {
   'coach.ev.leak': 'Ця дія втрачає {{loss}} BB chip EV порівняно з {{bestAction}}. Подивіться, що солвер отримує у кращій лінії.',
   'This hand is not a heads-up postflop spot with MTT ranges available.': 'Ця роздача не є хедз-ап постфлоп-ситуацією з доступними діапазонами МТТ.',
   'Building an experimental postflop strategy for this MTT hand…': 'Формуємо експериментальну постфлоп-стратегію для цієї роздачі МТТ…',
+  'Precomputed MTT solver strategy': 'Попередньо розрахована стратегія solver МТТ',
   'No continuing hands; all hands fold at this branch.': 'Немає рук для продовження; на цій гілці всі руки пасують.',
   'MTT Range Viewer': 'Перегляд діапазонів МТТ', 'Street': 'Вулиця', 'Supported situation': 'Доступна ситуація',
   'Range data': 'Дані діапазону', 'Data confidence': 'Достовірність даних', 'Exact exported Solver node': 'Точний експортований вузол Solver', 'Sparse archived observations': 'Розріджені архівні спостереження', 'Exact frequencies are available for the supported line.': 'Для підтриманої лінії доступні точні частоти.', 'Frequencies describe saved observations and are not a complete range.': 'Частоти описують збережені спостереження, а не повний діапазон.', 'Complete saved Solver spot': 'Повна ситуація Solver', 'Sampled MTT Full Hands': 'Вибіркові роздачі MTT Full Hands',

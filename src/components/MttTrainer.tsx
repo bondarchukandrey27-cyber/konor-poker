@@ -1826,7 +1826,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
           villainPosition: fullHandScript.villain,
           heroIsOop: heroPlayer === 0,
         },
-        message: 'Precomputed MTT solver strategy',
+        message: t('Precomputed MTT solver strategy'),
       })
       return
     }

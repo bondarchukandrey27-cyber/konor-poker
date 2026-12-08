@@ -28,5 +28,6 @@ describe('English and Ukrainian localization', () => {
     expect(translate('ua', 'This hand is not a heads-up postflop spot with MTT ranges available.')).toContain('хедз-ап')
     expect(translate('ua', 'Building an experimental postflop strategy for this MTT hand…')).toContain('експериментальну')
     expect(translate('en', 'Building an experimental postflop strategy for this MTT hand…')).toBe('Building an experimental postflop strategy for this MTT hand…')
+    expect(translate('ua', 'Precomputed MTT solver strategy')).toBe('Попередньо розрахована стратегія solver МТТ')
   })
 })
