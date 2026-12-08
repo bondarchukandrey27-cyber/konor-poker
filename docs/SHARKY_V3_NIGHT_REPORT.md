@@ -513,3 +513,10 @@ Fallback KONOR теперь формирует локализованный ко
 - `npm run check`: 61 test files / 379 tests passed.
 - TypeScript, localization audit (117 файлов) и аудит префлоп-пака (10,000 уникальных стратегических ситуаций, invalid 0) прошли.
 
+## 2026-12-08 — повторная верификация multiway и событий
+
+- `npm run check`: 61 test files / 381 tests passed; localization audit passed; preflop pack audit: 10,000 unique strategic spots, invalid 0.
+- Multiway payout tests подтверждают settlement для side-pot, split-pot, all-in и сохранение chip ledger.
+- Тематические события приоритизируют релевантные ситуации, а прогресс начисляется только при совпадении темы.
+- Полный мобильный Telegram E2E и художественная проверка 30 портретов остаются Partial и не объявляются завершёнными.
+
