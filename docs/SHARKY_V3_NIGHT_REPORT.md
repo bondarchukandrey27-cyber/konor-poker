@@ -240,3 +240,10 @@ Fallback KONOR теперь формирует локализованный ко
 - Full check: 58 files / 368 tests passed; localization and 10,000-situation audits passed.
 - Cloudflare production build succeeded. Published version: `8461ee3f-6ed6-4b26-97ec-00e08656bec7` (code commit `8e340f0`).
 
+## 2026-12-08 — profile-driven multiway bot responses
+
+- Multiway postflop bot turns now consult the existing observed opponent profile, current street, stack and facing price. Aggressive profiles may select a legal bet/raise/all-in; passive profiles prefer check/call/fold.
+- The response path never reads Hero's hidden cards and never creates strategy frequencies or EV.
+- Full check: 58 files / 368 tests passed; Cloudflare production build succeeded.
+- Published version: `2652e723-38cb-433a-8b14-1933364f9a56` (code commit `7f19179`).
+
