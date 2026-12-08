@@ -841,3 +841,11 @@ Fallback KONOR теперь формирует локализованный ко
 - Кодовый коммит: `ba69d9e`.
 - Cloudflare Version ID: `5f999599-7ce0-40da-b25c-6ef5e2d160a6`; upload 5228.74 KiB / gzip 1064.97 KiB; Worker startup 107 ms.
 
+## 2026-12-09 — явные допущения approximate EV
+
+- В результат approximate EV добавлен `assumptionNotes`: fold имеет нулевой incremental EV, call использует только переданные equity/realization, raise не моделирует последующие улицы и ICM.
+- Это делает образовательную модель самодокументируемой и запрещает трактовать её как solver/GTO.
+- Targeted EV tests и TypeScript прошли.
+- Кодовый коммит: `1382723`.
+- Cloudflare Version ID: `4612c407-d877-403b-9841-4b918db7b805`; upload 5228.74 KiB / gzip 1069.77 KiB; Worker startup 139 ms.
+
