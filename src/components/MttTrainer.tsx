@@ -1786,7 +1786,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
     ? (solverSession.dynamic.board ?? solverSession.dynamic.step?.decision?.board ?? solverSession.dynamic.step?.events.reduce(
         (board, event) => event.type === 'deal' ? event.board : board,
         solverSession.dynamic.flop,
-      ) ?? solverSession.dynamic.flop).map(displayCard)
+      ) ?? solverSession.dynamic.flop).slice(0, ({ flop: 3, turn: 4, river: 5 } as Record<string, number>)[solverSession.dynamic.currentStreet ?? 'flop'] ?? 3).map(displayCard)
     : solverSession?.play
       ? solverSession.play.board.slice(
         0,
