@@ -685,3 +685,8 @@ Fallback KONOR теперь формирует локализованный ко
 - Regression evidence: TypeScript passed; KONOR route and coach tests passed (4 tests).
 - Published Cloudflare version: `58ff40b2-1201-48f4-928d-a27de05b2db2`; assets 5235.54 KiB / gzip 1066.79 KiB; Worker startup 108 ms.
 
+## 2026-12-08 — localized KONOR transport errors
+
+- The contextual question surface now ignores raw API error strings and shows a localized, non-technical message while preserving algorithmic gameplay fallback.
+- Regression evidence: TypeScript passed; KONOR route and localization tests passed (7 tests).
+

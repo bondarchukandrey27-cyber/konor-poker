@@ -14,7 +14,11 @@ export function KonorAIAsk({ context }: { context: Record<string, unknown> }) {
       const initData = (window as Window & { Telegram?: { WebApp?: { initData?: string } } }).Telegram?.WebApp?.initData ?? ''
       const response = await fetch('/api/konor/coach', { method: 'POST', headers: { 'content-type': 'application/json', 'x-telegram-init-data': initData }, body: JSON.stringify({ question, context: { ...context, language } }) })
       const data = await response.json()
-      setAnswer(data.answer ?? data.error ?? (language === 'ua' ? 'KONOR тимчасово недоступний.' : 'KONOR is temporarily unavailable.'))
+      // Never expose raw infrastructure/authentication errors in the player
+      // UI; technical details stay server-side while the game remains usable.
+      setAnswer(response.ok && typeof data.answer === 'string'
+        ? data.answer
+        : language === 'ua' ? 'KONOR тимчасово недоступний.' : 'KONOR is temporarily unavailable.')
     } catch {
       setAnswer(language === 'ua' ? 'KONOR тимчасово недоступний.' : 'KONOR is temporarily unavailable.')
     } finally { setLoading(false) }
