@@ -118,3 +118,11 @@ Fallback KONOR теперь формирует локализованный ко
 - Side-pot/betting/fallback и multiway evaluator покрыты отдельными тестами; deployed UI совпадает с проверенным коммитом `57ba0f8`.
 - Добавлена отдельная проверка chip conservation: сумма payouts multiway точно равна сумме всех pots.
 
+## 2026-12-08 — live side-pot ledger on table
+
+- `TableDiagram` получил локализованный ledger основного и побочных банков прямо в центре стола: сумма, номер банка и eligible-позиции видны до завершения showdown.
+- `MttTrainer` передаёт рассчитанные `buildSidePots` в таблицу; существующий postflop и payout evaluator не изменены.
+- Полный `npm run check`: 57 test files, 360 tests, localization audit passed, preflop pack audit passed (10,000/10,000 unique, invalid 0).
+- Коммит: `58f1bf4`.
+- Повторная production/OpenNext сборка в текущем Windows sandbox остановлена: OpenNext выдаёт `ERR_UNSUPPORTED_DIR_IMPORT` из временного sandbox-пути. Предыдущая стабильная Cloudflare-версия сохранена; новый deploy не выполнялся без валидного артефакта.
+
