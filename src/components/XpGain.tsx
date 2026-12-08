@@ -2,12 +2,15 @@
 
 import styles from './XpGain.module.css'
 import { rankRequirements } from '@/lib/playerProgress'
+import { useLanguage } from '@/lib/i18n'
 
 export function XpGain({ amount, totalXp = 0 }: { amount: number; totalXp?: number }) {
+  const { language } = useLanguage()
   if (!Number.isFinite(amount) || amount <= 0) return null
   const xp = Math.max(0, totalXp)
   const current = [...rankRequirements].reverse().find((item) => xp >= item.xp) ?? rankRequirements[0]
   const next = rankRequirements.find((item) => item.xp > xp)
   const percent = next ? Math.min(100, ((xp - current.xp) / Math.max(1, next.xp - current.xp)) * 100) : 100
-  return <div className={styles.panel} role="status" aria-label={`+${amount} XP`}><div className={styles.gain}><span>+{amount}</span><small>XP</small></div><strong>{current.rank}</strong><div className={styles.track}><i style={{ width: `${percent}%` }} /></div><small>{next ? `${Math.max(0, next.xp - xp)} XP to ${next.rank}` : 'Maximum rank'}</small></div>
+  const distance = Math.max(0, next ? next.xp - xp : 0)
+  return <div className={styles.panel} role="status" aria-label={language === 'ua' ? `+${amount} XP` : `+${amount} XP`}><div className={styles.gain}><span>+{amount}</span><small>XP</small></div><strong>{current.rank}</strong><div className={styles.track} role="progressbar" aria-valuenow={Math.round(percent)} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${percent}%` }} /></div><small>{next ? (language === 'ua' ? `До ${next.rank} ще ${distance} XP` : `${distance} XP to ${next.rank}`) : (language === 'ua' ? 'Максимальний ранг' : 'Maximum rank')}</small></div>
 }
