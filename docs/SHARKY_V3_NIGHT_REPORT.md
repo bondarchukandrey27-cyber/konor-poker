@@ -110,3 +110,10 @@ Fallback KONOR теперь формирует локализованный ко
 - TypeScript и betting/fallback tests: 32/32; Cloudflare deploy успешен.
 - Cloudflare version: `70e579b3-7d6f-40ab-9358-8e547b05e36a`.
 
+## 2026-12-08 — full regression after multiway UI
+
+- Полный `npm run check`: 57 test files, 360 тестов, localization audit 114 файлов.
+- Префлоп-пак: 10 000 уникальных ID и strategic spots, invalid 0.
+- MTT simulation: 10 000 детерминированных полных префлоп-траекторий без invalid cards/stacks.
+- Side-pot/betting/fallback и multiway evaluator покрыты отдельными тестами; deployed UI совпадает с проверенным коммитом `57ba0f8`.
+
