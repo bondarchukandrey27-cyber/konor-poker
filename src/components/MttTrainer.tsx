@@ -444,11 +444,12 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
   useEffect(() => { try { window.localStorage.removeItem('sharky-mtt-opponent-notes-v1') } catch { /* Training works without browser storage. */ } }, [])
   useEffect(() => { botSpeedRef.current = botSpeed }, [botSpeed])
   useEffect(() => {
-    const active = trainingEvents().find((event) => event.active)
+    const active = trainingEvents().find((event) => event.id === modeRules.eventId)
+      ?? trainingEvents().find((event) => event.active)
     if (!active) return
     const week = Math.floor(Date.now() / (7 * 24 * 60 * 60 * 1000))
     try { setEventProgress(Math.min(active.target, Number(window.localStorage.getItem(`sharky-event-progress-v1:${active.id}:${week}`) ?? 0) || 0)) } catch { /* Continue without persistence. */ }
-  }, [])
+  }, [mode])
   const [botRunning, setBotRunning] = useState(false)
   const savedHandRef = useRef<MttHandState | null>(null)
   const fullHandActionsRef = useRef<MttActionRecord[]>([])
@@ -1658,7 +1659,8 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
       writeStoredXp(window.localStorage, next)
       return next
     })
-    const activeEvent = trainingEvents().find((event) => event.active)
+    const activeEvent = trainingEvents().find((event) => event.id === modeRules.eventId)
+      ?? trainingEvents().find((event) => event.active)
     if (activeEvent) {
       const week = Math.floor(Date.now() / (7 * 24 * 60 * 60 * 1000))
       setEventProgress((value) => {
@@ -2145,7 +2147,11 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
   const dynamicCoachMessage = dynamicCoachEvLoss !== undefined && dynamicCoachDecision && solverSession?.verdict && dynamicCoachBestIndex >= 0
     ? coachEvMessage(dynamicActionLabel(dynamicCoachDecision.actions[solverSession.verdict.selected], t), dynamicActionLabel(dynamicCoachDecision.actions[dynamicCoachBestIndex], t), dynamicCoachEvLoss, dynamicCoachDecision.pot)
     : null
-  const activeTrainingEvent = useMemo(() => trainingEvents().find((event) => event.active), [])
+  const activeTrainingEvent = useMemo(
+    () => trainingEvents().find((event) => event.id === modeRules.eventId)
+      ?? trainingEvents().find((event) => event.active),
+    [mode],
+  )
   const activeBoss = useMemo(() => {
     const bossId = bossIdForTrainingMode(mode)
     return bossOpponents(sessionXp, completedTournamentCount).find((boss) => boss.id === bossId) ?? null
