@@ -677,11 +677,14 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
           setError(null)
           savedHandRef.current = null
           preflopPackLastIdRef.current = selected.id
-          if (!planned.length) preflopPackDealtRef.current.add(selected.id)
+          // Corrective situations also come from the unseen set. Mark every
+          // successfully dealt spot immediately so a reload or abandoned
+          // corrective series cannot silently return the same strategic spot.
+          preflopPackDealtRef.current.add(selected.id)
           try {
             window.localStorage.setItem(`sharky-preflop-pack-cursor-v2:${personalUserRef.current}`, String(preflopPackCursorRef.current))
             window.localStorage.setItem(`sharky-preflop-pack-last-v2:${personalUserRef.current}`, selected.id)
-            if (!planned.length) window.localStorage.setItem(`sharky-preflop-pack-dealt-v1:${personalUserRef.current}`, JSON.stringify([...preflopPackDealtRef.current]))
+            window.localStorage.setItem(`sharky-preflop-pack-dealt-v1:${personalUserRef.current}`, JSON.stringify([...preflopPackDealtRef.current]))
           } catch { /* Training remains available without browser storage. */ }
           return
         }
