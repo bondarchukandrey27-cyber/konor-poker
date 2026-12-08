@@ -116,7 +116,12 @@ export function selectTournamentHand(catalog: TournamentCatalog, players: Player
   const key = tournamentKey(players, seat)
   const groups = catalog.groups[key]
   if (!groups?.length || catalog.version !== 1 || catalog.handSize !== 50) return null
-  const eventGroups = eventId ? groups.filter((group, index) => group.tags?.includes(eventId) || index % 4 === ['bb-defense', 'short-stack', 'aggressor', 'final-table'].indexOf(eventId)) : groups
+  const eventOrder = ['bb-defense', 'short-stack', 'aggressor', 'final-table']
+  // The generated catalog does not carry tags on every group, so use stable
+  // non-overlapping slices as a deterministic fallback. Offset by one to keep
+  // the first event distinct from the unfiltered career sequence.
+  const eventIndex = eventId ? eventOrder.indexOf(eventId) : -1
+  const eventGroups = eventId ? groups.filter((group, index) => group.tags?.includes(eventId) || index % 4 === (eventIndex + 1) % 4) : groups
   const usableGroups = eventGroups.length ? eventGroups : groups
   const total = usableGroups.reduce((sum, group) => sum + group.handIds.length, 0)
   if (total === 0) return null

@@ -30,6 +30,14 @@ describe('prepared MTT tournaments', () => {
     expect(readTournamentCursor({ getItem: (name) => saved.get(name) ?? null }, key)).toBe(50)
   })
 
+  it('uses distinct catalog slices for thematic events instead of only changing the label', () => {
+    const base = selectTournamentHand(catalog, 8, 'random', 0)!
+    const defense = selectTournamentHand(catalog, 8, 'random', 0, 'bb-defense')!
+    const shortStack = selectTournamentHand(catalog, 8, 'random', 0, 'short-stack')!
+    expect(defense.handId).not.toBe(base.handId)
+    expect(shortStack.handId).not.toBe(defense.handId)
+  })
+
   it('keeps opponent names stable within a tournament and changes them in the next', () => {
     const first = selectTournamentHand(catalog, 8, 'random', 0)!
     const later = selectTournamentHand(catalog, 8, 'random', 49)!
