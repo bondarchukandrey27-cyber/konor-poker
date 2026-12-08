@@ -100,7 +100,7 @@ import { adaptPreflopRange, adaptiveRangeExplanation, type AdaptiveRangeMode } f
 import { bossIdForTrainingMode, bossOpponents } from '@/lib/bossOpponents'
 import { modeStackOverrides, trainingModeRules } from '@/lib/trainingModes'
 import { postflopRangeWeights } from '@/lib/postflopRangeData'
-import { trainingEvents, trainingWeekKey } from '@/lib/trainingEvents'
+import { readTrainingEventProgress, trainingEvents, trainingWeekKey } from '@/lib/trainingEvents'
 import { XpGain } from './XpGain'
 import {
   multiwayLegalActions,
@@ -463,8 +463,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
     const active = trainingEvents().find((event) => event.id === modeRules.eventId)
       ?? trainingEvents().find((event) => event.active)
     if (!active) return
-    const week = trainingWeekKey()
-    try { setEventProgress(Math.min(active.target, Number(window.localStorage.getItem(`sharky-event-progress-v1:${active.id}:${week}`) ?? 0) || 0)) } catch { /* Continue without persistence. */ }
+    try { setEventProgress(readTrainingEventProgress(window.localStorage, active.id, new Date(), active.target)) } catch { /* Continue without persistence. */ }
   }, [mode])
   const [botRunning, setBotRunning] = useState(false)
   const savedHandRef = useRef<MttHandState | null>(null)

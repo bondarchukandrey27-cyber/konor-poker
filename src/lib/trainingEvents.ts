@@ -7,6 +7,25 @@ export function trainingWeekKey(date = new Date()): string {
   return monday.toISOString().slice(0, 10)
 }
 
+export function readTrainingEventProgress(storage: Pick<Storage, 'getItem' | 'setItem'>, eventId: string, date = new Date(), target = Number.MAX_SAFE_INTEGER): number {
+  const key = `sharky-event-progress-v1:${eventId}:${trainingWeekKey(date)}`
+  const legacyWeek = Math.floor(date.getTime() / (7 * 24 * 60 * 60 * 1000))
+  const legacyKey = `sharky-event-progress-v1:${eventId}:${legacyWeek}`
+  try {
+    const currentRaw = storage.getItem(key)
+    const current = currentRaw === null ? NaN : Number(currentRaw)
+    if (Number.isFinite(current) && current >= 0) return Math.min(target, current)
+    const legacyRaw = storage.getItem(legacyKey)
+    const legacy = legacyRaw === null ? NaN : Number(legacyRaw)
+    if (Number.isFinite(legacy) && legacy >= 0) {
+      const migrated = Math.min(target, legacy)
+      storage.setItem(key, String(migrated))
+      return migrated
+    }
+  } catch { /* Event progress remains available in memory. */ }
+  return 0
+}
+
 const EVENTS: Omit<TrainingEvent, 'active'>[] = [
   { id: 'bb-defense', title: 'BB Defense Week', description: 'Practice disciplined defence against late-position opens.', focus: 'BB', target: 8, rewardXp: 40 },
   { id: 'short-stack', title: 'Short Stack Sprint', description: 'Sharpen push/fold decisions at 5–10 BB.', focus: 'Push/Fold', target: 8, rewardXp: 40 },
