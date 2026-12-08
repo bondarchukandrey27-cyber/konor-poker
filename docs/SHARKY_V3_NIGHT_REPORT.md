@@ -829,3 +829,5 @@ Fallback KONOR теперь формирует локализованный ко
 - Кодовый коммит: `48ab3bb`.
 - Cloudflare Version ID: `d81c5c9d-ffe4-459e-813a-a260113873ac`; upload 5228.74 KiB / gzip 1064.97 KiB; Worker startup 195 ms.
 
+- Повторный полный gate после UI-изменения: 62 test files / 401 tests; localization audit 117 файлов; preflop `evStatus: { unavailable: 10000 }`, invalid 0; 1000 multiway и 10 000 deterministic trajectories.
+
