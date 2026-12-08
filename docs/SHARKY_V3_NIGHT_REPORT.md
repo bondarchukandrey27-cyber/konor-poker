@@ -89,3 +89,10 @@ Fallback KONOR теперь формирует локализованный ко
 - Тесты fallback: 15/15, включая отрицательные/слишком большие и недостаточные raise sizes.
 - Cloudflare version: `3603e6e2-9eae-454a-aacb-4e0dd2b69048`.
 
+## 2026-12-08 — impossible-card validation
+
+- Hold'em evaluator теперь проверяет корректность масти, длину card code и уникальность физических карт между всеми игроками и board.
+- Duplicate-card showdown возвращает `null`, поэтому side-pot settlement не присуждает банк из невозможного состояния.
+- Тесты evaluator/betting: 21/21; production build и Cloudflare deploy успешны.
+- Cloudflare version: `6d1ec0bd-4cae-42d3-aea4-89fd495136d6`.
+
