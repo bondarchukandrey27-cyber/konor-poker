@@ -642,3 +642,9 @@ Fallback KONOR теперь формирует локализованный ко
 - The longer automated WebView loop hit the browser harness timeout before a 20-hand sample could be completed; it is intentionally not counted as full E2E coverage.
 - Full quality gate passed: 62 test files / 399 tests; localization audit scanned 117 user-facing files; preflop audit reported 10,000 unique IDs and strategic spots with 0 invalid entries.
 
+## 2026-12-08 — Windows build cleanup resilience
+
+- `scripts/clean-build.mjs` now retries deletion of generated `.next`/`.open-next` trees and reports a scoped EPERM diagnostic instead of failing silently.
+- A stale generated tree was removed with elevated local rights only; no source, user data, or ignored training packs were touched.
+- Production build succeeded; `verify:next-build` confirmed build ID `cqbEuQ5SDOAnw4zKhvMm1` and all four required server artifacts (188,295 bytes).
+
