@@ -19,4 +19,10 @@ describe('training challenges', () => {
     expect(ua.map((challenge) => challenge.progress)).toEqual([3, 2, 1])
     expect(ua.every((challenge) => !/[A-Za-z]/.test(challenge.title))).toBe(true)
   })
+
+  it('uses a distinct key for each UTC week', () => {
+    const monday = challengesFor(new Date('2026-12-07T00:00:00Z'), { decisions: 0, correctDecisions: 0 }, 'novice')
+    const nextMonday = challengesFor(new Date('2026-12-14T00:00:00Z'), { decisions: 0, correctDecisions: 0 }, 'novice')
+    expect(monday[1].id).not.toBe(nextMonday[1].id)
+  })
 })
