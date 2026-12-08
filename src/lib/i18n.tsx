@@ -80,6 +80,8 @@ const ua: Record<string, string> = {
   'This hand is not a heads-up postflop spot with MTT ranges available.': 'Ця роздача не є хедз-ап постфлоп-ситуацією з доступними діапазонами МТТ.',
   'Building an experimental postflop strategy for this MTT hand…': 'Формуємо експериментальну постфлоп-стратегію для цієї роздачі МТТ…',
   'Precomputed MTT solver strategy': 'Попередньо розрахована стратегія solver МТТ',
+  'This solver line is unavailable.': 'Ця лінія solver недоступна.',
+  'All-in before the flop · result unavailable.': 'Олл-ін префлоп · результат недоступний.',
   'No continuing hands; all hands fold at this branch.': 'Немає рук для продовження; на цій гілці всі руки пасують.',
   'MTT Range Viewer': 'Перегляд діапазонів МТТ', 'Street': 'Вулиця', 'Supported situation': 'Доступна ситуація',
   'Range data': 'Дані діапазону', 'Data confidence': 'Достовірність даних', 'Exact exported Solver node': 'Точний експортований вузол Solver', 'Sparse archived observations': 'Розріджені архівні спостереження', 'Exact frequencies are available for the supported line.': 'Для підтриманої лінії доступні точні частоти.', 'Frequencies describe saved observations and are not a complete range.': 'Частоти описують збережені спостереження, а не повний діапазон.', 'Complete saved Solver spot': 'Повна ситуація Solver', 'Sampled MTT Full Hands': 'Вибіркові роздачі MTT Full Hands',

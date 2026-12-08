@@ -1068,7 +1068,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
           ? {
               ...current,
               status: 'unsupported',
-              message: err instanceof Error ? err.message : 'This solver line is unavailable.',
+              message: t('This solver line is unavailable.'),
             }
           : current)
       }
@@ -1777,8 +1777,10 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
           status: 'complete',
           actions: [],
           message: result
-            ? `All-in before the flop · ${result.winner === 'split' ? 'Split pot' : result.winner === 'hero' ? 'Hero wins' : 'Opponent wins'} · ${result.heroHand} vs ${result.villainHand}`
-            : 'All-in before the flop · result unavailable.',
+            ? language === 'ua'
+              ? `Олл-ін префлоп · ${result.winner === 'split' ? 'банк поділено' : result.winner === 'hero' ? 'герой перемагає' : 'суперник перемагає'} · ${result.heroHand} проти ${result.villainHand}`
+              : `All-in before the flop · ${result.winner === 'split' ? 'Split pot' : result.winner === 'hero' ? 'Hero wins' : 'Opponent wins'} · ${result.heroHand} vs ${result.villainHand}`
+            : t('All-in before the flop · result unavailable.'),
           dynamic: {
             flop: fullHandScript.board.slice(0, 3),
             step: {
@@ -2405,7 +2407,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
                   const settledPot = multiwayPostflop.payouts?.pots.reduce((sum, item) => sum + item.pot.amount, 0)
                   const displayedPot = multiwayPostflop.terminal && settledPot !== undefined ? settledPot : multiwayPostflop.betting.pot
                   return language === 'ua'
-                    ? `Банк ${displayedPot.toFixed(1)} BB${multiwayPostflop.terminal ? ' · банк розподілено.' : ''} · точний EV для multiway fallback недоступний.`
+                    ? `Банк ${displayedPot.toFixed(1)} BB${multiwayPostflop.terminal ? ' · банк розподілено.' : ''} · точний EV для цієї мультивей-ветки недоступний.`
                     : `Pot ${displayedPot.toFixed(1)} BB${multiwayPostflop.terminal ? ' · pot distributed.' : ''} · exact EV is unavailable for this multiway fallback.`
                 })()}</p>
                 {!multiwayPostflop.terminal && multiwayPostflop.nextPlayer === hand.hero && (
