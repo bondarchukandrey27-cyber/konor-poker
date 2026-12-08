@@ -2130,6 +2130,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
       ?? trainingEvents().find((event) => event.active),
     [mode],
   )
+  const preflopEvReadyCount = preflopPack ? evReadyPreflopSituations(preflopPack).length : null
   const activeBoss = useMemo(() => {
     const bossId = bossIdForTrainingMode(mode)
     return bossOpponents(sessionXp, completedTournamentCount).find((boss) => boss.id === bossId) ?? null
@@ -2303,6 +2304,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
               <span>{t('Training tournament · virtual opponents')}</span>
             </div>}
             {activeTrainingEvent && <div className={`event-strip${eventProgress >= activeTrainingEvent.target ? ' event-strip--complete' : ''}`} aria-live="polite"><strong>★ {language === 'ua' ? ({ 'BB Defense Week': 'Тиждень захисту BB', 'Short Stack Sprint': 'Спринт коротких стеків', 'Against Aggression': 'Проти агресії', 'Final Table Focus': 'Фокус фінального столу' } as Record<string, string>)[activeTrainingEvent.title] : activeTrainingEvent.title}</strong><span>{eventProgress >= activeTrainingEvent.target ? (language === 'ua' ? 'Подію завершено — нагороду отримано.' : 'Event complete — reward claimed.') : language === 'ua' ? ({ 'BB Defense Week': 'Тренуй захист великого блайнда', 'Short Stack Sprint': 'Тренуй рішення push/fold', 'Against Aggression': 'Тренуй відповіді на рейзи й 3-бети', 'Final Table Focus': 'Тренуй рішення під турнірним тиском' } as Record<string, string>)[activeTrainingEvent.title] : activeTrainingEvent.description}</span><small>{language === 'ua' ? `Ціль: ${eventProgress}/${activeTrainingEvent.target} · Нагорода: ${activeTrainingEvent.rewardXp} XP` : `Goal: ${eventProgress}/${activeTrainingEvent.target} · Reward: ${activeTrainingEvent.rewardXp} XP`}</small><progress className="event-strip__progress" max={activeTrainingEvent.target} value={Math.min(activeTrainingEvent.target, eventProgress)} aria-label={language === 'ua' ? 'Прогрес події' : 'Event progress'} /></div>}
+            {mode === 'academy' && preflopEvReadyCount === 0 && <div className="event-strip" role="status" aria-live="polite"><strong>{language === 'ua' ? 'Префлоп-розрахунки в черзі' : 'Preflop calculations queued'}</strong><span>{language === 'ua' ? 'У вихідному пакеті поки немає ситуацій із підтвердженим EV. Неперевірені chart-only рішення не видаються.' : 'The source pack currently has no situations with verified EV. Unverified chart-only decisions are not dealt.'}</span><small>{language === 'ua' ? 'Гра за столом та перевірені solver-вузли залишаються доступними.' : 'The table and verified solver nodes remain available.'}</small></div>}
 
             <div className="score" style={{ marginBottom: 12 }}>
               <div className="score__item">
