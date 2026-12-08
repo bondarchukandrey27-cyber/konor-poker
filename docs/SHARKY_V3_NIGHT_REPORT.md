@@ -96,3 +96,10 @@ Fallback KONOR теперь формирует локализованный ко
 - Тесты evaluator/betting: 21/21; production build и Cloudflare deploy успешны.
 - Cloudflare version: `6d1ec0bd-4cae-42d3-aea4-89fd495136d6`.
 
+## 2026-12-08 — fallback board normalization
+
+- `completeFallbackBoard` теперь удаляет повторяющиеся входные board-карты и дозаполняет runout только уникальными картами, исключая hole cards.
+- Добавлен тест повреждённого board; 10 000 fallback trajectories продолжают проходить без повторов и нелегальных состояний.
+- Fallback tests: 16/16; TypeScript, production build и Cloudflare deploy успешны.
+- Cloudflare version: `ff5b00e0-9e3a-43df-8369-74c3b1eb3cf4`.
+
