@@ -885,4 +885,5 @@ Fallback KONOR теперь формирует локализованный ко
 - Изменение опубликовано на Cloudflare Worker `5f37f032-2f58-480e-aeee-7a588531eb6c`.
 - Проверка точного сопоставления вынесена в `exactMttFullHandPreflopEv`; регрессионное покрытие Full Hands: 5/5.
 - Финальная публикация этого этапа: Cloudflare Version ID `c6ac8c1e-7170-42c5-aff8-23b8cd089860`.
+- Full Hands regression теперь явно проверяет наличие всех 50 exact terminal preflop EV-записей; это не смешивается с 10 000 chart-only строками.
 

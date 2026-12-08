@@ -26,6 +26,7 @@ describe('production MTT Full Hands library', () => {
 
     const fullDeals = new Set<string>()
     const streetCoverage = { flop: 0, turn: 0, river: 0 }
+    let exactPreflopEv = 0
     for (const entry of index.hands) {
       const sourceHand = JSON.parse(readFileSync(path.join(directory, `${entry.id}.json`), 'utf8')) as MttFullHandScript
       const hand = normalizeMttFullHandBoards(sourceHand) as MttFullHandScript & {
@@ -34,6 +35,7 @@ describe('production MTT Full Hands library', () => {
       }
       expect(hand.id).toBe(entry.id)
       expect(hand.postflop.allInPreflop).toBe(entry.allInPreflop)
+      exactPreflopEv += hand.preflop.decisions.filter((decision) => decision.ev?.source === 'terminal-all-in-equity').length
 
       const board = [...hand.board]
       const dealt = [...hand.heroCards, ...hand.villainCards, ...board]
@@ -84,6 +86,7 @@ describe('production MTT Full Hands library', () => {
     expect(streetCoverage.flop).toBe(1000)
     expect(streetCoverage.turn).toBeGreaterThan(0)
     expect(streetCoverage.river).toBeGreaterThan(0)
+    expect(exactPreflopEv).toBe(50)
   }, 30_000)
 })
 
