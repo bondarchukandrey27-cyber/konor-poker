@@ -487,6 +487,13 @@ Fallback KONOR теперь формирует локализованный ко
 - `npm run check`: 61 test files / 380 tests passed.
 - 10,000 MTT trajectories, 1,000 interactive multiway trajectories, localization audit (117 файлов) и preflop pack audit (10,000 unique, invalid 0) прошли.
 
+## 2026-12-08 — тематические события влияют на выдачу
+
+- `prioritizeForTrainingEvent` добавляет проверяемый event-aware порядок поверх общего difficult-first сортирования: BB Defense, Short Stack, Against Aggression и Final Table Focus выбирают релевантные сценарии первыми.
+- При отсутствии совпадений полный пакет сохраняется, поэтому событие не блокирует тренировку и не меняет математические веса.
+- Targeted tests: 4/4; TypeScript и Cloudflare/OpenNext build прошли.
+- Cloudflare deployment: version `5de8bf68-72f2-4871-91b6-fe6d5493b898`, Worker startup 170 ms.
+
 ## 2026-12-08 — XP по подтверждённому качеству решения
 
 - `MttTrainer` теперь использует общий `xpForDecision` вместо фиксированной награды `12/7/3`.
