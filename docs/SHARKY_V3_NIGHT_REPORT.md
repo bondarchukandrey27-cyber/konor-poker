@@ -223,3 +223,11 @@ Fallback KONOR теперь формирует локализованный ко
 - Final quality gate: 57 files / 366 tests passed, including the 1,000 interactive multiway trajectory simulation.
 - The published build remains the tested code path; no runtime-only shortcut or synthetic statistics were used.
 
+## 2026-12-08 — multiway postflop fallback engine
+
+- Added a generic N-player postflop fallback engine on top of the existing legal betting ledger: check/fold/call/bet/raise/all-in, street transitions, uncalled-chip refunds, side-pot construction, and evaluator-based showdown payouts.
+- Verified a three-player check-through across flop/turn/river and a river short-stack side-pot settlement. Payout totals are conserved; no strategy frequencies or EV are fabricated.
+- Full check: 58 files / 368 tests passed; localization and 10,000-situation audits passed.
+- Cloudflare production build succeeded. Published version: `081a5517-09e0-4b01-a810-28bdfd2f0cac` (code commit `1be4314`).
+- Limitation remains explicit: this engine is not yet wired into the main MTT Trainer postflop UI and has no solver-backed multiway EV.
+
