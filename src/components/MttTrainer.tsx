@@ -2673,6 +2673,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
 
             {hand.ended && !verdict && !solverSession && (
               <div className="verdict">
+                <div className="xp-row"><XpGain amount={0} totalXp={sessionXp} /></div>
                 <strong>{t('Hand over.')}</strong>
                 <span>{hand.endReason}{hand.unsupportedReason ? ` · ${hand.unsupportedReason}` : ''}</span>
                 <button className="btn btn--primary verdict__next" onClick={finalizeCurrentHand}>{t('Next hand')}</button>

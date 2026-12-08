@@ -6,7 +6,10 @@ import { useLanguage } from '@/lib/i18n'
 
 export function XpGain({ amount, totalXp = 0 }: { amount: number; totalXp?: number }) {
   const { language } = useLanguage()
-  if (!Number.isFinite(amount) || amount <= 0) return null
+  // A completed hand with unavailable/unrated strategy still deserves a
+  // visible progress checkpoint.  Render +0 XP instead of hiding the bar so
+  // the user can distinguish "no confirmed reward" from a stuck hand.
+  if (!Number.isFinite(amount) || amount < 0) return null
   const xp = Math.max(0, totalXp)
   const current = [...rankRequirements].reverse().find((item) => xp >= item.xp) ?? rankRequirements[0]
   const next = rankRequirements.find((item) => item.xp > xp)
