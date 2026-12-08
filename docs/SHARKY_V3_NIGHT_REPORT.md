@@ -82,3 +82,10 @@ Fallback KONOR теперь формирует локализованный ко
 - Проверка: 20/20 betting/evaluator тестов; production build и Cloudflare deploy успешны.
 - Cloudflare version: `bdd0b193-fce0-4a0f-b7e6-962e43cc1a6a`.
 
+## 2026-12-08 — legal custom sizing guard
+
+- `fallbackActionFromSolver` теперь проверяет finite amount, stack cap, live wager и minimum raise перед созданием произвольного bet/raise.
+- Нелегальные размеры больше не могут попасть в ledger через slider или внешнюю solver-ветку.
+- Тесты fallback: 15/15, включая отрицательные/слишком большие и недостаточные raise sizes.
+- Cloudflare version: `3603e6e2-9eae-454a-aacb-4e0dd2b69048`.
+
