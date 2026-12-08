@@ -107,7 +107,7 @@ interface Verdict {
   ev?: MttTerminalEv
   decision: MttDecision
   action: Action
-  grade: Grade
+  grade: Grade | null
 }
 
 type SolverStatus = 'checking' | 'loading' | 'bot' | 'hero' | 'verdict' | 'fallback-verdict' | 'advancing' | 'complete' | 'unsupported'
@@ -1191,11 +1191,12 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
     if (!hand || !decision || verdict) return
     if (action === 'fold') setBotRunning(false)
 
+    const strategyAvailable = decision.strategyAvailable !== false
     const weights = decision.weights
-    const ev = equityTable ? terminalMttPreflopEv(hand, setup, ranges, decision, equityTable) ?? undefined : undefined
+    const ev = strategyAvailable && equityTable ? terminalMttPreflopEv(hand, setup, ranges, decision, equityTable) ?? undefined : undefined
     const evAssessment = ev ? assessActionEv(ev.action_evs, ev.frequencies, ev.actions.indexOf(action), ev.pot) : null
-    const grade = evAssessment?.grade ?? gradeIndex([weights.raise * 100, weights.call * 100, weights.fold * 100], action === 'raise' ? 0 : action === 'call' ? 1 : 2)
-    if (preflopPack && preflopSituation) {
+    const grade = !strategyAvailable ? null : evAssessment?.grade ?? gradeIndex([weights.raise * 100, weights.call * 100, weights.fold * 100], action === 'raise' ? 0 : action === 'call' ? 1 : 2)
+    if (strategyAvailable && preflopPack && preflopSituation) {
       const progress = recordAdaptiveEvent(adaptiveProgressRef.current, { situationId: preflopSituation.id, scenario: decision.scenario, position: decision.position, hand: hero?.hand ?? preflopSituation.hand, action, frequency: weights[action], exact: true }, preflopPack.situations)
       adaptiveProgressRef.current = progress
       if (progress.plan) {
@@ -1218,7 +1219,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
         const chosenAction = next.actionHistory.at(-1)
         if (chosenAction && ev) Object.assign(chosenAction, evHistoryFields(ev.action_evs, ev.frequencies, ev.actions.indexOf(action), ev.pot, ev.source), { solver_node_id: ev.node_key })
         if (chosenAction) {
-          Object.assign(chosenAction, { street: 'preflop', scenario: decision.scenario, grade, strategy_frequency: weights[action], preflop_error_categories: classifyPreflopErrors({ scenario: decision.scenario, hero: decision.position, actionWeights: weights }) })
+          Object.assign(chosenAction, { street: 'preflop', scenario: decision.scenario, grade, strategy_frequency: strategyAvailable ? weights[action] : undefined, preflop_error_categories: strategyAvailable ? classifyPreflopErrors({ scenario: decision.scenario, hero: decision.position, actionWeights: weights }) : [] })
           Object.assign(chosenAction, { personal_coach_event_id: `${personalHandIdRef.current}:preflop:${fullHandActionsRef.current.length}` })
           fullHandActionsRef.current.push(chosenAction)
         }
@@ -2378,7 +2379,9 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
                   <button className="btn decision-button decision-button--raise" disabled={(hero.streetCommitted ?? 0) + hero.remainingStack <= Math.max(...hand.seats.map((seat) => seat.streetCommitted))} onClick={() => answer('raise')}>{t('Raise')}</button>
                 </div>
                 <p className="editor__help">
-                  {t('Choose the action that best matches the {{type}} chart.', { type: rangeType.toUpperCase() })}
+                  {decision.strategyAvailable === false
+                    ? (language === 'ua' ? 'Легальні дії доступні, але перевіреного multiway-чарту для оцінки немає. Це рішення не оцінюється як помилка.' : 'Legal actions are available, but no verified multiway chart is available. This decision is not graded.')
+                    : t('Choose the action that best matches the {{type}} chart.', { type: rangeType.toUpperCase() })}
                 </p>
               </>
             )}
@@ -2389,7 +2392,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
                 {adaptivePlan && <div className="verdict" role="status"><strong>{language === 'en' ? `KONOR noticed a repeated pattern in ${adaptivePlan.patternKey.replace(':', ' from ')}. Compare these hands with the chart and play the assigned situations.` : adaptivePlan.message}</strong><span>{adaptivePlan.errors}/{adaptivePlan.opportunities} {t('confirmed opportunities')} · {t('next situations')}: {adaptivePlan.similarSituationIds.length}</span><span>{t('Focus')}: {adaptivePlan.focusHands.join(', ')}</span>{adaptiveOutcome && <span>{language === 'en' ? (adaptiveOutcome === 'improved' ? 'Corrective practice is improving: recent exact decisions meet the target.' : 'Keep practicing this pattern: the recent exact decisions still need more consistency.') : (adaptiveOutcome === 'improved' ? 'Коригувальна практика покращується: останні точні рішення відповідають цілі.' : 'Продовжуй цю тему: останнім точним рішенням ще бракує стабільності.')}</span>}</div>}
                 <KonorCoach hidden={mode === 'exam' && !hand.ended}
                   personalAdvice={personalAdvice}
-                  rating={verdict.grade === 'correct' ? 'green' : verdict.grade === 'partial' ? 'yellow' : 'red'}
+                  rating={verdict.grade === null ? 'unavailable' : verdict.grade === 'correct' ? 'green' : verdict.grade === 'partial' ? 'yellow' : 'red'}
                   coachTier={preflopEvAssessment?.tier ?? assessStrategyFrequency(verdict.decision.weights[verdict.action] * 100).tier}
                   frequency={verdict.decision.weights[verdict.action] * 100}
                   action={t(verdict.action[0].toUpperCase() + verdict.action.slice(1))}

@@ -330,6 +330,32 @@ describe('MTT multiway protection', () => {
       isUnsupportedMultiwaySpot(state, state.seats[2].position),
     ).toBe(false)
   })
+
+  it('keeps legal hero actions available in a multiway state without grading them', () => {
+    const state = createActionOrderState(6)
+    state.seats[0].enteredPot = true
+    state.seats[1].enteredPot = true
+    state.toAct = 2
+    state.hero = state.seats[2].position
+    const decision = getMttHeroDecision(state, { players: 6, rangeType: 'pto' }, {})
+
+    expect(decision?.strategyAvailable).toBe(false)
+    expect(decision?.weights).toEqual({ raise: 0, call: 0, fold: 0 })
+    expect(decision?.entry.note).toContain('no verified multiway strategy chart')
+  })
+
+  it('lets Hero continue a multiway hand instead of dead-ending before the action', () => {
+    const state = createActionOrderState(6)
+    state.seats[0].enteredPot = true
+    state.seats[1].enteredPot = true
+    state.hero = state.seats[2].position
+    state.toAct = 2
+
+    const next = playMttHeroAction(state, { players: 6, rangeType: 'pto' }, {}, 'call', () => 0.5)
+    expect(next.actionHistory.at(-1)?.position).toBe(state.hero)
+    expect(next.actionHistory.at(-1)?.grade).toBeNull()
+    expect(next.actionHistory.at(-1)?.strategy_frequency).toBeUndefined()
+  })
 })
 
 

@@ -59,6 +59,8 @@ export interface MttDecision {
     call: number
     fold: number
   }
+  /** False means the action is legal but no verified strategy chart exists. */
+  strategyAvailable?: boolean
 }
 
 export interface MttHandSetup {
@@ -397,6 +399,45 @@ export function decisionForMtt(
   }
 }
 
+function unsupportedMultiwayDecision(
+  state: MttHandState,
+  setup: MttHandSetup,
+  position: Position,
+): MttDecision {
+  const hero = getSeat(state.seats, position)!
+  const opponent = state.aggressor ?? activeSeats(state).find((seat) => seat.position !== position)?.position
+  const effective = Math.min(
+    hero.startingStack,
+    ...activeSeats(state).filter((seat) => seat.position !== position).map((seat) => seat.startingStack),
+  )
+  const scenario: Scenario = state.raises === 0
+    ? 'open'
+    : state.raises === 1
+      ? 'vs-raise'
+      : state.raises === 2
+        ? 'vs-3bet'
+        : state.raises === 3
+          ? 'vs-4bet'
+          : 'vs-5bet'
+  return {
+    scenario,
+    position,
+    villain: opponent,
+    effectiveStack: chartStackFor(effective),
+    entry: {
+      id: 'multiway-legal-actions-no-chart',
+      scenario,
+      rangeTypes: [setup.rangeType],
+      hero: [position],
+      ...(opponent ? { villain: [opponent] } : {}),
+      range: {},
+      note: 'Legal action state; no verified multiway strategy chart is available.',
+    },
+    weights: { raise: 0, call: 0, fold: 0 },
+    strategyAvailable: false,
+  }
+}
+
 function betSize(
   state: MttHandState,
   setup: MttHandSetup,
@@ -606,7 +647,7 @@ function applyAction(
     effective_stack: decision.effectiveStack,
     weights: { ...decision.weights },
     grade,
-    strategy_frequency: decision.weights[action],
+    strategy_frequency: decision.strategyAvailable === false ? undefined : decision.weights[action],
   })
 
   return next
@@ -648,6 +689,13 @@ export function playMttBotAction(
     return finish(state, 'walk')
   }
 
+  // Interactive mode must hand a multiway spot to Hero before the
+  // unsupported-chart guard. The legal-action fallback can then continue the
+  // hand without pretending that a verified multiway strategy exists.
+  if (seat.position === state.hero) {
+    return { ...state, toAct: selectedIndex, pot: updatePot(state) }
+  }
+
   if (isUnsupportedMultiwaySpot(state, seat.position)) {
     return finish(
       state,
@@ -669,14 +717,6 @@ export function playMttBotAction(
       'unsupported-range',
       `No supported range for ${seat.position} after ${state.raises} raises.`,
     )
-  }
-
-  if (seat.position === state.hero) {
-    return {
-      ...state,
-      toAct: selectedIndex,
-      pot: updatePot(state),
-    }
   }
 
   let action: Action
@@ -760,6 +800,14 @@ function advanceMttHand(
       return finish(state, 'walk')
     }
 
+    if (stopAtHero && seat.position === state.hero) {
+      return {
+        ...state,
+        toAct: selectedIndex,
+        pot: updatePot(state),
+      }
+    }
+
     if (isUnsupportedMultiwaySpot(state, seat.position)) {
       return finish(
         state,
@@ -781,14 +829,6 @@ function advanceMttHand(
         'unsupported-range',
         `No supported range for ${seat.position} after ${state.raises} raises.`,
       )
-    }
-
-    if (stopAtHero && seat.position === state.hero) {
-      return {
-        ...state,
-        toAct: selectedIndex,
-        pot: updatePot(state),
-      }
     }
 
     let action: Action
@@ -995,7 +1035,9 @@ export function getMttHeroDecision(
   const seat = state.seats[state.toAct]
 
   if (!seat || seat.position !== state.hero) return null
-  if (isUnsupportedMultiwaySpot(state, seat.position)) return null
+  if (isUnsupportedMultiwaySpot(state, seat.position)) {
+    return unsupportedMultiwayDecision(state, setup, seat.position)
+  }
 
   return decisionForMtt(state, setup, rangeSets, state.hero)
 }
