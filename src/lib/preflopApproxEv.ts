@@ -17,6 +17,7 @@ export interface ApproxEvResult {
   confidence: 'model-dependent'
   simulationCount: 0
   errorBoundBb: null
+  assumptionNotes: readonly string[]
   actions: Action[]
   actionEvs: Record<Action, number>
   assumptions: ApproxEvInputs
@@ -38,6 +39,11 @@ export function approximatePreflopEv(input: ApproxEvInputs): ApproxEvResult | nu
     // report zero simulations and no statistical error bound so callers cannot
     // present it as Monte Carlo or solver EV.
     simulationCount: 0, errorBoundBb: null,
+    assumptionNotes: [
+      'Fold EV is fixed at zero from the decision point.',
+      'Call uses equity versus the supplied continuing range and the supplied realization factor.',
+      'Raise uses the supplied fold-equity estimate and does not model later betting branches or ICM.',
+    ],
     actions: ['raise', 'call', 'fold'], actionEvs: { raise, call, fold: 0 }, assumptions: { ...input },
   }
 }

@@ -8,6 +8,7 @@ describe('documented approximate preflop EV', () => {
     expect(result.model).toBe('single-node-chip-ev')
     expect(result.simulationCount).toBe(0)
     expect(result.errorBoundBb).toBeNull()
+    expect(result.assumptionNotes).toHaveLength(3)
     expect(result.actionEvs.fold).toBe(0)
     expect(result.confidence).toBe('model-dependent')
   })
