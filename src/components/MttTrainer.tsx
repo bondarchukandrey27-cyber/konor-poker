@@ -652,7 +652,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
       // terminal Full Hand nodes instead of presenting an unpriced decision.
       // Each node is persisted per user so a reload cannot repeat a completed
       // mathematical spot.
-      if (mode === 'academy' && preflopPack && evReadyPreflopSituations(preflopPack).length === 0 && preflopEvIndex?.nodes.length) {
+      if (mode === 'academy' && (!preflopPack || evReadyPreflopSituations(preflopPack).length === 0) && preflopEvIndex?.nodes.length) {
         let consumed = new Set<string>()
         try {
           const raw = window.localStorage.getItem(`sharky-full-hand-ev-dealt-v1:${personalUserRef.current}`)
