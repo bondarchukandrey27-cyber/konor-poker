@@ -1909,7 +1909,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
   // KONOR intervenes only for a meaningful mistake or a detected pattern;
   // ordinary correct decisions stay quiet and do not consume an AI request.
   useEffect(() => {
-    if (!verdict || (verdict.grade === 'correct' && !adaptivePlan && !adaptiveOutcome)) return
+    if (!verdict || verdict.decision.strategyAvailable === false || (verdict.grade === 'correct' && !adaptivePlan && !adaptiveOutcome)) return
     const initData = (window as Window & { Telegram?: { WebApp?: { initData?: string } } }).Telegram?.WebApp?.initData ?? ''
     if (!initData) return
     const key = `${personalHandIdRef.current}:${verdict.action}:${adaptivePlan?.patternKey ?? ''}:${adaptiveOutcome ?? ''}:${language}`
@@ -2393,8 +2393,8 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
                 <KonorCoach hidden={mode === 'exam' && !hand.ended}
                   personalAdvice={personalAdvice}
                   rating={verdict.grade === null ? 'unavailable' : verdict.grade === 'correct' ? 'green' : verdict.grade === 'partial' ? 'yellow' : 'red'}
-                  coachTier={preflopEvAssessment?.tier ?? assessStrategyFrequency(verdict.decision.weights[verdict.action] * 100).tier}
-                  frequency={verdict.decision.weights[verdict.action] * 100}
+                  coachTier={verdict.decision.strategyAvailable === false ? undefined : preflopEvAssessment?.tier ?? assessStrategyFrequency(verdict.decision.weights[verdict.action] * 100).tier}
+                  frequency={verdict.decision.strategyAvailable === false ? undefined : verdict.decision.weights[verdict.action] * 100}
                   action={t(verdict.action[0].toUpperCase() + verdict.action.slice(1))}
                   position={verdict.decision.position}
                   street="preflop"
@@ -2402,13 +2402,15 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
                   evActions={preflopEvRows}
                   evLoss={preflopEvAssessment?.loss}
                   evSource={preflopEvRows ? 'all-in-equity' : undefined}
-                  message={aiCoachAnswer ?? preflopEvMessage ?? coachStrategyMessage(
-                    assessStrategyFrequency(verdict.decision.weights[verdict.action] * 100).tier,
-                    t(verdict.action[0].toUpperCase() + verdict.action.slice(1)),
-                    verdict.decision.weights[verdict.action] * 100,
-                    t((Object.entries(verdict.decision.weights).sort(([, a], [, b]) => b - a)[0]?.[0] ?? 'call')[0].toUpperCase() + (Object.entries(verdict.decision.weights).sort(([, a], [, b]) => b - a)[0]?.[0] ?? 'call').slice(1)),
-                    Math.max(...Object.values(verdict.decision.weights)) * 100,
-                  )}
+                  message={verdict.decision.strategyAvailable === false
+                    ? (language === 'ua' ? 'Це легальна multiway-дія. Перевіреного стратегічного чарта для цієї кількості учасників поки немає, тому KONOR не оцінює рішення як помилку.' : 'This is a legal multiway action. No verified strategy chart exists for this number of participants yet, so KONOR does not grade the decision.')
+                    : aiCoachAnswer ?? preflopEvMessage ?? coachStrategyMessage(
+                      assessStrategyFrequency(verdict.decision.weights[verdict.action] * 100).tier,
+                      t(verdict.action[0].toUpperCase() + verdict.action.slice(1)),
+                      verdict.decision.weights[verdict.action] * 100,
+                      t((Object.entries(verdict.decision.weights).sort(([, a], [, b]) => b - a)[0]?.[0] ?? 'call')[0].toUpperCase() + (Object.entries(verdict.decision.weights).sort(([, a], [, b]) => b - a)[0]?.[0] ?? 'call').slice(1)),
+                      Math.max(...Object.values(verdict.decision.weights)) * 100,
+                    )}
                 />
                 <div className="verdict">
                   <button
