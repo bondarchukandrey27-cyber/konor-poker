@@ -436,6 +436,10 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
     setHand(null)
     setVerdict(null)
     setSolverSession(null)
+    setFullHandScript(null)
+    setTournamentSelection(null)
+    setPreflopSituation(null)
+    setPreflopReplay(null)
     setMultiwayPostflop(null)
     setMultiwaySizingAmount(null)
     initialDealKeyRef.current = null
