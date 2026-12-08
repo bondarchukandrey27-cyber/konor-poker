@@ -437,6 +437,9 @@ function unsupportedMultiwayDecision(
           ? 'vs-4bet'
           : 'vs-5bet'
   const facingBet = currentBet(state) > hero.streetCommitted + 1e-9
+  const exploratoryRaise = state.raises >= 4 ? 0 : (facingBet ? 0.12 : 0.16)
+  const exploratoryCall = facingBet ? (exploratoryRaise ? 0.58 : 0.65) : 1 - exploratoryRaise
+  const exploratoryFold = facingBet ? (exploratoryRaise ? 0.30 : 0.35) : 0
   return {
     scenario,
     position,
@@ -455,9 +458,7 @@ function unsupportedMultiwayDecision(
     // keeps multiway branches alive with a small raise branch so the live
     // engine can reach re-raises and all-ins. The decision remains explicitly
     // ungraded because no verified multiway chart/EV is available.
-    weights: facingBet
-      ? { raise: 0.12, call: 0.58, fold: 0.30 }
-      : { raise: 0.16, call: 0.84, fold: 0 },
+    weights: { raise: exploratoryRaise, call: exploratoryCall, fold: exploratoryFold },
     strategyAvailable: false,
   }
 }
@@ -1058,7 +1059,11 @@ export function getMttHeroDecision(
     return unsupportedMultiwayDecision(state, setup, seat.position)
   }
 
+  // A legal live node can exist even when the exported chart has no matching
+  // entry (for example a deep re-raise sequence). Keep the game playable with
+  // the explicitly ungraded exploratory model instead of dead-ending Hero.
   return decisionForMtt(state, setup, rangeSets, state.hero)
+    ?? unsupportedMultiwayDecision(state, setup, state.hero)
 }
 
 export function applyMttHeroActionStep(
