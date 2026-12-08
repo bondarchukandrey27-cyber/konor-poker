@@ -196,3 +196,11 @@ Fallback KONOR теперь формирует локализованный ко
 - Cloudflare production build succeeded. Bundle upload: 5,195.30 KiB (1,053.64 KiB gzip); worker startup 87 ms.
 - Published version: `9785ff3b-82b2-46b6-bc99-955e910d4c69` (code commit `610b965`).
 
+## 2026-12-08 — interactive multiway continuation
+
+- Added an explicit `allowMultiway` setup flag. The live MTT table now keeps legal multiway preflop branches alive; unsupported batch/chart generation remains heads-up-only and cannot accidentally report invented strategy frequencies or EV.
+- Multiway bot actions use the existing legal fallback (fold/call only where no verified chart exists), preserving action history and allowing the side-pot ledger to reach an all-in terminal state.
+- Added regression coverage for a third participant acting in the interactive table without an `unsupported-range` dead-end.
+- Full check: 57 files / 365 tests passed; localization and 10,000-situation audits passed.
+- Cloudflare production build succeeded. Published version: `66629dbd-5b25-4e6f-aecf-6f4026393578` (code commit `0b06a61`).
+
