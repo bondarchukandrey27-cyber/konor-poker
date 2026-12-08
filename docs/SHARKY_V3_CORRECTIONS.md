@@ -55,3 +55,4 @@
 - Quality gate: 62 test files / 400 tests passed; localization audit 117 files; preflop pack 10,000 unique IDs and strategic spots, invalid 0.
 - `next build` снова дошёл до генерации Next artifacts, но командная сессия зависла без активного Node-процесса и была остановлена; публикация не выполнялась.
 - `build:clean` теперь безопасно пытается удалить только `.next`/`.open-next`, затем карантинирует их при EPERM и продолжает; повторная сборка дошла до `next build`, но снова зависла после стартового banner без активного Node-процесса. Cloudflare deploy не запускался.
+- `npm run verify:next-build` подтверждает готовые Next artifacts (`buildId=hbuTiqjPumt7Bx6czaokr`, server 189,944 bytes). `npm run cf:build` отдельно блокируется Windows/OpenNext временным каталогом (`ERR_UNSUPPORTED_DIR_IMPORT` при Node 26); это средовое ограничение, не ошибка игрового кода, поэтому публикация не выполнялась.
