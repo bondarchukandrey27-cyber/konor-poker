@@ -8,6 +8,7 @@
     "build:ranges": "node scripts/build-ranges.mjs",
     "prebuild": "node scripts/build-ranges.mjs --if-present",
     "build": "next build",
+    "verify:next-build": "node scripts/verify-next-build.mjs",
     "build:clean": "node scripts/clean-build.mjs && npm run build",
     "verify:cf": "node scripts/verify-cloudflare-build.mjs",
     "start": "next start",
