@@ -81,3 +81,4 @@
 - Localized card accessibility labels in commit `d51b98a`; published Worker version `11340285-e8c5-4cb5-a539-125b1c93af2e` displays `Твоя рука` in Ukrainian. Targeted tests: 6/6 plus TypeScript and localization audit.
 - Commit `64a0847` propagates the selected language to Full Hand and standard trainer card labels; full gate passed (62 files / 400 tests, 10,000 unique spots). Published Worker version: `07727195-5d3a-4949-9bbf-2316ed2f0eb5`.
 - Commit `0b08744` localizes the KONOR portrait accessibility label via i18n; TypeScript and targeted tests pass. Published Worker version: `52c50f35-ed1f-4bbe-99cb-4f43a6a1474e` (5225.49 KiB / gzip 1064.63 KiB, startup 114 ms).
+- Commit `e8006ca` localizes Hand Trainer/Full Hand action prompts and status text; full gate passed (62 files / 400 tests, 10,000 unique spots). Published Worker version: `34e617e1-26b3-478a-bf24-d7ea540208d8` (5225.49 KiB / gzip 1064.62 KiB, startup 289 ms).
