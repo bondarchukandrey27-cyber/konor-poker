@@ -1380,8 +1380,12 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
         pot: current.dynamic?.pot ?? current.play?.pot ?? hand.pot, bets: [bets.oop, bets.ip], stacks,
         heroPlayer, board: completeFallbackBoard(board, blocked) })
       const legalCandidates = fallbackLegalActions(fallback, heroPlayer).filter((candidate) => candidate.kind === kind)
-      const action = legalCandidates.find((candidate) => !('amountTo' in candidate) || amountTo === undefined || Math.abs(candidate.amountTo - amountTo) < 1e-6)
-        ?? (amountTo === undefined ? undefined : legalCandidates.filter((candidate): candidate is Extract<typeof candidate, { amountTo: number }> => 'amountTo' in candidate).sort((a, b) => Math.abs(a.amountTo - amountTo) - Math.abs(b.amountTo - amountTo))[0])
+      const exactAction = legalCandidates.find((candidate) => !('amountTo' in candidate) || amountTo === undefined || Math.abs(candidate.amountTo - amountTo) < 1e-6)
+      // The slider may choose a legal full-raise size that is not one of the
+      // two quick presets. Preserve that amount instead of silently snapping
+      // to the nearest preset; fallbackActionFromSolver validates the minimum
+      // raise, stack cap and action kind before it reaches the ledger.
+      const action = exactAction ?? (amountTo === undefined ? undefined : fallbackActionFromSolver(fallback, kind, amountTo))
       if (!action) return current
       const next = playFallbackPostflop(fallback, heroPlayer, action)
       const baseDynamic = current.dynamic ?? { flop: board.slice(0, 3), bets, pot: fallback.betting.pot, stacks,

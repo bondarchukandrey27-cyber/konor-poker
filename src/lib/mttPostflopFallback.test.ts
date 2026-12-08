@@ -96,6 +96,14 @@ describe('postflop continuation without a matching Solver EV', () => {
     const called = playFallbackPostflop(raised, 0, fallbackLegalActions(raised, 0).find((action) => action.kind === 'call')!)
     expect(called.betting.street).toBe('turn')
   })
+
+  it('preserves a legal custom slider size instead of snapping to a preset', () => {
+    const start = startFallbackPostflop({ street: 'flop', pot: 10, bets: [0, 0], stacks: [30, 30], heroPlayer: 0, board })
+    const custom = fallbackActionFromSolver(start, 'bet', 4.7)
+    expect(custom).toMatchObject({ kind: 'bet', amountTo: 4.7, amount: 4.7, fullRaise: true })
+    const next = playFallbackPostflop(start, 0, custom!)
+    expect(next.betting.seats[0].streetCommitted).toBeCloseTo(4.7)
+  })
   it('accepts a legal raise, waits for the bot, then reaches the next street', () => {
     const start = startFallbackPostflop({ street: 'flop', pot: 12, bets: [0, 3], stacks: [30, 27], heroPlayer: 0, board })
     const raise = fallbackLegalActions(start, 0).find((action) => action.kind === 'raise')!
