@@ -116,4 +116,5 @@ Fallback KONOR теперь формирует локализованный ко
 - Префлоп-пак: 10 000 уникальных ID и strategic spots, invalid 0.
 - MTT simulation: 10 000 детерминированных полных префлоп-траекторий без invalid cards/stacks.
 - Side-pot/betting/fallback и multiway evaluator покрыты отдельными тестами; deployed UI совпадает с проверенным коммитом `57ba0f8`.
+- Добавлена отдельная проверка chip conservation: сумма payouts multiway точно равна сумме всех pots.
 
