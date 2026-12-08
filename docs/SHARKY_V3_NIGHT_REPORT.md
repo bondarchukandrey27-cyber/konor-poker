@@ -519,4 +519,5 @@ Fallback KONOR теперь формирует локализованный ко
 - Multiway payout tests подтверждают settlement для side-pot, split-pot, all-in и сохранение chip ledger.
 - Тематические события приоритизируют релевантные ситуации, а прогресс начисляется только при совпадении темы.
 - Полный мобильный Telegram E2E и художественная проверка 30 портретов остаются Partial и не объявляются завершёнными.
+- Стабильная сборка опубликована на Cloudflare Worker: version `a4997c62-92de-4876-bec1-ed6ec4decec7`, `/play` и пакет `/mtt-preflop-v1/index.json` ответили HTTP 200.
 
