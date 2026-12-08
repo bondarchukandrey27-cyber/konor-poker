@@ -36,7 +36,10 @@ export function challengesFor(date: Date, stats: { decisions: number; correctDec
   return [
     { id: `daily-decisions:${key}`, period: 'daily', title: ua ? 'Щоденні рішення' : 'Daily decisions', description: ua ? 'Виконайте п’ять оцінених рішень.' : 'Complete five rated decisions.', target: dailyTarget, progress: dailyProgress, completed: dailyProgress >= dailyTarget, rewardXp: 20, stage },
     { id: `weekly-quality:${weekKey(date)}`, period: 'weekly', title: ua ? 'Якість тижня' : 'Weekly quality', description: ua ? 'Наберіть двадцять правильних рішень.' : 'Accumulate twenty correct decisions.', target: weeklyTarget, progress: weeklyProgress, completed: weeklyProgress >= weeklyTarget, rewardXp: 100, stage },
-    { id: `focus:${key}`, period: 'daily', title: ua ? `Фокус: ${streetLabel[street] ?? street}` : `Focus: ${street}`, description: ua ? `Перегляньте рішення на ${streetLabel[street] ?? street}; результат роздачі не враховується.` : `Review decisions on ${street}; no result-based scoring.`, target: 1, progress: stats.byStreet?.[street]?.decisions ? 1 : 0, completed: Boolean(stats.byStreet?.[street]?.decisions), rewardXp: 10, stage },
+    // Focus is informational until a verified weakest-street profile is
+    // available. Do not advertise XP that the local reward ledger cannot
+    // safely grant from a generic decision.
+    { id: `focus:${key}`, period: 'daily', title: ua ? `Фокус: ${streetLabel[street] ?? street}` : `Focus: ${street}`, description: ua ? `Перегляньте рішення на ${streetLabel[street] ?? street}; нагорода з’явиться після підтвердження слабкої теми.` : `Review decisions on ${street}; a reward appears only after a verified weakness is available.`, target: 1, progress: stats.byStreet?.[street]?.decisions ? 1 : 0, completed: Boolean(stats.byStreet?.[street]?.decisions), stage },
   ]
 }
 
