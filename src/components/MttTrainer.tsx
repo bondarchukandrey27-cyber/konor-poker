@@ -93,7 +93,7 @@ import { assessActionEv, assessStrategyFrequency, evHistoryFields, type EvHistor
 import { loadPreflopEquityTable, terminalMttPreflopEv, type PreflopEquityTable, type MttTerminalEv } from '@/lib/mttPreflopEv'
 import { botDelayMs, readBotSpeed, saveBotSpeed, type BotSpeed } from '@/lib/botPacing'
 import { mergePersonalEvents, personalDecisionFromAction, personalEventsFromHands, readPersonalStore, selectPersonalTip, writePersonalStore, type PersonalCoachStore } from '@/lib/personalCoach'
-import { loadPreflopTrainingPack, type PreflopTrainingPack } from '@/lib/preflopTrainingLibrary'
+import { evReadyPreflopSituations, loadPreflopTrainingPack, type PreflopTrainingPack } from '@/lib/preflopTrainingLibrary'
 import { classifyPreflopErrors, type PreflopTrainingSituation } from '@/lib/preflopTraining'
 import { matchesTrainingEvent, prioritizeForTrainingEvent } from '@/lib/preflopDifficulty'
 import { planImproved, recordAdaptiveEvent, unseenCorrectiveSituationIds, type AdaptivePreflopProgress, type AdaptivePreflopPlan } from '@/lib/adaptivePreflop'
@@ -1209,9 +1209,17 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
   const preflopPackCursorRef = useRef(0)
   useEffect(() => {
     if (!preflopPack || !hand || !decision || preflopPackBoundHandRef.current === personalHandIdRef.current) return
+    const evReadySituations = evReadyPreflopSituations(preflopPack)
+    if (evReadySituations.length === 0) {
+      // The source pack currently contains chart-only rows. Do not bind one
+      // to a live hand and make it look like a numerically evaluated spot.
+      setPreflopSituation(null)
+      preflopPackBoundHandRef.current = personalHandIdRef.current
+      return
+    }
     const stack = STACKS.reduce((best, candidate) => Math.abs(candidate - hand.seats[hand.toAct ?? 0].remainingStack) < Math.abs(best - hand.seats[hand.toAct ?? 0].remainingStack) ? candidate : best, STACKS[0])
-    const exact = preflopPack.situations.filter((item) => item.stack === stack && item.hero === decision.position && item.scenario === decision.scenario && item.hand === hand.seats[hand.toAct ?? 0].hand)
-    const compatible = exact.length ? exact : preflopPack.situations.filter((item) => item.stack === stack && item.hero === decision.position && item.scenario === decision.scenario)
+    const exact = evReadySituations.filter((item) => item.stack === stack && item.hero === decision.position && item.scenario === decision.scenario && item.hand === hand.seats[hand.toAct ?? 0].hand)
+    const compatible = exact.length ? exact : evReadySituations.filter((item) => item.stack === stack && item.hero === decision.position && item.scenario === decision.scenario)
     const candidate = compatible.length ? compatible[preflopPackCursorRef.current++ % compatible.length] : undefined
     if (candidate) {
       preflopPackBoundHandRef.current = personalHandIdRef.current

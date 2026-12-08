@@ -8,6 +8,13 @@ export interface PreflopTrainingPack {
   situations: PreflopTrainingSituation[]
 }
 
+/** A pack row is eligible for user-facing EV training only when its declared
+ * model is backed by a numeric exact or documented approximate evaluation.
+ * Chart frequencies alone are intentionally not sufficient evidence. */
+export function evReadyPreflopSituations(pack: PreflopTrainingPack): PreflopTrainingSituation[] {
+  return pack.situations.filter((situation) => situation.ev.status === 'exact' || situation.ev.status === 'approximate')
+}
+
 let pending: Promise<PreflopTrainingPack> | undefined
 
 export function loadPreflopTrainingPack(): Promise<PreflopTrainingPack> {

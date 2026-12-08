@@ -1,9 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
-import { loadPreflopTrainingPack, resetPreflopTrainingPackCache } from './preflopTrainingLibrary'
+import { evReadyPreflopSituations, loadPreflopTrainingPack, resetPreflopTrainingPackCache } from './preflopTrainingLibrary'
 
 describe('preflop training pack loader', () => {
+  it('does not treat chart-only rows as user-facing EV situations', () => {
+    const pack = { version: 1, source: 'test', count: 3, evPolicy: 'explicit', situations: [
+      { ev: { status: 'unavailable' } },
+      { ev: { status: 'exact' } },
+      { ev: { status: 'approximate' } },
+    ] } as unknown as import('./preflopTrainingLibrary').PreflopTrainingPack
+    expect(evReadyPreflopSituations(pack)).toHaveLength(2)
+  })
+
   it('validates the generated pack and reuses the request', async () => {
     const original = globalThis.fetch
     let calls = 0
