@@ -12,8 +12,11 @@ export interface ApproxEvInputs {
 
 export interface ApproxEvResult {
   source: 'approximate-range-model-v1'
+  model: 'single-node-chip-ev'
   unit: 'bb'
   confidence: 'model-dependent'
+  simulationCount: 0
+  errorBoundBb: null
   actions: Action[]
   actionEvs: Record<Action, number>
   assumptions: ApproxEvInputs
@@ -29,5 +32,12 @@ export function approximatePreflopEv(input: ApproxEvInputs): ApproxEvResult | nu
   if (!values.every(Number.isFinite) || input.potBb < 0 || input.callCostBb < 0 || input.raiseRiskBb < 0 || input.raiseAmountBb < 0 || input.equityVsContinuingRange < 0 || input.equityVsContinuingRange > 1 || input.foldEquity < 0 || input.foldEquity > 1 || input.realization < 0 || input.realization > 1) return null
   const call = input.equityVsContinuingRange * (input.potBb + input.callCostBb) * input.realization - input.callCostBb
   const raise = input.foldEquity * input.potBb + (1 - input.foldEquity) * (input.equityVsContinuingRange * (input.potBb + input.raiseAmountBb) * input.realization - input.raiseRiskBb)
-  return { source: 'approximate-range-model-v1', unit: 'bb', confidence: 'model-dependent', actions: ['raise', 'call', 'fold'], actionEvs: { raise, call, fold: 0 }, assumptions: { ...input } }
+  return {
+    source: 'approximate-range-model-v1', model: 'single-node-chip-ev', unit: 'bb', confidence: 'model-dependent',
+    // This evaluator is a closed-form range model, not a rollout. Explicitly
+    // report zero simulations and no statistical error bound so callers cannot
+    // present it as Monte Carlo or solver EV.
+    simulationCount: 0, errorBoundBb: null,
+    actions: ['raise', 'call', 'fold'], actionEvs: { raise, call, fold: 0 }, assumptions: { ...input },
+  }
 }
