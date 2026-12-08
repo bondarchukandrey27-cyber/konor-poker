@@ -112,22 +112,26 @@ export function readTournamentCursor(storage: Pick<Storage, 'getItem'>, key: str
   }
 }
 
+function matchesTrainingEvent(handId: string, eventId?: string): boolean {
+  if (!eventId) return true
+  if (eventId === 'bb-defense') return /-bb-/.test(handId)
+  if (eventId === 'short-stack') return /^mtt-(5|10)-/.test(handId)
+  if (eventId === 'aggressor') return /-(btn|sb|bb)-/.test(handId)
+  if (eventId === 'final-table') return /^mtt-(5|10)-/.test(handId) && /-(bb|sb|btn)-/.test(handId)
+  return false
+}
+
+export function tournamentHandCount(catalog: TournamentCatalog, key: string, eventId?: string): number {
+  const groups = catalog.groups[key] ?? []
+  return groups.reduce((total, group) => total + group.handIds.filter((handId) => !eventId || group.tags?.includes(eventId) || matchesTrainingEvent(handId, eventId)).length, 0)
+}
+
 export function selectTournamentHand(catalog: TournamentCatalog, players: PlayerCount, seat: Position | 'random', cursor: number, eventId?: string): TournamentSelection | null {
   const key = tournamentKey(players, seat)
   const groups = catalog.groups[key]
   if (!groups?.length || catalog.version !== 1 || catalog.handSize !== 50) return null
-  const eventMatches = (handId: string): boolean => {
-    if (!eventId) return true
-    // The catalog predates event tags, so derive a conservative focus from
-    // its stable hand-id metadata rather than choosing arbitrary slices.
-    if (eventId === 'bb-defense') return /-bb-/.test(handId)
-    if (eventId === 'short-stack') return /^mtt-(5|10)-/.test(handId)
-    if (eventId === 'aggressor') return /-(btn|sb|bb)-/.test(handId)
-    if (eventId === 'final-table') return /^mtt-(5|10)-/.test(handId) && /-(bb|sb|btn)-/.test(handId)
-    return false
-  }
   const eventGroups = eventId
-    ? groups.map((group) => ({ ...group, handIds: group.handIds.filter((handId) => group.tags?.includes(eventId) || eventMatches(handId)) })).filter((group) => group.handIds.length > 0)
+    ? groups.map((group) => ({ ...group, handIds: group.handIds.filter((handId) => group.tags?.includes(eventId) || matchesTrainingEvent(handId, eventId)) })).filter((group) => group.handIds.length > 0)
     : groups
   const usableGroups = eventGroups.length ? eventGroups : groups
   const total = usableGroups.reduce((sum, group) => sum + group.handIds.length, 0)
@@ -160,10 +164,6 @@ export function selectTournamentHand(catalog: TournamentCatalog, players: Player
 export function nextTournamentCursor(catalog: TournamentCatalog, key: string, cursor: number): number {
   const total = catalog.groups[key]?.reduce((sum, group) => sum + group.handIds.length, 0) ?? 0
   return total ? Math.min(total, Math.max(0, cursor) + 1) : 0
-}
-
-export function tournamentHandCount(catalog: TournamentCatalog, key: string): number {
-  return catalog.groups[key]?.reduce((sum, group) => sum + group.handIds.length, 0) ?? 0
 }
 
 export function loadMttTournamentCatalog(): Promise<TournamentCatalog> {

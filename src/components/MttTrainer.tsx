@@ -655,7 +655,8 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
           // the other modes pin a compatible catalog slice instead of only changing
           // the label in the UI.
           const modeEvent = mode === 'academy' ? 'bb-defense' : mode === 'duel' ? 'aggressor' : mode === 'rush' ? 'short-stack' : mode === 'exam' ? 'final-table' : undefined
-          const selected = selectTournamentHand(catalog, players, seat, cursor, modeEvent ?? trainingEvents().find((event) => event.active)?.id)
+          const activeEventId = modeEvent ?? trainingEvents().find((event) => event.active)?.id
+          const selected = selectTournamentHand(catalog, players, seat, cursor, activeEventId)
           if (selected) {
             const script = await loadMttFullHand(selected.handId)
             tournamentCursorRef.current.set(key, selected.cursor)
@@ -680,7 +681,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
             savedHandRef.current = null
             return
           }
-          if (cursor >= tournamentHandCount(catalog, key)) {
+          if (cursor >= tournamentHandCount(catalog, key, activeEventId)) {
             setError(t('This training tournament deck is complete. Start a new tournament cycle to review these hands again.'))
             return
           }

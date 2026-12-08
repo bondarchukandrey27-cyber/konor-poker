@@ -38,6 +38,7 @@ describe('prepared MTT tournaments', () => {
     const shortStack = selectTournamentHand(catalog, 8, 'random', 0, 'short-stack')!
     expect(defense.handId).not.toBe(base.handId)
     expect(shortStack.handId).not.toBe(defense.handId)
+    expect(tournamentHandCount(catalog, tournamentKey(8, 'random'), 'bb-defense')).toBeGreaterThan(0)
   })
 
   it('uses hand metadata to keep thematic selections focused', () => {
