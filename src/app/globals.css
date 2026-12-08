@@ -652,6 +652,22 @@ button {
 
 /* ------------------------------------------------------------- Game mode */
 
+.play-mode-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 4px;
+  border: 1px solid rgba(90, 220, 180, .22);
+  border-radius: 14px;
+  background: rgba(8, 24, 48, .82);
+}
+
+.play-mode-switch .btn {
+  min-height: 42px;
+  border-radius: 10px;
+}
+
 .score {
   display: flex;
   justify-content: space-around;
