@@ -1,7 +1,7 @@
 import { advanceBettingStreet, applyBettingAction, createBettingState, isBettingRoundComplete, legalPostflopActions, liveBet, refundUncalledContribution, type BettingState, type BettingStreet, type PostflopAction } from './postflopBetting'
 import { DECK } from './cards'
 import type { OpponentProfile } from './intelligentOpponents'
-import { determineShowdownWinner, type ShowdownResult } from './holdemEvaluator'
+import { determineShowdownWinner, holdemStrength, type ShowdownResult } from './holdemEvaluator'
 
 export interface FallbackPostflopHand {
   betting: BettingState
@@ -35,7 +35,7 @@ export function fallbackLegalActions(hand: FallbackPostflopHand, player: 0 | 1):
 
 /** Deterministic style signal for the educational fallback opponent.
  * It is intentionally qualitative: no hidden cards or fake EV are used. */
-export function postflopBehaviorScore(profile: OpponentProfile | undefined, street: BettingStreet, context?: { stack?: number; pot?: number; facingBet?: number }): number {
+export function postflopBehaviorScore(profile: OpponentProfile | undefined, street: BettingStreet, context?: { stack?: number; pot?: number; facingBet?: number; handSignal?: number }): number {
   if (!profile) return 0
   const base: Record<OpponentProfile['archetype'], number> = {
     Nit: -0.28,
@@ -61,7 +61,28 @@ export function postflopBehaviorScore(profile: OpponentProfile | undefined, stre
   const pressure = context?.facingBet !== undefined && context.pot !== undefined && context.pot > 0
     ? Math.min(0.08, context.facingBet / context.pot * (profile.archetype === 'Calling Station' ? 0.04 : -0.02))
     : 0
-  return base[profile.archetype] + streetBoost + variant + memoryAdjustment + stackAdjustment + pressure
+  // The fallback is not a solver: this bounded signal only makes bot choices
+  // react to their own visible hand strength instead of using personality
+  // coefficients alone. It never reads Hero's private cards.
+  const handSignal = context?.handSignal ?? 0
+  return base[profile.archetype] + streetBoost + variant + memoryAdjustment + stackAdjustment + pressure + handSignal
+}
+
+function botHandSignal(hand: FallbackPostflopHand, bot: 0 | 1): number {
+  const cards = hand.holeCards?.[bot]
+  if (!cards || cards.length !== 2) return 0
+  const ranks = cards.map((card) => '23456789TJQKA'.indexOf(card[0].toUpperCase()) + 2)
+  if (ranks.some((rank) => rank < 2)) return 0
+  const pair = ranks[0] === ranks[1]
+  const suited = cards[0]?.[1]?.toLowerCase() === cards[1]?.[1]?.toLowerCase()
+  const high = (Math.max(...ranks) - 10) * 0.018
+  const paired = pair ? 0.16 + Math.max(...ranks) * 0.006 : 0
+  const connected = Math.abs(ranks[0] - ranks[1]) <= 2 ? 0.025 : 0
+  const suitedBonus = suited ? 0.025 : 0
+  const visible = fallbackBoard(hand)
+  const made = visible.length >= 5 ? holdemStrength(cards, visible)?.[0] : undefined
+  const madeBonus = made === undefined ? 0 : made >= 2 ? 0.18 : made === 1 ? 0.07 : 0
+  return Math.max(-0.12, Math.min(0.42, high + paired + connected + suitedBonus + madeBonus))
 }
 
 /** Preserve the Solver's exact legal amount when leaving a prerecorded line. */
@@ -136,6 +157,7 @@ export function chooseFallbackBotAction(hand: FallbackPostflopHand, profile?: Op
     stack: hand.betting.seats[bot].stack,
     pot: hand.betting.pot,
     facingBet: due,
+    handSignal: botHandSignal(hand, bot),
   })
   const highPrice = due > Math.max(hand.betting.pot * 0.75, hand.betting.seats[bot].stack * 0.45)
   if (highPrice) {

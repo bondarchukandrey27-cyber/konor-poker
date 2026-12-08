@@ -67,6 +67,17 @@ describe('postflop continuation without a matching Solver EV', () => {
     expect(chooseFallbackBotAction(afterHeroCheck, maniac).kind).toBe('bet')
     expect(chooseFallbackBotAction(afterHeroCheck, station).kind).toBe('check')
   })
+
+  it('lets a bot react to its own private cards without reading Hero cards', () => {
+    const nit = createOpponentPool().find((profile) => profile.archetype === 'Nit')!
+    const weak = postflopBehaviorScore(nit, 'flop', { handSignal: -0.08 })
+    const strong = postflopBehaviorScore(nit, 'flop', { handSignal: 0.28 })
+    expect(strong).toBeGreaterThan(weak)
+    const hand = startFallbackPostflop({ street: 'flop', pot: 8, bets: [0, 0], stacks: [20, 20], heroPlayer: 0, board: ['Ah', '7c', '2d'], holeCards: [['Ks', 'Qd'], ['As', 'Ad']] })
+    const afterCheck = playFallbackPostflop(hand, 0, { kind: 'check' })
+    const action = chooseFallbackBotAction(afterCheck, nit)
+    expect(['check', 'bet', 'raise', 'call']).toContain(action.kind)
+  })
   it.each(['flop', 'turn', 'river'] as const)('closes %s after a 2.8 BB bet and opponent call', (street) => {
     const start = startFallbackPostflop({ street, pot: 8, bets: [0, 0], stacks: [20, 20], heroPlayer: 0, board })
     const bet = fallbackActionFromSolver(start, 'bet', 2.8)!
