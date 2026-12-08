@@ -629,3 +629,10 @@ Fallback KONOR теперь формирует локализованный ко
 - Regression evidence: `trainingChallenges.test.ts` 5/5; TypeScript check passed.
 - Published Cloudflare version: `df9c826e-0bb7-48c8-88af-69b3005358c0`; assets 5233.07 KiB / gzip 1066.79 KiB.
 
+## 2026-12-08 — challenge catalog reward honesty
+
+- The profile no longer displays a focus XP reward while the focus ledger is intentionally gated on a verified weakness profile.
+- The focus challenge remains visible as a learning objective, with localized copy explaining why its reward is not yet available; daily and weekly XP rewards are unchanged.
+- Regression evidence: `trainingChallenges.test.ts` 5/5; `npx tsc --noEmit` passed; production OpenNext build passed.
+- Published Cloudflare version: `1b75bbb4-083f-40c6-bf29-0ba0ae765f31`; assets 5233.33 KiB / gzip 1066.89 KiB; Worker startup 112 ms.
+
