@@ -100,7 +100,7 @@ import { adaptPreflopRange, adaptiveRangeExplanation, type AdaptiveRangeMode } f
 import { bossIdForTrainingMode, bossOpponents } from '@/lib/bossOpponents'
 import { modeStackOverrides, trainingModeRules } from '@/lib/trainingModes'
 import { postflopRangeWeights } from '@/lib/postflopRangeData'
-import { trainingEvents } from '@/lib/trainingEvents'
+import { trainingEvents, trainingWeekKey } from '@/lib/trainingEvents'
 import { XpGain } from './XpGain'
 import {
   multiwayLegalActions,
@@ -463,7 +463,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
     const active = trainingEvents().find((event) => event.id === modeRules.eventId)
       ?? trainingEvents().find((event) => event.active)
     if (!active) return
-    const week = Math.floor(Date.now() / (7 * 24 * 60 * 60 * 1000))
+    const week = trainingWeekKey()
     try { setEventProgress(Math.min(active.target, Number(window.localStorage.getItem(`sharky-event-progress-v1:${active.id}:${week}`) ?? 0) || 0)) } catch { /* Continue without persistence. */ }
   }, [mode])
   const [botRunning, setBotRunning] = useState(false)
@@ -1698,7 +1698,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
       ?? trainingEvents().find((event) => event.active)
     const eventSpot = preflopSituation ?? (verdict?.decision ? { scenario: verdict.decision.scenario, hero: verdict.decision.position, stack: verdict.decision.effectiveStack } : null)
     if (activeEvent && eventSpot && matchesTrainingEvent(eventSpot, activeEvent.id)) {
-      const week = Math.floor(Date.now() / (7 * 24 * 60 * 60 * 1000))
+      const week = trainingWeekKey()
       setEventProgress((value) => {
         const next = Math.min(activeEvent.target, value + 1)
         if (value < activeEvent.target && next === activeEvent.target) setSessionXp((xp) => {
