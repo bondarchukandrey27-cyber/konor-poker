@@ -17,6 +17,8 @@ export function startFallbackPostflop(input: {
   street: BettingStreet; pot: number; bets: readonly [number, number]; stacks: readonly [number, number];
   heroPlayer: 0 | 1; board: readonly string[]; holeCards?: readonly [readonly string[], readonly string[]]
 }): FallbackPostflopHand {
+  const blocked = input.holeCards ? input.holeCards.flat() : []
+  const normalizedBoard = completeFallbackBoard(input.board, blocked)
   const base = Math.max(0, input.pot - input.bets[0] - input.bets[1]) / 2
   const betting = createBettingState([0, 1].map((player) => ({
     id: String(player), stack: input.stacks[player], committed: base + input.bets[player], streetCommitted: input.bets[player],
@@ -24,7 +26,7 @@ export function startFallbackPostflop(input: {
   betting.pot = input.pot
   const other = input.heroPlayer === 0 ? 1 : 0
   if (input.bets[other] > input.bets[input.heroPlayer] || (input.bets[0] === input.bets[1] && input.heroPlayer === 1)) betting.acted = [String(other)]
-  return { betting, heroPlayer: input.heroPlayer, board: [...input.board], nextPlayer: input.heroPlayer, terminal: null, holeCards: input.holeCards }
+  return { betting, heroPlayer: input.heroPlayer, board: normalizedBoard, nextPlayer: input.heroPlayer, terminal: null, holeCards: input.holeCards }
 }
 
 export function fallbackLegalActions(hand: FallbackPostflopHand, player: 0 | 1): PostflopAction[] {

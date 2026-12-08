@@ -116,6 +116,13 @@ describe('postflop continuation without a matching Solver EV', () => {
     expect(completeFallbackBoard(['Qs', 'Jh', 'Qs'], ['As', 'Kd'])).toEqual(['Qs', 'Jh', 'Ah', 'Ad', 'Ac'])
   })
 
+  it('normalizes the board at the fallback hand boundary and removes hole-card collisions', () => {
+    const hand = startFallbackPostflop({ street: 'flop', pot: 8, bets: [0, 0], stacks: [20, 20], heroPlayer: 0, board: ['Qs', 'Jh', 'Qs'], holeCards: [['As', 'Kd'], ['Ah', 'Kc']] })
+    expect(hand.board).toHaveLength(5)
+    expect(new Set(hand.board).size).toBe(5)
+    expect(new Set([...hand.board, 'As', 'Kd', 'Ah', 'Kc']).size).toBe(9)
+  })
+
   it('accepts a legal raise, waits for the bot, then reaches the next street', () => {
     const start = startFallbackPostflop({ street: 'flop', pot: 12, bets: [0, 3], stacks: [30, 27], heroPlayer: 0, board })
     const raise = fallbackLegalActions(start, 0).find((action) => action.kind === 'raise')!
