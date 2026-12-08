@@ -736,6 +736,9 @@ button {
 .decision-grid .decision-button { width: 100%; min-width: 0; }
 .actions--sizing { min-height: 0; flex-wrap: wrap; margin-top: 7px; gap: 6px; }
 .btn--compact { min-height: 34px; padding: 6px 9px; font-size: .78rem; }
+.sizing-slider { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; margin-top: 8px; font-size: .78rem; color: var(--muted); }
+.sizing-slider input { width: 100%; accent-color: var(--accent); min-width: 80px; }
+@media (max-width: 430px) { .sizing-slider { grid-template-columns: 1fr auto; } .sizing-slider input { grid-column: 1 / -1; grid-row: 2; } }
 /* Board cards are now rendered in the center of the SVG table. Hide the
    legacy duplicate block below the table. */
 .table-wrap ~ .board { display: none; }

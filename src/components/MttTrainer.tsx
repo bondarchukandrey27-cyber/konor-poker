@@ -398,6 +398,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
   const [scriptPreflopIndex, setScriptPreflopIndex] = useState(0)
   const [preflopReplay, setPreflopReplay] = useState<{ actions: MttActionRecord[]; index: number; initial?: boolean; target?: MttHandState } | null>(null)
   const [botSpeed, setBotSpeed] = useState<BotSpeed>('normal')
+  const [fallbackSizingAmount, setFallbackSizingAmount] = useState<number | null>(null)
   const botSpeedRef = useRef<BotSpeed>('normal')
   useEffect(() => { try { setBotSpeed(readBotSpeed(window.localStorage)) } catch { /* Keep normal speed. */ } }, [])
   useEffect(() => { try { window.localStorage.removeItem('sharky-mtt-opponent-notes-v1') } catch { /* Training works without browser storage. */ } }, [])
@@ -1354,8 +1355,9 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
       const fallback = startFallbackPostflop({ street: currentStreet as 'flop' | 'turn' | 'river',
         pot: current.dynamic?.pot ?? current.play?.pot ?? hand.pot, bets: [bets.oop, bets.ip], stacks,
         heroPlayer, board: completeFallbackBoard(board, blocked) })
-      const action = fallbackLegalActions(fallback, heroPlayer).find((candidate) => candidate.kind === kind &&
-        (!('amountTo' in candidate) || amountTo === undefined || Math.abs(candidate.amountTo - amountTo) < 1e-6))
+      const legalCandidates = fallbackLegalActions(fallback, heroPlayer).filter((candidate) => candidate.kind === kind)
+      const action = legalCandidates.find((candidate) => !('amountTo' in candidate) || amountTo === undefined || Math.abs(candidate.amountTo - amountTo) < 1e-6)
+        ?? (amountTo === undefined ? undefined : legalCandidates.filter((candidate): candidate is Extract<typeof candidate, { amountTo: number }> => 'amountTo' in candidate).sort((a, b) => Math.abs(a.amountTo - amountTo) - Math.abs(b.amountTo - amountTo))[0])
       if (!action) return current
       const next = playFallbackPostflop(fallback, heroPlayer, action)
       const baseDynamic = current.dynamic ?? { flop: board.slice(0, 3), bets, pot: fallback.betting.pot, stacks,
@@ -2159,6 +2161,14 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
               <div className="actions actions--row actions--sizing" aria-label={t('Available bet sizes')}>
                 {fallbackLegalActions(solverSession.fallback, solverSession.fallback.heroPlayer).filter((action) => 'amountTo' in action).map((action) => <button key={`${action.kind}-${action.amountTo}`} type="button" className="btn btn--compact" onClick={() => answerLegalWithoutSolverSize(action.kind, action.amountTo)}>{action.kind === 'allin' ? t('All-in') : `${action.kind === 'raise' ? t('Raise') : t('Bet')} ${action.amountTo.toFixed(1)} BB`}</button>)}
               </div>
+              {(() => {
+                const sizes = fallbackLegalActions(solverSession.fallback!, solverSession.fallback!.heroPlayer).filter((action): action is Extract<typeof action, { amountTo: number }> => 'amountTo' in action && action.kind !== 'allin')
+                if (sizes.length < 2) return null
+                const min = Math.min(...sizes.map((action) => action.amountTo))
+                const max = Math.max(...sizes.map((action) => action.amountTo))
+                const value = Math.min(max, Math.max(min, fallbackSizingAmount ?? min))
+                return <div className="sizing-slider"><label htmlFor="fallback-size">{language === 'ua' ? 'Власний розмір' : 'Custom size'}: <strong>{value.toFixed(1)} BB</strong></label><input id="fallback-size" type="range" min={min} max={max} step="0.1" value={value} onChange={(event) => setFallbackSizingAmount(Number(event.target.value))} /><button type="button" className="btn btn--compact" onClick={() => { const action = sizes.reduce((best, candidate) => Math.abs(candidate.amountTo - value) < Math.abs(best.amountTo - value) ? candidate : best, sizes[0]); answerLegalWithoutSolverSize(action.kind, value) }}>{language === 'ua' ? 'Застосувати розмір' : 'Use size'}</button></div>
+              })()}
               </>
             )}
 
