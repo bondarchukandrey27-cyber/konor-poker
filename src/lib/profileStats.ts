@@ -57,7 +57,7 @@ export function computeProfileStats(rows: readonly ProfileHistoryRow[]): Profile
   let xp = 0
   const now = new Date()
   const today = now.toISOString().slice(0, 10)
-  const weekStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - now.getUTCDay()))
+  const weekStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - ((now.getUTCDay() + 6) % 7)))
   let dailyDecisions = 0
   let weeklyCorrectDecisions = 0
 

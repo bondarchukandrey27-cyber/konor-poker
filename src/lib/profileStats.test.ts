@@ -67,4 +67,15 @@ describe('profile statistics', () => {
     expect(stats.dailyDecisions).toBe(2)
     expect(stats.weeklyCorrectDecisions).toBeGreaterThanOrEqual(1)
   })
+
+  it('uses Monday as the UTC week boundary, matching challenge keys', () => {
+    const now = new Date()
+    const monday = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - ((now.getUTCDay() + 6) % 7), 1)).toISOString()
+    const sundayBefore = new Date(new Date(monday).getTime() - 24 * 60 * 60 * 1000).toISOString()
+    const stats = computeProfileStats([
+      { created_at: monday, is_correct: true, hero_position: 'BTN', actions: [{ grade: 'correct' }] },
+      { created_at: sundayBefore, is_correct: true, hero_position: 'BTN', actions: [{ grade: 'correct' }] },
+    ])
+    expect(stats.weeklyCorrectDecisions).toBe(1)
+  })
 })
