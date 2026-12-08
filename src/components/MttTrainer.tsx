@@ -2301,7 +2301,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
         <div className="range-card__head">
           <div className="range-card__title">
             <h2>{t('MTT Trainer')}</h2>
-            <span>{t('Preflop uses MTT {{type}} charts. Heads-up hands outside the exported spot can try an experimental generated postflop solve.', { type: rangeType.toUpperCase() })}</span>
+            <span>{rangeType.toUpperCase()} · {players}-max · {language === 'ua' ? 'турнірний стіл' : 'tournament table'}</span>
           </div>
           <span className="pill">{players}-max</span>
         </div>
