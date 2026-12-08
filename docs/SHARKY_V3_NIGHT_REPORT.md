@@ -210,3 +210,10 @@ Fallback KONOR теперь формирует локализованный ко
 - TypeScript and targeted payout/multiway tests passed: 73 tests across the two affected suites.
 - Cloudflare production build succeeded. Published version: `3977279c-a965-427f-86ad-718371bced64` (code commit `a967c74`).
 
+## 2026-12-08 — multiway trajectory verification
+
+- Added a deterministic 1,000-hand interactive simulation covering real hero/bot turns, multiway participation, stack conservation, and termination guards.
+- All 1,000 trajectories completed; multiway states were observed; no negative stacks or 200-step loops occurred.
+- Full check: 57 files / 366 tests passed; localization and preflop-pack audits passed.
+- Cloudflare production build succeeded. Published version: `8cbb597a-6fbb-4405-8124-0b47f9bdb1dc` (code commit `a825721`).
+
