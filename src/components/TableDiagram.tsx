@@ -235,12 +235,23 @@ return (
             strokeWidth={isHero || isVillain ? 2.5 : 1.5}
           />
 
-          {seatName && <g aria-hidden="true" opacity=".95">
-            <circle cx={x} cy={y - 2} r={7.2} fill={`hsl(${(seatName.charCodeAt(0) * 37 + 80) % 360} 48% 68%)`} />
-            <path d={`M ${x - 10} ${y + 12} Q ${x} ${y + 2} ${x + 10} ${y + 12} Z`} fill={`hsl(${(seatName.charCodeAt(0) * 19 + 160) % 360} 42% 42%)`} />
-            <circle cx={x - 2.5} cy={y - 3} r={1} fill="#18202b" /><circle cx={x + 2.5} cy={y - 3} r={1} fill="#18202b" />
-            <path d={`M ${x - 3} ${y + 1} Q ${x} ${y + 3} ${x + 3} ${y + 1}`} fill="none" stroke="#18202b" strokeWidth=".8" strokeLinecap="round" />
-          </g>}
+          {seatName && (() => {
+            const seed = [...seatName].reduce((sum, char) => sum + char.charCodeAt(0), 0)
+            const skin = ['#f2c7a5', '#d99b72', '#b87552', '#f0b58e'][seed % 4]
+            const shirt = `hsl(${(seed * 19) % 360} 42% 42%)`
+            const hair = ['#34251f', '#6f4328', '#b99045', '#252936'][seed % 4]
+            const glasses = seed % 3 === 0
+            const beard = seed % 4 === 0
+            return <g aria-hidden="true" opacity=".98">
+              <path d={`M ${x - 10} ${y + 13} Q ${x} ${y + 1} ${x + 10} ${y + 13} Z`} fill={shirt} />
+              <ellipse cx={x} cy={y - 2} rx={7.4} ry={8.2} fill={skin} />
+              <path d={`M ${x - 7.5} ${y - 4} Q ${x - 5} ${y - 12} ${x + 4} ${y - 10} Q ${x + 8} ${y - 8} ${x + 7} ${y - 2} Q ${x + 3} ${y - 7} ${x - 7.5} ${y - 4} Z`} fill={hair} />
+              <circle cx={x - 2.5} cy={y - 2.5} r={.9} fill="#18202b" /><circle cx={x + 2.5} cy={y - 2.5} r={.9} fill="#18202b" />
+              <path d={`M ${x - 3} ${y + 1.5} Q ${x} ${y + 3.5} ${x + 3} ${y + 1.5}`} fill="none" stroke="#18202b" strokeWidth=".8" strokeLinecap="round" />
+              {glasses && <path d={`M ${x - 6} ${y - 3} h 5 m 2 0 h 5`} stroke="#202b3b" strokeWidth="1.3" />}
+              {beard && <path d={`M ${x - 4} ${y + 3} Q ${x} ${y + 7} ${x + 4} ${y + 3}`} fill="none" stroke={hair} strokeWidth="2.2" />}
+            </g>
+          })()}
 
           <text
             x={x}
