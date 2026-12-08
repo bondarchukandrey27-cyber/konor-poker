@@ -74,3 +74,4 @@
 - [x] Hand Trainer and Full Hand prompts now localize action instructions, hand completion, dealing status, showdown opponent and accessibility labels; full gate passed and Worker version `34e617e1-26b3-478a-bf24-d7ea540208d8` is published.
 - [x] Verdict feedback now localizes grades, chart-frequency labels, explanations, and Continue/Next-hand controls; full gate passed and Worker version `34d5e88f-09ba-4409-b32f-667078274898` is published.
 - [x] Dynamic/static postflop buttons now activate only for indexed EV actions; unpriced fallback actions are disabled and offer a localized safe skip. Full gate passed; Worker version `f581ef47-f0b4-4b50-84ed-a56d9364bd9c` is published.
+- [x] Robust EV-gating now checks the actual three primary choices, so a node with partial numeric data cannot leave the player with disabled buttons and no recovery path. Commit `36d9f4e`; Worker version `a7f544c7-e6f6-498d-9c30-84ed0b50bc57` is published.
