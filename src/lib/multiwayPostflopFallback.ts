@@ -69,7 +69,14 @@ export function startMultiwayPostflop(input: MultiwayPostflopInput): MultiwayPos
   if (input.board.length < 3 || input.board.length > 5) throw new Error('Postflop board must contain three to five cards')
   if (!input.seats.some((seat) => seat.id === input.firstPlayer)) throw new Error('The first actor is not seated')
   const betting = createBettingState(input.seats.map((seat) => ({ ...seat })), input.street, input.lastFullRaise ?? 1)
-  return { betting, board: [...input.board], holeCards: { ...input.holeCards }, nextPlayer: input.firstPlayer, terminal: null }
+  const board = [...input.board]
+  const holeCards = { ...input.holeCards }
+  const nextPlayer = betting.seats.find((seat) => !seat.folded && !seat.allIn)?.id ?? null
+  if (!nextPlayer) {
+    const result = settle(betting, board, holeCards)
+    return { ...result, board, holeCards, nextPlayer: null }
+  }
+  return { betting, board, holeCards, nextPlayer, terminal: null }
 }
 
 export function multiwayLegalActions(hand: MultiwayPostflopHand): PostflopAction[] {

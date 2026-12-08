@@ -46,4 +46,21 @@ describe('multiway postflop fallback', () => {
     expect(hand.payouts?.payouts.deep).toBeGreaterThan(0)
     expect(Object.values(hand.payouts?.payouts ?? {}).reduce((sum, value) => sum + value, 0)).toBeCloseTo(hand.betting.pot)
   })
+
+  it('settles immediately when every postflop participant is already all-in', () => {
+    const hand = startMultiwayPostflop({
+      street: 'flop',
+      board: ['Qs', 'Jh', '2h', '4c', '5d'],
+      firstPlayer: 'hero',
+      seats: [
+        { id: 'hero', stack: 0, committed: 8, streetCommitted: 0, allIn: true },
+        { id: 'v1', stack: 0, committed: 8, streetCommitted: 0, allIn: true },
+        { id: 'v2', stack: 0, committed: 8, streetCommitted: 0, allIn: true },
+      ],
+      holeCards: { hero: ['As', 'Kd'], v1: ['Ac', 'Kh'], v2: ['2c', '2d'] },
+    })
+    expect(hand.terminal).toBe('showdown')
+    expect(hand.nextPlayer).toBeNull()
+    expect(Object.values(hand.payouts?.payouts ?? {}).reduce((sum, value) => sum + value, 0)).toBeCloseTo(hand.betting.pot)
+  })
 })
