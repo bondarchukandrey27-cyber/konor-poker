@@ -286,6 +286,12 @@ button {
   display: block;
 }
 
+.table-stage { position: relative; }
+.table-xp-indicator { position: absolute; left: 4px; top: 50%; z-index: 2; transform: translateY(-50%); pointer-events: none; }
+@media (max-width: 430px) {
+  .table-xp-indicator { left: 0; }
+}
+
 .table-chip-flights {
   position: absolute;
   inset: 8px 0 4px;

@@ -2394,6 +2394,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
               </div>
             </div>
 
+            <div className="table-stage">
             <TableDiagram
               players={players}
               language={language}
@@ -2417,6 +2418,8 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
               selected={selectedOpponentPosition ?? undefined}
               onSeatClick={(position) => setSelectedOpponentPosition((current) => current === position ? null : position)}
             />
+            {hand.ended && <div className="table-xp-indicator"><XpGain compact amount={handXp} totalXp={sessionXp} /></div>}
+            </div>
             {!selectedOpponentPosition && <p className="editor__help" style={{ marginTop: 6 }}>{t('Tap an opponent avatar to inspect notes and adaptive ranges.')}</p>}
             {selectedOpponent && selectedOpponentPosition && <p className="editor__help" style={{ marginTop: 6 }}>{t('Opponent confidence')}: {selectedOpponentConfidence}</p>}
             {selectedOpponent && selectedOpponentPosition && <div className="card" role="dialog" style={{ marginTop: 10, position: 'relative' }}><button type="button" aria-label={t('Close')} className="btn" style={{ position: 'absolute', top: 6, right: 6, minWidth: 32, padding: '4px 8px' }} onClick={() => setSelectedOpponentPosition(null)}>×</button><strong>{selectedOpponent.nickname}</strong><p>{opponentNote(selectedOpponent, selectedOpponentPosition, language)}</p><small>{selectedOpponent.stats.observedHands} {t('observations')} · VPIP {selectedOpponent.stats.observedHands ? Math.round(selectedOpponent.stats.vpip / selectedOpponent.stats.observedHands * 100) : '—'}% · PFR {selectedOpponent.stats.observedHands ? Math.round(selectedOpponent.stats.pfr / selectedOpponent.stats.observedHands * 100) : '—'}%</small><small style={{ display: 'block', marginTop: 4 }}>3-Bet {selectedOpponent.stats.threeBetOpportunities ? Math.round(selectedOpponent.stats.threeBet / selectedOpponent.stats.threeBetOpportunities * 100) : '—'}% · Fold to 3-Bet {selectedOpponent.stats.foldToThreeBetOpportunities ? Math.round(selectedOpponent.stats.foldToThreeBet / selectedOpponent.stats.foldToThreeBetOpportunities * 100) : '—'}% · Call {selectedOpponent.stats.callOpportunities ? Math.round(selectedOpponent.stats.calls / selectedOpponent.stats.callOpportunities * 100) : '—'}%</small>{adaptiveSnapshot ? <><p>{adaptiveRangeExplanation(adaptiveSnapshot, language)}</p><div className="actions">{(['base', 'adapted', 'difference'] as const).map((mode) => <button key={mode} className={`btn ${adaptiveRangeMode === mode ? 'btn--primary' : ''}`} onClick={() => setAdaptiveRangeMode(mode)}>{t(mode === 'base' ? 'Base' : mode === 'adapted' ? 'Adapted' : 'Difference')}</button>)}</div><RangeGrid weights={adaptiveRangeMode === 'adapted' ? adaptiveSnapshot.adapted : adaptiveRangeMode === 'difference' ? adaptiveSnapshot.delta : adaptiveSnapshot.base} comparison={adaptiveSnapshot.delta} highlight={hero?.hand} mode={adaptiveRangeMode} /></> : <p className="editor__help">{t('Adaptive range is unavailable until this opponent has enough relevant observations. The base chart remains unchanged.')}</p>}</div>}
@@ -2696,7 +2699,6 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
 
             {verdict && (
               <>
-                {hand.ended && <div className="xp-row"><XpGain amount={handXp} totalXp={sessionXp} /></div>}
                 {adaptivePlan && <div className="verdict" role="status"><strong>{language === 'en' ? `KONOR noticed a repeated pattern in ${adaptivePlan.patternKey.replace(':', ' from ')}. Compare these hands with the chart and play the assigned situations.` : adaptivePlan.message}</strong><span>{adaptivePlan.errors}/{adaptivePlan.opportunities} {t('confirmed opportunities')} · {t('next situations')}: {adaptivePlan.similarSituationIds.length}</span><span>{t('Focus')}: {adaptivePlan.focusHands.join(', ')}</span>{adaptiveOutcome && <span>{language === 'en' ? (adaptiveOutcome === 'improved' ? 'Corrective practice is improving: recent exact decisions meet the target.' : 'Keep practicing this pattern: the recent exact decisions still need more consistency.') : (adaptiveOutcome === 'improved' ? 'Коригувальна практика покращується: останні точні рішення відповідають цілі.' : 'Продовжуй цю тему: останнім точним рішенням ще бракує стабільності.')}</span>}</div>}
                 <KonorCoach hidden={modeRules.coachHiddenUntilEnd && !hand.ended}
                   personalAdvice={personalAdvice}
@@ -2751,7 +2753,6 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
 
             {hand.ended && !verdict && !solverSession && (
               <div className="verdict">
-                <div className="xp-row"><XpGain amount={0} totalXp={sessionXp} /></div>
                 <strong>{t('Hand over.')}</strong>
                 <span>{hand.endReason}{hand.unsupportedReason ? ` · ${hand.unsupportedReason}` : ''}</span>
                 <button className="btn btn--primary verdict__next" onClick={finalizeCurrentHand}>{t('Next hand')}</button>
