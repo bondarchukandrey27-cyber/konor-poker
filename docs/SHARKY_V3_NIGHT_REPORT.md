@@ -740,6 +740,13 @@ Fallback KONOR теперь формирует локализованный ко
 - Cloudflare Version ID: `9181e7af-cb47-424f-906d-bd0fcc6ba8c5`; upload 5226.66 KiB / gzip 1069.36 KiB; Worker startup 119 ms.
 - Кодовый коммит: `361e524`.
 
+## 2026-12-09 — доступность вторичного меню
+
+- Пункты `Профіль` и `Історія` получили локализованные `aria-label`, а меню `Ще` — явный `focus-visible` контур для клавиатурной и assistive-навигации.
+- TypeScript и i18n-тесты: 5/5; OpenNext production build завершён успешно.
+- Cloudflare Version ID: `9ca2c005-8cca-475a-99bc-b5cdabed87d7`; upload 5226.83 KiB / gzip 1064.60 KiB; Worker startup 309 ms.
+- Кодовый коммит: `d2cb67c`.
+
 ## 2026-12-09 — опубликованный E2E smoke: English и Preflop
 
 - На Cloudflare URL с build stamp `361e524` переключение на English изменило навигацию, игровой контекст и event-текст на английский.
