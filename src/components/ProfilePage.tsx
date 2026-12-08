@@ -102,7 +102,7 @@ export function ProfilePage() {
               </section>
               <section className="card">
                 <h2>{language === 'ua' ? 'Завдання KONOR' : 'KONOR challenges'}</h2>
-                <div className={styles.table}>{challengesFor(new Date(), data.stats, careerStageForXp(data.stats.xp), language).map((challenge) => <div className={styles.tableRow} key={challenge.id}><strong>{language === 'ua' ? (challenge.period === 'daily' ? 'Щодня' : 'Щотижня') : challenge.period}</strong><span>{challenge.title}</span><span>{challenge.progress}/{challenge.target} {challenge.completed ? '✓' : ''}</span></div>)}</div>
+                <div className={styles.table}>{challengesFor(new Date(), data.stats, careerStageForXp(data.stats.xp), language).map((challenge) => <div className={styles.tableRow} key={challenge.id}><strong>{language === 'ua' ? (challenge.period === 'daily' ? 'Щодня' : 'Щотижня') : challenge.period}</strong><span><b>{challenge.title}</b><small className="muted" style={{ display: 'block' }}>{challenge.description}</small></span><span>{challenge.progress}/{challenge.target} {challenge.completed ? '✓' : ''}</span></div>)}</div>
               </section>
               <section className="card">
                 <h2>{language === 'ua' ? 'Дерево навичок' : 'Skill tree'}</h2>
