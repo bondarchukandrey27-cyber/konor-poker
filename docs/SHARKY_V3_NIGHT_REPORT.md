@@ -540,5 +540,6 @@ Fallback KONOR теперь формирует локализованный ко
 - Синхронизирован ключ сохранения тематических событий: чтение и запись прогресса теперь используют ту же Monday-based UTC week, что и профильные задания. Targeted tests: 7/7, TypeScript без ошибок.
 - Исправление опубликовано: Cloudflare Worker version `e3e4479d-f5d2-4d8a-bd9b-d0e45c0e3ed0`, startup 106 ms; код соответствует коммиту `2e36c68`.
 - Ротация тематических событий также переведена на Monday-based UTC boundary: событие меняется ровно одновременно с ключом прогресса. Targeted tests: 3/3, TypeScript без ошибок.
+- Исправление опубликовано: Cloudflare Worker version `344e6b40-8fcf-4ffc-84d8-6e81857f022a`, startup 261 ms; код соответствует коммиту `a5d58bf`.
 - Исправление опубликовано на Cloudflare: Worker version `5c227cc9-5625-4cb4-ab28-966975fae994`, startup 194 ms; код соответствует коммиту `007f197`.
 
