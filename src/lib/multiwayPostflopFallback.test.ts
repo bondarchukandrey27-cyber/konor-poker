@@ -115,4 +115,24 @@ describe('multiway postflop fallback', () => {
     expect(hand.betting.pot).toBe(0)
     expect(hand.betting.seats.every((seat) => seat.committed === 0)).toBe(true)
   })
+
+  it('splits a tied main pot and preserves the full chip ledger', () => {
+    const hand = startMultiwayPostflop({
+      street: 'river',
+      board: ['As', 'Ks', 'Qs', 'Js', '2d'],
+      firstPlayer: 'hero',
+      seats: [
+        { id: 'hero', stack: 0, committed: 10, streetCommitted: 10, allIn: true },
+        { id: 'v1', stack: 0, committed: 10, streetCommitted: 10, allIn: true },
+        { id: 'v2', stack: 0, committed: 10, streetCommitted: 10, allIn: true },
+      ],
+      holeCards: { hero: ['Td', '9d'], v1: ['Tc', '9c'], v2: ['2c', '2h'] },
+    })
+    expect(hand.terminal).toBe('showdown')
+    expect(hand.payouts?.payouts.hero).toBeCloseTo(15)
+    expect(hand.payouts?.payouts.v1).toBeCloseTo(15)
+    expect(hand.payouts?.payouts.v2 ?? 0).toBeCloseTo(0)
+    expect(hand.betting.pot).toBe(0)
+    expect(hand.betting.seats.reduce((sum, seat) => sum + seat.stack, 0)).toBeCloseTo(30)
+  })
 })
