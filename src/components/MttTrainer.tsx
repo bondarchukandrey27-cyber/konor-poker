@@ -364,6 +364,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
   const [hand, setHand] = useState<MttHandState | null>(null)
   const [handAnimationId, setHandAnimationId] = useState(0)
   const [verdict, setVerdict] = useState<Verdict | null>(null)
+  const [sessionXp, setSessionXp] = useState(0)
   const [equityTable, setEquityTable] = useState<PreflopEquityTable | null>(null)
   const [preflopPack, setPreflopPack] = useState<PreflopTrainingPack | null>(null)
   const [preflopSituation, setPreflopSituation] = useState<PreflopTrainingSituation | null>(null)
@@ -1485,6 +1486,8 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
   const finalizeCurrentHand = useCallback(() => {
     if (advancingHandRef.current) return
     advancingHandRef.current = true
+    const latestGrade = [...fullHandActionsRef.current, ...(solverSession?.actions ?? [])].map((item) => item.grade).filter((grade): grade is Grade => grade !== null).at(-1)
+    setSessionXp((value) => value + (latestGrade === 'correct' ? 12 : latestGrade === 'partial' ? 7 : 3))
     if (tournamentSelection) {
       const grades = [...fullHandActionsRef.current, ...(solverSession?.actions ?? [])].map((item) => item.grade)
       const result = hand?.endReason === 'hero-fold' || solverSession?.actions.at(-1)?.action_kind === 'fold'
@@ -2270,7 +2273,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
 
             {verdict && (
               <>
-                {hand.ended && <div className="xp-row"><XpGain amount={handXp} /></div>}
+                {hand.ended && <div className="xp-row"><XpGain amount={handXp} totalXp={sessionXp} /></div>}
                 {adaptivePlan && <div className="verdict" role="status"><strong>{language === 'en' ? `KONOR noticed a repeated pattern in ${adaptivePlan.patternKey.replace(':', ' from ')}. Compare these hands with the chart and play the assigned situations.` : adaptivePlan.message}</strong><span>{adaptivePlan.errors}/{adaptivePlan.opportunities} {t('confirmed opportunities')} · {t('next situations')}: {adaptivePlan.similarSituationIds.length}</span><span>{t('Focus')}: {adaptivePlan.focusHands.join(', ')}</span>{adaptiveOutcome && <span>{language === 'en' ? (adaptiveOutcome === 'improved' ? 'Corrective practice is improving: recent exact decisions meet the target.' : 'Keep practicing this pattern: the recent exact decisions still need more consistency.') : (adaptiveOutcome === 'improved' ? 'Коригувальна практика покращується: останні точні рішення відповідають цілі.' : 'Продовжуй цю тему: останнім точним рішенням ще бракує стабільності.')}</span>}</div>}
                 <KonorCoach hidden={mode === 'exam' && !hand.ended}
                   personalAdvice={personalAdvice}

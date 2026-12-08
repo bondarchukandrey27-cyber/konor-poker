@@ -235,6 +235,13 @@ return (
             strokeWidth={isHero || isVillain ? 2.5 : 1.5}
           />
 
+          {seatName && <g aria-hidden="true" opacity=".95">
+            <circle cx={x} cy={y - 2} r={7.2} fill={`hsl(${(seatName.charCodeAt(0) * 37 + 80) % 360} 48% 68%)`} />
+            <path d={`M ${x - 10} ${y + 12} Q ${x} ${y + 2} ${x + 10} ${y + 12} Z`} fill={`hsl(${(seatName.charCodeAt(0) * 19 + 160) % 360} 42% 42%)`} />
+            <circle cx={x - 2.5} cy={y - 3} r={1} fill="#18202b" /><circle cx={x + 2.5} cy={y - 3} r={1} fill="#18202b" />
+            <path d={`M ${x - 3} ${y + 1} Q ${x} ${y + 3} ${x + 3} ${y + 1}`} fill="none" stroke="#18202b" strokeWidth=".8" strokeLinecap="round" />
+          </g>}
+
           <text
             x={x}
             y={y + 4}
@@ -243,7 +250,7 @@ return (
             fontWeight={700}
             fill="var(--text)"
           >
-            {seatName ? seatName.slice(0, 1).toUpperCase() : POSITION_LABELS[position]}
+            {!seatName && POSITION_LABELS[position]}
           </text>
 
           {seatName && <text x={x} y={y + 14} textAnchor="middle" fontSize={6.5} fontWeight={700} fill="var(--muted)">{POSITION_LABELS[position]}</text>}
