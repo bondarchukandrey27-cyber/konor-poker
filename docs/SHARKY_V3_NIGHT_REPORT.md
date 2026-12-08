@@ -636,3 +636,9 @@ Fallback KONOR теперь формирует локализованный ко
 - Regression evidence: `trainingChallenges.test.ts` 5/5; `npx tsc --noEmit` passed; production OpenNext build passed.
 - Published Cloudflare version: `1b75bbb4-083f-40c6-bf29-0ba0ae765f31`; assets 5233.33 KiB / gzip 1066.89 KiB; Worker startup 112 ms.
 
+## 2026-12-08 — mobile smoke and full regression gate
+
+- Local mobile WebView smoke reached the real MTT table, completed a fold, showed the next-hand control, and dealt a different hand (`A♥ A♠` → `Q♦ 7♦`) on the next hand. This confirms the completed-hand transition is not fixed to one scenario.
+- The longer automated WebView loop hit the browser harness timeout before a 20-hand sample could be completed; it is intentionally not counted as full E2E coverage.
+- Full quality gate passed: 62 test files / 399 tests; localization audit scanned 117 user-facing files; preflop audit reported 10,000 unique IDs and strategic spots with 0 invalid entries.
+
