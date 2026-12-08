@@ -691,3 +691,11 @@ Fallback KONOR теперь формирует локализованный ко
 - The contextual question surface now ignores raw API error strings and shows a localized, non-technical message while preserving algorithmic gameplay fallback.
 - Regression evidence: TypeScript passed; KONOR route and localization tests passed (7 tests).
 
+## 2026-12-08 — paused after multiway payout handoff
+
+- Fixed a user-facing dead end after a terminal multiway postflop payout: the payout panel now includes an explicit localized `Next hand` action wired to the existing hand finalization path.
+- No payout math, player data, Supabase state, or production configuration was changed.
+- Regression evidence: TypeScript passed; `multiwayPostflopFallback.test.ts` and `postflopBetting.test.ts` passed (24 tests).
+- Commit: `1a63642 fix(multiway): expose next hand after payouts`.
+- The subsequent production build stalled during `next build` and was stopped safely; no incomplete Cloudflare deployment was published.
+
