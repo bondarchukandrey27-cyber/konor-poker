@@ -295,4 +295,5 @@ Fallback KONOR теперь формирует локализованный ко
 - Слайдер формирует действие из фактического стека и текущей улицы, а движок повторно проверяет легальность и full-raise.
 - Добавлен тест на произвольный легальный размер; targeted suite: 6 multiway fallback тестов, TypeScript без ошибок.
 - Сборка с sizing slider опубликована на Cloudflare: version `1551abf3-1767-4020-9f71-ddb56d6e9173`.
+- Полный quality gate после публикации: 58 файлов / 372 теста passed; TypeScript, localization audit и preflop-pack audit успешны.
 
