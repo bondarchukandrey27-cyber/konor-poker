@@ -154,3 +154,10 @@ Fallback KONOR теперь формирует локализованный ко
 - TypeScript and targeted tests: 57/57 passed; Cloudflare production build succeeded.
 - Cloudflare version: `1a686a67-ef16-4b75-9bc4-bb92585146a4` (code commit `16ca1b9`).
 
+## 2026-12-08 — terminal tournament deck
+
+- `nextTournamentCursor` no longer wraps with modulo after the last catalog hand.
+- `selectTournamentHand` returns `null` at the terminal cursor, and MTT Trainer shows a localized completion message instead of silently replaying hand one or falling back to a random deal.
+- Added catalog exhaustion regression coverage; full check: 57 files / 362 tests passed.
+- Cloudflare version: `2040e20f-1491-48f4-a7d2-1528737eb7ce` (code commit `551fbe6`).
+
