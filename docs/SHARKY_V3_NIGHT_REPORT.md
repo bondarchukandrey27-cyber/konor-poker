@@ -68,3 +68,10 @@ Fallback KONOR теперь формирует локализованный ко
 - `mttTournaments.test.ts`: 7/7; production build и Cloudflare deploy успешны.
 - Cloudflare version: `dea196b3-2338-4fe7-ab53-90f48d348e6d`.
 
+## 2026-12-08 — multiway showdown evaluator
+
+- Добавлен `determineMultiwayWinners`, который оценивает все hole-card пары на общей доске и возвращает полный список победителей/ничьих.
+- Некорректные или неполные карты дают `null`, поэтому UI не получает выдуманного победителя.
+- Тесты: multiway split, flush/pair, wheel и board-only tie — 4/4.
+- Cloudflare version: `e8555b98-ace3-4aca-bccc-39a3a87b3c8d`.
+
