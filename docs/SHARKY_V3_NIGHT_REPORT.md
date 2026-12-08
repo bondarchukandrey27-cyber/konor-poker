@@ -204,3 +204,9 @@ Fallback KONOR теперь формирует локализованный ко
 - Full check: 57 files / 365 tests passed; localization and 10,000-situation audits passed.
 - Cloudflare production build succeeded. Published version: `66629dbd-5b25-4e6f-aecf-6f4026393578` (code commit `0b06a61`).
 
+## 2026-12-08 — main-pot payout visibility
+
+- The completed-hand panel now renders pot breakdown and confirmed evaluator payouts for every all-in pot, including a single main pot; side-pot-only visibility is no longer required.
+- TypeScript and targeted payout/multiway tests passed: 73 tests across the two affected suites.
+- Cloudflare production build succeeded. Published version: `3977279c-a965-427f-86ad-718371bced64` (code commit `a967c74`).
+
