@@ -217,3 +217,9 @@ Fallback KONOR теперь формирует локализованный ко
 - Full check: 57 files / 366 tests passed; localization and preflop-pack audits passed.
 - Cloudflare production build succeeded. Published version: `8cbb597a-6fbb-4405-8124-0b47f9bdb1dc` (code commit `a825721`).
 
+## 2026-12-08 — verified multiway run in production build
+
+- The 1,000-trajectory test is included in the main quality gate rather than only a targeted run.
+- Final quality gate: 57 files / 366 tests passed, including the 1,000 interactive multiway trajectory simulation.
+- The published build remains the tested code path; no runtime-only shortcut or synthetic statistics were used.
+
