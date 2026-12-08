@@ -103,3 +103,10 @@ Fallback KONOR теперь формирует локализованный ко
 - Fallback tests: 16/16; TypeScript, production build и Cloudflare deploy успешны.
 - Cloudflare version: `ff5b00e0-9e3a-43df-8369-74c3b1eb3cf4`.
 
+## 2026-12-08 — visible multiway pot breakdown
+
+- MTT Trainer теперь показывает пользователю основной и побочные банки после all-in-сценария: размер в BB и список eligible-позиций.
+- Отображение не раскрывает скрытые карты и не утверждает победителя без evaluator; это прозрачный ledger, а не выдуманная оценка.
+- TypeScript и betting/fallback tests: 32/32; Cloudflare deploy успешен.
+- Cloudflare version: `70e579b3-7d6f-40ab-9358-8e547b05e36a`.
+
