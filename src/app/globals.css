@@ -676,6 +676,9 @@ button {
 
 .speed-control { margin: 8px 0; color: var(--muted); font-size: .78rem; }
 .speed-control summary { width: fit-content; cursor: pointer; padding: 5px 9px; border: 1px solid var(--border); border-radius: 999px; background: var(--card-2); color: var(--text); }
+.event-strip--compact { padding: 6px 10px; }
+.event-strip--compact summary { cursor: pointer; color: var(--text); font-weight: 700; }
+.event-strip--compact > div { display: grid; gap: 3px; margin-top: 6px; }
 
 .score {
   display: flex;

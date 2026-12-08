@@ -2330,13 +2330,15 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
 
         {hand && hero && (
           <>
-            {activeBoss && <div className={`event-strip${activeBoss.unlocked ? ' event-strip--complete' : ''}`} role="status">
-              <strong>♛ {language === 'ua' ? `Випробування: ${activeBoss.nickname}` : `Challenge: ${activeBoss.nickname}`}</strong>
+            {activeBoss && <details className={`event-strip event-strip--compact${activeBoss.unlocked ? ' event-strip--complete' : ''}`}>
+              <summary>♛ {language === 'ua' ? `Випробування: ${activeBoss.nickname}` : `Challenge: ${activeBoss.nickname}`}</summary>
+              <div role="status">
               <span>{activeBoss.unlocked
                 ? (language === 'ua' ? ({ 'Range Architect': 'Перевіряє дисципліновану побудову діапазонів на різних позиціях.', 'Pressure Engine': 'Перевіряє рішення проти постійної агресії.', 'Final Table Fox': 'Перевіряє стабільність у складних турнірних ситуаціях.' } as Record<string, string>)[activeBoss.title] : activeBoss.description)
                 : (language === 'ua' ? `Розблокування: ${activeBoss.requiredXp} XP і ${activeBoss.requiredTournaments} завершених турніри.` : `Unlocks at ${activeBoss.requiredXp} XP and ${activeBoss.requiredTournaments} completed tournaments.`)}</span>
               <small>{language === 'ua' ? `Прогрес: ${sessionXp}/${activeBoss.requiredXp} XP · ${completedTournamentCount}/${activeBoss.requiredTournaments} турніри` : `Progress: ${sessionXp}/${activeBoss.requiredXp} XP · ${completedTournamentCount}/${activeBoss.requiredTournaments} tournaments`}</small>
-            </div>}
+              </div>
+            </details>}
             <div className="range-card__head">
               <div className="range-card__title">
                 <h2>
