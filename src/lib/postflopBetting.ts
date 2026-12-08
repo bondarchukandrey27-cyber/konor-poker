@@ -48,8 +48,8 @@ export function buildSidePots(state: Pick<BettingState, 'seats'>): SidePot[] {
 
 /** Allocate each pot among the tied winners supplied by the showdown layer.
  * The betting ledger never guesses hand strength; callers must provide only
- * eligible winners returned by an independent evaluator. Fractional-chip
- * leftovers are assigned in seat order for deterministic accounting. */
+ * eligible winners returned by an independent evaluator. BB-denominated
+ * fractional shares are retained so the ledger remains exactly conserved. */
 export function settleSidePots(
   pots: readonly SidePot[],
   winnersByPot: readonly (readonly string[])[],
