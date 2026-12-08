@@ -2564,10 +2564,11 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
 
             {decision && !verdict && !hand.ended && (
               <>
-                <div className={`actions decision-grid ${decisionGridClass(3)}`} style={{ marginTop: 16 }}>
+                <div className={`actions decision-grid ${decisionGridClass(4)}`} style={{ marginTop: 16 }}>
                   <button className="btn decision-button decision-button--fold" disabled={Math.max(...hand.seats.map((seat) => seat.streetCommitted)) <= (hero.streetCommitted ?? 0)} onClick={() => answer('fold')}>{t('Fold')}</button>
                   <button className="btn decision-button decision-button--call" onClick={() => answer('call')}>{Math.max(...hand.seats.map((seat) => seat.streetCommitted)) <= (hero.streetCommitted ?? 0) ? t('Check') : t('Call')}</button>
                   <button className="btn decision-button decision-button--raise" disabled={(hero.streetCommitted ?? 0) + hero.remainingStack <= Math.max(...hand.seats.map((seat) => seat.streetCommitted))} onClick={() => answer('raise')}>{t('Raise')}</button>
+                  <button className="btn decision-button decision-button--raise" disabled={(hero.streetCommitted ?? 0) + hero.remainingStack <= Math.max(...hand.seats.map((seat) => seat.streetCommitted))} onClick={() => answer('raise', (hero.streetCommitted ?? 0) + hero.remainingStack)}>{t('All-in')}</button>
                 </div>
                 {(() => {
                   const liveBet = Math.max(...hand.seats.map((seat) => seat.streetCommitted))

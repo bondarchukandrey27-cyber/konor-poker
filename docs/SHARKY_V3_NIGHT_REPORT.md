@@ -313,3 +313,9 @@ Fallback KONOR теперь формирует локализованный ко
 - TypeScript и targeted postflop tests: 21 тест успешен.
 - Обновление KONOR опубликовано на Cloudflare: version `1d47ce71-cabb-4689-9e08-cd68c1597eeb`.
 
+## 2026-12-08 — explicit preflop all-in control
+
+- В основной preflop панели добавлена отдельная кнопка All-in; она отправляет фактический максимальный legal raise target, а не отдельную выдуманную стратегическую категорию.
+- Existing slider и Raise сохранены; действие остаётся корректным raise/all-in по правилам движка.
+- TypeScript и 74 targeted MTT/assessment теста успешны.
+
