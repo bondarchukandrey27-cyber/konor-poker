@@ -558,3 +558,10 @@ Fallback KONOR теперь формирует локализованный ко
 - Regression evidence: `src/lib/careerAchievements.test.ts` 2/2; `npx tsc --noEmit` passed.
 - Git commit: `fac83d0`. Cloudflare deployment is intentionally pending the next consolidated quality gate.
 
+## 2026-12-08 — Cloudflare publication
+
+- `npm run check`: 62 test files / 393 tests; localization audit 117 files; preflop pack 10,000 unique strategic spots, invalid 0.
+- `npm run cf:deploy`: successful production preview on `https://sharky-mini-app.bondarchukandrey27.workers.dev`.
+- Cloudflare version: `d7e04a27-9c3e-47b9-9700-a7fcafcc64bc`; `/play` and `/profile` returned HTTP 200; `/play` contained no Netlify marker.
+- Published static asset upload: 3 changed assets, total 5223.59 KiB / gzip 1060.35 KiB; Worker startup 118 ms.
+
