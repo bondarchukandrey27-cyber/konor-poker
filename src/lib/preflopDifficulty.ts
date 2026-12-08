@@ -45,14 +45,17 @@ export function prioritizePreflopSituations<T extends Pick<PreflopTrainingSituat
  * difficult-first ordering so an event never blocks play. */
 export function prioritizeForTrainingEvent<T extends Pick<PreflopTrainingSituation, 'id' | 'scenario' | 'stack' | 'actionWeights' | 'hero' | 'villain'>>(situations: readonly T[], eventId?: string): T[] {
   if (!eventId) return prioritizePreflopSituations(situations)
-  const matches = situations.filter((situation) => {
-    if (eventId === 'bb-defense') return situation.hero === 'BB' || situation.hero === 'SB' || situation.scenario === 'bb-defense'
-    if (eventId === 'short-stack') return situation.stack <= 10 || situation.scenario === 'push-fold'
-    if (eventId === 'aggressor') return situation.scenario === 'vs-3bet' || situation.scenario === 'vs-4bet' || situation.scenario === 'vs-raise'
-    if (eventId === 'final-table') return situation.stack <= 20 || situation.scenario === 'vs-raise'
-    return false
-  })
+  const matches = situations.filter((situation) => matchesTrainingEvent(situation, eventId))
   if (!matches.length) return prioritizePreflopSituations(situations)
   const matchIds = new Set(matches.map((situation) => situation.id))
   return [...prioritizePreflopSituations(matches), ...prioritizePreflopSituations(situations.filter((situation) => !matchIds.has(situation.id)))]
+}
+
+export function matchesTrainingEvent(situation: Pick<PreflopTrainingSituation, 'scenario' | 'stack' | 'hero'>, eventId?: string): boolean {
+  if (!eventId) return false
+  if (eventId === 'bb-defense') return situation.hero === 'BB' || situation.hero === 'SB' || situation.scenario === 'bb-defense'
+  if (eventId === 'short-stack') return situation.stack <= 10 || situation.scenario === 'push-fold'
+  if (eventId === 'aggressor') return situation.scenario === 'vs-3bet' || situation.scenario === 'vs-4bet' || situation.scenario === 'vs-raise'
+  if (eventId === 'final-table') return situation.stack <= 20 || situation.scenario === 'vs-raise'
+  return false
 }

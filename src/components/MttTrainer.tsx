@@ -92,7 +92,7 @@ import { botDelayMs, readBotSpeed, saveBotSpeed, type BotSpeed } from '@/lib/bot
 import { mergePersonalEvents, personalDecisionFromAction, personalEventsFromHands, readPersonalStore, selectPersonalTip, writePersonalStore, type PersonalCoachStore } from '@/lib/personalCoach'
 import { loadPreflopTrainingPack, type PreflopTrainingPack } from '@/lib/preflopTrainingLibrary'
 import { classifyPreflopErrors, type PreflopTrainingSituation } from '@/lib/preflopTraining'
-import { prioritizeForTrainingEvent } from '@/lib/preflopDifficulty'
+import { matchesTrainingEvent, prioritizeForTrainingEvent } from '@/lib/preflopDifficulty'
 import { planImproved, recordAdaptiveEvent, unseenCorrectiveSituationIds, type AdaptivePreflopProgress, type AdaptivePreflopPlan } from '@/lib/adaptivePreflop'
 import { dealPreflopTrainingSituation, filterUnseenTrainingSituations, nextTrainingPackIndex, trainingCandidateCount } from '@/lib/preflopTrainingDeal'
 import { createOpponentPool, observeOpponent, opponentEffectiveSample, opponentNote, opponentStorageKey, resetOpponentMemory, type OpponentProfile } from '@/lib/intelligentOpponents'
@@ -1692,7 +1692,8 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
     })
     const activeEvent = trainingEvents().find((event) => event.id === modeRules.eventId)
       ?? trainingEvents().find((event) => event.active)
-    if (activeEvent) {
+    const eventSpot = preflopSituation ?? (verdict?.decision ? { scenario: verdict.decision.scenario, hero: verdict.decision.position, stack: verdict.decision.effectiveStack } : null)
+    if (activeEvent && eventSpot && matchesTrainingEvent(eventSpot, activeEvent.id)) {
       const week = Math.floor(Date.now() / (7 * 24 * 60 * 60 * 1000))
       setEventProgress((value) => {
         const next = Math.min(activeEvent.target, value + 1)

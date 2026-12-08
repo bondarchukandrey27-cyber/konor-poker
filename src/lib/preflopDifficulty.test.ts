@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { classifyPreflopSituation, prioritizeForTrainingEvent, prioritizePreflopSituations } from './preflopDifficulty'
+import { classifyPreflopSituation, matchesTrainingEvent, prioritizeForTrainingEvent, prioritizePreflopSituations } from './preflopDifficulty'
 
 describe('preflop difficulty classification', () => {
   it('marks close mixed frequencies as borderline without changing them', () => {
@@ -30,5 +30,7 @@ describe('preflop difficulty classification', () => {
     ]
     expect(prioritizeForTrainingEvent(spots, 'short-stack').map((item) => item.id)).toEqual(['short-vs', 'bb', 'deep-open'])
     expect(prioritizeForTrainingEvent(spots, 'unknown').map((item) => item.id)).toHaveLength(3)
+    expect(matchesTrainingEvent(spots[2], 'bb-defense')).toBe(true)
+    expect(matchesTrainingEvent(spots[0], 'short-stack')).toBe(false)
   })
 })
