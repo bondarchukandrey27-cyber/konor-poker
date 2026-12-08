@@ -733,3 +733,10 @@ Fallback KONOR теперь формирует локализованный ко
 - `npm run verify:next-build` завершён успешно: `ok=true`, buildId `mpk89VNb6nWyJyle8gvVk`, проверено 4 артефакта, server bundle 182636 bytes.
 - Проверка подтверждает, что production-артефакты текущего рабочего дерева собираются и читаются без зависания; это не заменяет мобильный Telegram E2E.
 
+## 2026-12-09 — компактный KONOR на мобильных экранах
+
+- В media-query до 560 px портрет KONOR уменьшен до 68×76 px, а на экранах до 370 px — до 64×72 px; текст комментария получает больше пространства без изменения игровой логики.
+- TypeScript и профильные coach/i18n-тесты: 5/5; OpenNext production build завершён успешно.
+- Cloudflare Version ID: `9181e7af-cb47-424f-906d-bd0fcc6ba8c5`; upload 5226.66 KiB / gzip 1069.36 KiB; Worker startup 119 ms.
+- Кодовый коммит: `361e524`.
+
