@@ -358,3 +358,10 @@ Fallback KONOR теперь формирует локализованный ко
 - Targeted suite: 63 теста passed, TypeScript без ошибок.
 - Опубликовано на Cloudflare: version `694ac447-788d-4254-8b09-f81660e4f3ef`, Worker startup 122 ms.
 
+## 2026-12-08 — XP visibility after unrated completion
+
+- Browser-facing completion path без verdict теперь также показывает `XpGain` checkpoint с `+0 XP`; это сохраняет видимый ранг/дистанцию до следующего уровня даже при отсутствии подтверждённой оценки.
+- Оценённые руки не изменили прежнюю формулу XP и анимацию.
+- TypeScript и targeted suite: 63 теста прошли.
+- Cloudflare deployment: version `694ac447-788d-4254-8b09-f81660e4f3ef`.
+
