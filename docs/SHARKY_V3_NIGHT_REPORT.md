@@ -577,3 +577,9 @@ Fallback KONOR теперь формирует локализованный ко
 - Regression evidence: `i18n.test.ts` 4/4 and TypeScript check passed.
 - Published Cloudflare version: `cb995bce-5494-40dd-a1cb-b219a72a3dff`; assets 5224.69 KiB / gzip 1060.53 KiB; Worker startup 119 ms.
 
+## 2026-12-08 — final postflop status copy cleanup
+
+- Localized unsupported solver, preflop all-in, and multiway fallback status text; server exception details are no longer exposed in the user-facing status.
+- Regression evidence: `i18n.test.ts` 4/4 and TypeScript check passed.
+- Published Cloudflare version: `645aa901-11a6-4011-8383-0b6bb3e4ea30`; assets 5225.66 KiB / gzip 1065.27 KiB; Worker startup 94 ms.
+
