@@ -2376,8 +2376,8 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
               </div>
             </details>
 
-            {shownBoard.length > 0 && <><BoardCards cards={shownBoard} animationKey={handAnimationId} />{shownBoardTexture.length > 0 && <p className="editor__help" style={{ marginTop: 6 }} role="status" aria-live="polite">{t('Board texture')}: {shownBoardTexture.map((item) => t(item)).join(' · ')}</p>}</>}
-            <HoleCards key={handAnimationId} cards={hero.cards} folded={hero.folded} />
+            {shownBoard.length > 0 && <><BoardCards cards={shownBoard} animationKey={handAnimationId} language={language} />{shownBoardTexture.length > 0 && <p className="editor__help" style={{ marginTop: 6 }} role="status" aria-live="polite">{t('Board texture')}: {shownBoardTexture.map((item) => t(item)).join(' · ')}</p>}</>}
+            <HoleCards key={handAnimationId} cards={hero.cards} folded={hero.folded} language={language} />
 
             {multiwayPostflop && (
               <div className="card multiway-postflop-panel" role="region" aria-live="polite" style={{ marginTop: 12 }}>
