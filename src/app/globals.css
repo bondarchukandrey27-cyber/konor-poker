@@ -734,6 +734,8 @@ button {
 }
 
 .decision-grid .decision-button { width: 100%; min-width: 0; }
+.actions--sizing { min-height: 0; flex-wrap: wrap; margin-top: 7px; gap: 6px; }
+.btn--compact { min-height: 34px; padding: 6px 9px; font-size: .78rem; }
 .actions--row.actions--count-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .actions--row.actions--count-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .actions--four { grid-template-columns: repeat(2, minmax(0, 1fr)); }

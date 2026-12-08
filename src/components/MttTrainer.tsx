@@ -2139,6 +2139,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
             )}
 
             {solverSession?.status === 'hero' && solverSession.fallback && (
+              <>
               <div className={`actions decision-grid ${decisionGridClass(3)}`} style={{ marginTop: 16 }}>
                 {PRIMARY_POSTFLOP_ACTIONS.map((choice) => {
                   const legal = fallbackLegalActions(solverSession.fallback!, solverSession.fallback!.heroPlayer)
@@ -2150,6 +2151,10 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
                   >{primaryActionLabel(choice, legal, t, callAmount(solverSession.fallback!.betting, String(solverSession.fallback!.heroPlayer)))}</button>
                 })}
               </div>
+              <div className="actions actions--row actions--sizing" aria-label={t('Available bet sizes')}>
+                {fallbackLegalActions(solverSession.fallback, solverSession.fallback.heroPlayer).filter((action) => 'amountTo' in action).map((action) => <button key={`${action.kind}-${action.amountTo}`} type="button" className="btn btn--compact" onClick={() => answerLegalWithoutSolverSize(action.kind, action.amountTo)}>{action.kind === 'allin' ? t('All-in') : `${action.kind === 'raise' ? t('Raise') : t('Bet')} ${action.amountTo.toFixed(1)} BB`}</button>)}
+              </div>
+              </>
             )}
 
             {solverSession?.status === 'fallback-verdict' && solverSession.fallback && (
