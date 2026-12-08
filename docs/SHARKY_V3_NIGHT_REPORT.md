@@ -528,4 +528,5 @@ Fallback KONOR теперь формирует локализованный ко
 - В betting ledger добавлена read-only валидация инвариантов (уникальные места, неотрицательные fractional BB, согласованность `pot`/`committed`, положительный full raise); postflop/multiway tests: 24/24. Cloudflare version: `4d3b8909-4e1d-4c44-af28-d46a4b36c180`.
 - Полный регрессионный прогон после новых изменений: 62 test files / 384 tests passed, localization audit 117 файлов, preflop pack 10,000 уникальных стратегических spots / invalid 0; MTT simulation включает 10,000 полных траекторий и 1,000 интерактивных multiway-траекторий.
 - Добавлен одноразовый локализованный onboarding перед первой раздачей: кратко объясняет роль KONOR, XP и тематических подій и запускает игру одной кнопкой; состояние сохраняется в localStorage. TypeScript и targeted tests: 6/6. Cloudflare version: `d6871783-eab9-4277-985f-3fbae34735b8`.
+- Исправлена проверяемость версии: после очистки временного `.next` опубликованный HTML фактически показывает Git hash `62c714a` (ранее мог оставаться старый hash из кэша). Новый Cloudflare version: `a34e2095-1f3a-4a4a-bb70-95d9bd87e7c8`; `/play` и BuildStamp проверены read-only через HTTPS.
 
