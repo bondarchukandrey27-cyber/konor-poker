@@ -75,3 +75,10 @@ Fallback KONOR теперь формирует локализованный ко
 - Тесты: multiway split, flush/pair, wheel и board-only tie — 4/4.
 - Cloudflare version: `e8555b98-ace3-4aca-bccc-39a3a87b3c8d`.
 
+## 2026-12-08 — side pots connected to showdown evaluator
+
+- `settleSidePotsAtShowdown` теперь получает реальные карты участников и board, вызывает multiway evaluator и распределяет каждый pot только между фактическими eligible-победителями.
+- Добавлен edge-case тест, где side pot имеет единственного eligible игрока после all-in.
+- Проверка: 20/20 betting/evaluator тестов; production build и Cloudflare deploy успешны.
+- Cloudflare version: `bdd0b193-fce0-4a0f-b7e6-962e43cc1a6a`.
+
