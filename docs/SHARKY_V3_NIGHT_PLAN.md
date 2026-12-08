@@ -73,3 +73,4 @@
 - [x] KONOR portrait accessibility label is localized through the central i18n dictionary; targeted tests pass and Worker version `52c50f35-ed1f-4bbe-99cb-4f43a6a1474e` is published.
 - [x] Hand Trainer and Full Hand prompts now localize action instructions, hand completion, dealing status, showdown opponent and accessibility labels; full gate passed and Worker version `34e617e1-26b3-478a-bf24-d7ea540208d8` is published.
 - [x] Verdict feedback now localizes grades, chart-frequency labels, explanations, and Continue/Next-hand controls; full gate passed and Worker version `34d5e88f-09ba-4409-b32f-667078274898` is published.
+- [x] Dynamic/static postflop buttons now activate only for indexed EV actions; unpriced fallback actions are disabled and offer a localized safe skip. Full gate passed; Worker version `f581ef47-f0b4-4b50-84ed-a56d9364bd9c` is published.
