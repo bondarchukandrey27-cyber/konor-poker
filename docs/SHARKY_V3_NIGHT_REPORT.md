@@ -335,3 +335,10 @@ Fallback KONOR теперь формирует локализованный ко
 - После 66 targeted-тестов и production/OpenNext build новая сборка опубликована: Cloudflare version `f43311b4-99fb-4d9f-8221-c4266e2049de`; Worker startup 112 ms; bundle 5208.61 KiB (gzip 1056.72 KiB).
 - Полный Vitest quality gate после рефакторинга: 60 файлов / 375 тестов passed (включая 10,000 heads-up и 1,000 multiway траекторий).
 
+## 2026-12-08 — mode switch mobile regression
+
+- Исправлен реальный UI-дефект: PlayPage не размонтирует MttTrainer при смене режима, поэтому прежняя рука и число мест оставались активными. Теперь смена режима сбрасывает текущую руку, solver/fallback-состояние и курсор выдачи, после чего создаётся новая раздача с актуальным профилем.
+- Browser smoke на опубликованном URL с cache-bust: Career → Academy показал `6-max` и 6 игроков; затем Academy → Poker Rush также выдал новую 6-max раздачу. Build stamp: `9d67f6e`.
+- Targeted suite: 60 MTT/training-mode тестов passed; TypeScript без ошибок.
+- Публикация Cloudflare: version `406a1b8d-2bf7-464d-ac95-8caa5b040f80`, Worker startup 87 ms.
+
