@@ -166,6 +166,8 @@ const AVAILABLE_STACKS: Stack[] = [5, 10, 20, 40, 100]
 
 export function stackProfile(players: PlayerCount): number[] {
   switch (players) {
+    case 2:
+      return [25, 25]
     case 6:
       return [100, 100, 40, 40, 20, 20]
     case 8:
@@ -903,7 +905,7 @@ export function startMttHand(
 
   const seats: MttSeat[] = assignments.map(
     (assignment, index) => {
-      const isSb = assignment.position === 'SB'
+      const isSb = assignment.position === 'SB' || (setup.players === 2 && assignment.position === 'BTN')
       const isBb = assignment.position === 'BB'
 
       const blind = isSb ? 0.5 : isBb ? 1 : 0

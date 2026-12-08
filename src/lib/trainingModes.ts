@@ -12,7 +12,7 @@ export interface TrainingModeRules {
 const RULES: Record<TrainingModeId, TrainingModeRules> = {
   academy: { players: 6, stackBb: 40, eventId: 'bb-defense', coachHiddenUntilEnd: false },
   career: { players: 8, stackBb: null, coachHiddenUntilEnd: false },
-  duel: { players: 8, stackBb: 25, eventId: 'aggressor', coachHiddenUntilEnd: false },
+  duel: { players: 2, stackBb: 25, eventId: 'aggressor', coachHiddenUntilEnd: false },
   rush: { players: 6, stackBb: 10, eventId: 'short-stack', coachHiddenUntilEnd: false },
   exam: { players: 8, stackBb: 30, eventId: 'final-table', coachHiddenUntilEnd: true },
 }
