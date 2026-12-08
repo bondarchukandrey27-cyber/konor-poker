@@ -664,3 +664,9 @@ Fallback KONOR теперь формирует локализованный ко
 - Cloudflare artifact verification passed: worker 2,216 bytes, 3,905 asset files.
 - Full `npm run check` passed: 62 test files / 400 tests; localization audit 117 files; preflop pack 10,000 unique IDs and strategic spots, invalid 0.
 
+## 2026-12-08 — compact KONOR question surface
+
+- The optional `KonorAIAsk` surface no longer renders three persistent question buttons; it uses one compact localized disclosure and reveals the question choices only on demand.
+- This preserves manual questions without competing with initiative coach messages or the poker table.
+- Regression evidence: TypeScript passed; KONOR route and localization tests passed (7 tests).
+
