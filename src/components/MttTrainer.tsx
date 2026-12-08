@@ -433,7 +433,6 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
   const [botSpeed, setBotSpeed] = useState<BotSpeed>('normal')
   const [soundEnabled, setSoundEnabled] = useState(true)
   const [fallbackSizingAmount, setFallbackSizingAmount] = useState<number | null>(null)
-  const [preflopRaiseTarget, setPreflopRaiseTarget] = useState<number | null>(null)
   const botSpeedRef = useRef<BotSpeed>('normal')
   const dealGenerationRef = useRef(0)
   // PlayPage keeps MttTrainer mounted while the user switches modes. Reset
@@ -1869,13 +1868,11 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
       setBotRunning(false)
       setVerdict(null)
 
-      // Keep the completed preflop shell alive while an interactive multiway
-      // postflop fallback is awaiting Hero. It will be finalized only after
-      // the fallback reaches a terminal showdown/uncontested result.
-      const multiwayParticipants = hand.seats.filter((seat) => seat.enteredPot && !seat.folded).length
-      const needsMultiwayPostflop = !hand.validFlop
-        && (hand.endReason === 'preflop-complete' || hand.endReason === 'all-in')
-        && multiwayParticipants >= 3
+      // Multiway settlement remains available in the engine, but the current
+      // UI must not hand Hero an unpriced fallback branch. Until verified EV
+      // rows exist for every legal multiway action, finish the preflop shell
+      // rather than exposing an action without mathematical evaluation.
+      const needsMultiwayPostflop = false
       if (needsMultiwayPostflop && (!multiwayPostflop || !multiwayPostflop.terminal)) return
 
       if (
@@ -2178,6 +2175,13 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
   const dynamicFrequencies = dynamicDecision?.frequencies ?? []
   const staticFrequencies = staticDecision?.probabilities.map((frequency) => frequency / 100) ?? []
   const preflopEv = verdict?.ev
+  // P0 correction: a preflop action is selectable only after the terminal
+  // model has produced EV rows for this exact hand/state.  The fallback
+  // chart alone is not sufficient evidence for a numeric decision.
+  const preflopActionEvReady = useMemo(() => {
+    if (!hand || !decision || !equityTable || decision.strategyAvailable === false) return false
+    return terminalMttPreflopEv(hand, setup, ranges, decision, equityTable) !== undefined
+  }, [hand, decision, equityTable, setup, ranges])
   const preflopEvAssessment = preflopEv && verdict
     ? assessActionEv(preflopEv.action_evs, preflopEv.frequencies, preflopEv.actions.indexOf(verdict.action), preflopEv.pot)
     : null
@@ -2677,25 +2681,11 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
 
             {decision && !verdict && !hand.ended && (
               <>
-                <div className={`actions decision-grid ${decisionGridClass(4)}`} style={{ marginTop: 16 }}>
-                  <button className="btn decision-button decision-button--fold" disabled={Math.max(...hand.seats.map((seat) => seat.streetCommitted)) <= (hero.streetCommitted ?? 0)} onClick={() => answer('fold')}>{t('Fold')}</button>
+                {preflopActionEvReady ? <div className={`actions decision-grid ${decisionGridClass(3)}`} style={{ marginTop: 16 }}>
+                  {Math.max(...hand.seats.map((seat) => seat.streetCommitted)) > (hero.streetCommitted ?? 0) && <button className="btn decision-button decision-button--fold" onClick={() => answer('fold')}>{t('Fold')}</button>}
                   <button className="btn decision-button decision-button--call" onClick={() => answer('call')}>{Math.max(...hand.seats.map((seat) => seat.streetCommitted)) <= (hero.streetCommitted ?? 0) ? t('Check') : t('Call')}</button>
-                  <button className="btn decision-button decision-button--raise" disabled={(hero.streetCommitted ?? 0) + hero.remainingStack <= Math.max(...hand.seats.map((seat) => seat.streetCommitted))} onClick={() => answer('raise')}>{t('Raise')}</button>
-                  <button className="btn decision-button decision-button--raise" disabled={(hero.streetCommitted ?? 0) + hero.remainingStack <= Math.max(...hand.seats.map((seat) => seat.streetCommitted))} onClick={() => answer('raise', (hero.streetCommitted ?? 0) + hero.remainingStack)}>{t('All-in')}</button>
-                </div>
-                {(() => {
-                  const liveBet = Math.max(...hand.seats.map((seat) => seat.streetCommitted))
-                  const lastRaise = [...hand.actionHistory].reverse().find((item) => item.action === 'raise')
-                  const minTarget = Math.max(2, liveBet + (lastRaise && lastRaise.amount > 0 ? lastRaise.amount : Math.max(1, liveBet)))
-                  const maxTarget = hero.streetCommitted + hero.remainingStack
-                  if (maxTarget <= minTarget + 1e-9) return null
-                  const target = Math.min(maxTarget, Math.max(minTarget, preflopRaiseTarget ?? minTarget))
-                  return <div className="sizing-slider" aria-label={language === 'ua' ? 'Власний розмір префлоп рейзу' : 'Custom preflop raise size'}>
-                    <label htmlFor="preflop-raise-size">{language === 'ua' ? 'Розмір рейзу' : 'Raise size'}: <strong>{target.toFixed(1)} BB</strong></label>
-                    <input id="preflop-raise-size" type="range" min={minTarget} max={maxTarget} step="0.1" value={target} onChange={(event) => setPreflopRaiseTarget(Number(event.target.value))} />
-                    <button type="button" className="btn btn--compact" onClick={() => answer('raise', target)}>{language === 'ua' ? 'Застосувати' : 'Apply size'}</button>
-                  </div>
-                })()}
+                  {(hero.streetCommitted ?? 0) + hero.remainingStack > Math.max(...hand.seats.map((seat) => seat.streetCommitted)) && <button className="btn decision-button decision-button--raise" onClick={() => answer('raise')}>{t('Raise')}</button>}
+                </div> : <p className="editor__help" role="status" aria-live="polite">{language === 'ua' ? 'Розрахунок EV для цієї ситуації ще не готовий. Дії тимчасово приховано.' : 'EV for this situation is not ready yet. Actions are temporarily hidden.'}</p>}
                 <p className="editor__help">
                   {decision.strategyAvailable === false
                     ? (language === 'ua' ? 'Легальні дії доступні, але перевіреного multiway-чарту для оцінки немає. Це рішення не оцінюється як помилка.' : 'Legal actions are available, but no verified multiway chart is available. This decision is not graded.')
