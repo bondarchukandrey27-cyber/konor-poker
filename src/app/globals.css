@@ -1,11 +1,11 @@
 :root {
-  --bg: #000;
-  --card: #17181c;
-  --card-2: #1e1f24;
-  --border: #2a2b30;
-  --control: #2b2c32;
-  --selected: #2c3f66;
-  --accent: #3b6fd8;
+  --bg: #07111a;
+  --card: #101d2a;
+  --card-2: #152637;
+  --border: #294158;
+  --control: #1b3044;
+  --selected: #244c78;
+  --accent: #35c7b2;
   --villain: #f2c94c;
   --text: #ebebeb;
   --muted: #9a9ba1;
@@ -34,7 +34,10 @@ html,
 body {
   margin: 0;
   padding: 0;
-  background: var(--bg);
+  background:
+    radial-gradient(circle at 15% -10%, rgba(53, 199, 178, .16), transparent 34rem),
+    radial-gradient(circle at 90% 0%, rgba(85, 112, 221, .16), transparent 30rem),
+    var(--bg);
   color: var(--text);
   font-family:
     system-ui,
@@ -80,7 +83,7 @@ button {
 }
 
 .card {
-  background: var(--card);
+  background: linear-gradient(145deg, rgba(18, 36, 52, .98), rgba(12, 25, 38, .98));
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 14px;
@@ -274,6 +277,7 @@ button {
 .table-wrap {
   position: relative;
   padding: 8px 0 4px;
+  filter: drop-shadow(0 14px 26px rgba(0, 0, 0, .32));
 }
 
 .table-wrap svg {
@@ -691,7 +695,7 @@ button {
   width: 64px;
   height: 90px;
   border-radius: 8px;
-  background: #f7f7f2;
+  background: linear-gradient(145deg, #fffef8 0%, #f0eadb 100%);
   color: #1b1b1b;
   display: flex;
   flex-direction: column;
@@ -699,7 +703,8 @@ button {
   justify-content: center;
   gap: 2px;
   font-weight: 700;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(255, 255, 255, .8);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.52), inset 0 0 0 1px rgba(25, 42, 52, .08);
 }
 
 .card-deal {
