@@ -601,3 +601,11 @@ Fallback KONOR теперь формирует локализованный ко
 - Regression evidence: collection/career tests 5/5 and TypeScript check passed.
 - Published Cloudflare version: `91da774a-532f-4c54-add0-b21dc4aff883`; assets 5225.86 KiB / gzip 1060.73 KiB; Worker startup 86 ms.
 
+## 2026-12-08 — one-time career achievement rewards
+
+- Completed tournaments now calculate newly earned career achievements from recorded decisions and grant each reward XP once.
+- Earned achievement IDs persist in `sharky-career-achievements-v1`; repeated tournament completion cannot duplicate rewards.
+- Regression evidence: full gate 62 files / 397 tests; career reward test covers first award and replay suppression.
+- First deploy attempt timed out at the Cloudflare API; retry succeeded.
+- Published Cloudflare version: `28817ebd-93f2-447a-b8dc-68e7c1a47ebf`; assets 5229.61 KiB / gzip 1061.17 KiB; Worker startup 132 ms.
+
