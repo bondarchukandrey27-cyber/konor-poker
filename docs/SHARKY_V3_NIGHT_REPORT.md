@@ -430,3 +430,9 @@ Fallback KONOR теперь формирует локализованный ко
 - Targeted API/postflop tests: 20 passed; TypeScript passed.
 - Cloudflare deployment: version `14923875-1204-4dda-8a83-aa843d2db027`, Worker startup 105 ms.
 
+## 2026-12-08 — board-texture fallback coaching
+
+- Algorithmic KONOR fallback now derives and names the supplied board texture (dry, dynamic, paired, monotone, flush-draw, straight-draw) and adds a bounded strategic cue; it does not invent EV, frequencies or hidden ranges.
+- Route fallback tests passed with concrete board, price-of-call, texture and unavailable-EV assertions.
+- Cloudflare deployment: version `633c3a40-16d1-462d-a4d9-1e4bdd39dd60`, Worker startup 89 ms.
+
