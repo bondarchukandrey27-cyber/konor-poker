@@ -89,8 +89,8 @@
 @keyframes coach-reaction { 0% { transform: translateY(-3px); } 100% { transform: none; } }
 
 @media (max-width: 560px) {
-  .coach { grid-template-columns: 84px minmax(0,1fr); gap: 10px; min-height: 112px; padding: 8px; border-radius: 12px; }
-  .portrait { width: 84px; height: 92px; border-radius: 9px; }
+  .coach { grid-template-columns: 68px minmax(0,1fr); gap: 9px; min-height: 94px; padding: 7px; border-radius: 12px; }
+  .portrait { width: 68px; height: 76px; border-radius: 9px; }
   .title { font-size: .87rem; gap: 5px; letter-spacing: .13em; }
   .title span { font-size: .56rem; }
   .rank { gap: 2px; font-size: .57rem; }
@@ -102,8 +102,8 @@
 }
 
 @media (max-width: 370px) {
-  .coach { grid-template-columns: 84px minmax(0,1fr); gap: 9px; }
-  .portrait { width: 84px; height: 100px; }
+  .coach { grid-template-columns: 64px minmax(0,1fr); gap: 8px; }
+  .portrait { width: 64px; height: 72px; }
   .heading { align-items: flex-start; flex-direction: column; gap: 2px; }
   .ratingRow { margin-top: 5px; }
 }
