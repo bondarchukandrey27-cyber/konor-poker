@@ -2024,11 +2024,21 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
   }
 
   if (error && !hand) {
+    const tournamentDeckComplete = error.includes('training tournament deck') || error.includes('Колоду навчального турніру')
     return (
       <section className="card">
         <h2>{t('MTT error')}</h2>
-        <p>{t('Could not load MTT ranges.')}</p>
-        <button className="btn btn--primary" onClick={() => void deal(false)}>{t('Try again')}</button>
+        <p>{error}</p>
+        {tournamentDeckComplete
+          ? <button className="btn btn--primary" onClick={() => {
+            const key = tournamentKey(players, seat)
+            tournamentCursorRef.current.set(key, 0)
+            activeTournamentKeyRef.current = null
+            try { window.localStorage.setItem(tournamentStorageKey(key), '0'); window.localStorage.removeItem(`sharky-mtt-completed-v1:${key}`) } catch { /* Keep reset in memory. */ }
+            setError(null)
+            void deal(false)
+          }}>{t('Start a new tournament cycle')}</button>
+          : <button className="btn btn--primary" onClick={() => void deal(false)}>{t('Try again')}</button>}
       </section>
     )
   }
