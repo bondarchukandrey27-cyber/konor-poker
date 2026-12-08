@@ -657,4 +657,5 @@ Fallback KONOR теперь формирует локализованный ко
 
 - Terminal preflop all-ins now expose the complete five-card runout with `currentStreet: river`; the UI can no longer label a river while slicing the board to three cards.
 - Regression evidence: TypeScript passed; MTT simulation and postflop fallback suites passed (78 tests).
+- Published Cloudflare version: `743260dd-5d88-43f3-b8ea-2ce4be7cd6a3`; assets 5233.37 KiB / gzip 1066.89 KiB; Worker startup 105 ms.
 
