@@ -804,3 +804,12 @@ Fallback KONOR теперь формирует локализованный ко
 - Аудит `public/mtt-preflop-v1/index.json` показывает: 10 000 из 10 000 исходных префлоп-ситуаций имеют `ev.status = unavailable`. Поэтому они не могут честно считаться доступными EV-узлами; приложение не должно выдавать их как оценимые решения.
 - Терминальный модуль `terminalMttPreflopEv` покрывает только heads-up all-in call/fold узлы с валидной equity-матрицей. Расширение покрытия до обычных open/3-bet ветвей требует отдельной проверенной модели продолжения и не было подменено частотами чарта.
 
+## 2026-12-09 — P0-защита EV выдачи
+
+- Добавлена `evReadyPreflopSituations`: строки с `ev.status = unavailable` не привязываются к live-раздаче как численно оценённые ситуации.
+- При отсутствии хотя бы одного exact/approximate EV-узла pack не создаёт ложный chart-linked verdict; пользователь получает безопасный пропуск вместо непроверенного решения.
+- Добавлен регрессионный тест для разделения chart-only и EV-ready строк.
+- Gate: 62 test files / 401 tests; localization 117 файлов; preflop invalid 0.
+- Кодовый коммит: `25b34f5`.
+- Cloudflare Version ID: `cc1fb865-408c-4e4c-9839-ade5d1ec259a`; URL: https://sharky-mini-app.bondarchukandrey27.workers.dev/play; upload 5227.21 KiB / gzip 1064.64 KiB; Worker startup 144 ms.
+
