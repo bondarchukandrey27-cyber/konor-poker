@@ -68,6 +68,11 @@ export function ProfilePage() {
     return { strongest: [...observed].sort((a, b) => score(b) - score(a))[0], weakest: [...observed].sort((a, b) => score(a) - score(b))[0] }
   }
 
+  const challengeCard = data ? <section className="card">
+    <h2>{language === 'ua' ? 'Завдання KONOR' : 'KONOR challenges'}</h2>
+    <div className={styles.table}>{challengesFor(new Date(), data.stats, careerStageForXp(data.stats.xp), language).map((challenge) => <div className={styles.tableRow} key={challenge.id}><strong>{language === 'ua' ? (challenge.period === 'daily' ? 'Щодня' : 'Щотижня') : challenge.period}</strong><span><b>{challenge.title}</b><small className="muted" style={{ display: 'block' }}>{challenge.description}</small></span><span>{challenge.progress}/{challenge.target} {challenge.completed ? '✓' : ''}</span></div>)}</div>
+  </section> : null
+
   return (
     <main className="page">
       <TopNav active="profile" setupParams={new URLSearchParams()} />
@@ -86,7 +91,8 @@ export function ProfilePage() {
       </section>
       {loading ? <section className="card"><p>{t('Loading history…')}</p></section>
         : error ? <section className="card"><p>{t(error)}</p></section>
-          : !data || data.stats.hands === 0 ? <section className="card"><p>{t('No saved hands yet. Play a hand to start your statistics.')}</p></section>
+          : !data ? <section className="card"><p>{t('No saved hands yet. Play a hand to start your statistics.')}</p></section>
+            : data.stats.hands === 0 ? <><section className="card"><p>{t('No saved hands yet. Play a hand to start your statistics.')}</p></section>{challengeCard}</>
             : <>
               <section className={`card ${styles.stats}`}>
                 <div className={styles.stat}><strong>{data.stats.hands}</strong><span>{t('Played hands')}</span></div>
@@ -100,10 +106,7 @@ export function ProfilePage() {
                 <div role="progressbar" aria-label={t('XP progress')} aria-valuenow={data.stats.xp} className={styles.xpBar}><span style={{ width: `${Math.min(100, ((data.stats.xp - (rankRequirements.find((item) => item.xp <= data.stats.xp)?.xp ?? 0)) / Math.max(1, (rankRequirements.find((item) => item.xp > data.stats.xp)?.xp ?? data.stats.xp + 1) - (rankRequirements.find((item) => item.xp <= data.stats.xp)?.xp ?? 0))) * 100)}%` }} /></div>
                 {tournamentRecommendation(data.stats) && <p className="muted">{t('Recommended training')}: {tournamentRecommendation(data.stats)?.replace('train:', '')}</p>}
               </section>
-              <section className="card">
-                <h2>{language === 'ua' ? 'Завдання KONOR' : 'KONOR challenges'}</h2>
-                <div className={styles.table}>{challengesFor(new Date(), data.stats, careerStageForXp(data.stats.xp), language).map((challenge) => <div className={styles.tableRow} key={challenge.id}><strong>{language === 'ua' ? (challenge.period === 'daily' ? 'Щодня' : 'Щотижня') : challenge.period}</strong><span><b>{challenge.title}</b><small className="muted" style={{ display: 'block' }}>{challenge.description}</small></span><span>{challenge.progress}/{challenge.target} {challenge.completed ? '✓' : ''}</span></div>)}</div>
-              </section>
+              {challengeCard}
               <section className="card">
                 <h2>{language === 'ua' ? 'Дерево навичок' : 'Skill tree'}</h2>
                 <div className={styles.table}>{skillProgress(data.stats).map((skill) => <div className={styles.tableRow} key={skill.id}><strong>{skill.title}</strong><span>{skill.quality === null ? '—' : `${skill.quality}%`}</span><span>{skill.percent}% {skill.unlocked ? '✓' : ''}</span></div>)}</div>

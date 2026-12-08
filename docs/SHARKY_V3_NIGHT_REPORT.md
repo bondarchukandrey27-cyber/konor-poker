@@ -546,5 +546,6 @@ Fallback KONOR теперь формирует локализованный ко
 - Полный quality gate после миграции: 62 test files / 391 tests passed, localization audit 117 файлов, preflop pack 10,000 unique strategic spots / invalid 0; MTT simulation включает 10,000 полных и 1,000 multiway-траекторий.
 - В профиле добавлены локализованные описания целей ежедневных и недельных заданий KONOR; пользователь теперь видит не только счётчик, но и конкретное условие выполнения. Targeted tests: 4/4, TypeScript без ошибок.
 - Изменение опубликовано: Cloudflare Worker version `1e404896-8844-4134-9aca-aa5090c92771`, startup 128 ms; код соответствует коммиту `44666e5`.
+- В профиле нового пользователя теперь видны задания KONOR с нулевым фактическим прогрессом и локализованными целями; статистика не выдумывается. Targeted challenge tests: 4/4, TypeScript без ошибок.
 - Исправление опубликовано на Cloudflare: Worker version `5c227cc9-5625-4cb4-ab28-966975fae994`, startup 194 ms; код соответствует коммиту `007f197`.
 
