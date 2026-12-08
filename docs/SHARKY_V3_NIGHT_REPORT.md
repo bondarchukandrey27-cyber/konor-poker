@@ -12,6 +12,8 @@
 
 Игровой XP теперь сохраняется в localStorage и восстанавливается при следующем запуске; начисление за руку и reward события записываются единым total. Cloudflare version `7f321154-10be-4512-ad6d-62e003005c53`, commit `3c5617b`.
 
+Чтение/запись XP вынесены в типизированные `readStoredXp`/`writeStoredXp`; добавлен тест повреждённых и отрицательных значений. Проверка: 55 файлов, 343 теста, production build и Cloudflare deploy успешны; commit `f91fbee`.
+
 Дополнение: коммит `6f5cafc` добавил legal sizing slider для fallback-постфлопа. Cloudflare version `948d9be0-6223-4c9f-bdb6-0b1b155c040d` опубликована после полного check/build.
 
 Дата: 2026-12-08
