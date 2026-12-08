@@ -442,4 +442,5 @@ Fallback KONOR теперь формирует локализованный ко
 - Реальная mobile smoke-проверка опубликованной версии подтвердила рабочий Duel: 2 игрока, BTN/BB, 20 BB effective, легальные Fold/Call/Raise/All-in действия; переключение English → Українська работает без перезагрузки.
 - Проверки после изменения: route tests 3/3, TypeScript без ошибок. Полный `npm run check` ранее прошёл (61 файл / 377 тестов); перед публикацией этой локализационной правки требуется новый Cloudflare deploy.
 - Публикация выполнена после проверки сборки: Cloudflare Worker version `742c2a4a-c3fb-4dee-b4db-1c3a9fae1db8`, startup 179 ms. Свежая вкладка с cache-busting показала `SHARKY build 02622f6`.
+- Финальный `npm run check` после изменения: 61 test files / 378 tests passed, TypeScript без ошибок, localization audit 117 файлов, preflop pack 10,000 / 10,000 уникальных стратегических ситуаций, invalid 0.
 
