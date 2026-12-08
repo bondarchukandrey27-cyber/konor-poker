@@ -365,6 +365,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
   const [handAnimationId, setHandAnimationId] = useState(0)
   const [verdict, setVerdict] = useState<Verdict | null>(null)
   const [sessionXp, setSessionXp] = useState(0)
+  const [eventProgress, setEventProgress] = useState(0)
   const [equityTable, setEquityTable] = useState<PreflopEquityTable | null>(null)
   const [preflopPack, setPreflopPack] = useState<PreflopTrainingPack | null>(null)
   const [preflopSituation, setPreflopSituation] = useState<PreflopTrainingSituation | null>(null)
@@ -403,6 +404,12 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
   useEffect(() => { try { setBotSpeed(readBotSpeed(window.localStorage)) } catch { /* Keep normal speed. */ } }, [])
   useEffect(() => { try { window.localStorage.removeItem('sharky-mtt-opponent-notes-v1') } catch { /* Training works without browser storage. */ } }, [])
   useEffect(() => { botSpeedRef.current = botSpeed }, [botSpeed])
+  useEffect(() => {
+    const active = trainingEvents().find((event) => event.active)
+    if (!active) return
+    const week = Math.floor(Date.now() / (7 * 24 * 60 * 60 * 1000))
+    try { setEventProgress(Math.min(active.target, Number(window.localStorage.getItem(`sharky-event-progress-v1:${active.id}:${week}`) ?? 0) || 0)) } catch { /* Continue without persistence. */ }
+  }, [])
   const [botRunning, setBotRunning] = useState(false)
   const savedHandRef = useRef<MttHandState | null>(null)
   const fullHandActionsRef = useRef<MttActionRecord[]>([])
@@ -1494,6 +1501,16 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
     advancingHandRef.current = true
     const latestGrade = [...fullHandActionsRef.current, ...(solverSession?.actions ?? [])].map((item) => item.grade).filter((grade): grade is Grade => grade !== null).at(-1)
     setSessionXp((value) => value + (latestGrade === 'correct' ? 12 : latestGrade === 'partial' ? 7 : 3))
+    const activeEvent = trainingEvents().find((event) => event.active)
+    if (activeEvent) {
+      const week = Math.floor(Date.now() / (7 * 24 * 60 * 60 * 1000))
+      setEventProgress((value) => {
+        const next = Math.min(activeEvent.target, value + 1)
+        if (value < activeEvent.target && next === activeEvent.target) setSessionXp((xp) => xp + activeEvent.rewardXp)
+        try { window.localStorage.setItem(`sharky-event-progress-v1:${activeEvent.id}:${week}`, String(next)) } catch { /* Event remains available in memory. */ }
+        return next
+      })
+    }
     if (tournamentSelection) {
       const grades = [...fullHandActionsRef.current, ...(solverSession?.actions ?? [])].map((item) => item.grade)
       const result = hand?.endReason === 'hero-fold' || solverSession?.actions.at(-1)?.action_kind === 'fold'
@@ -2034,7 +2051,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
               <strong>{tournamentName(tournamentSelection.number)}</strong>
               <span>{t('Training tournament · virtual opponents')}</span>
             </div>}
-            {activeTrainingEvent && <div className="event-strip"><strong>★ {language === 'ua' ? ({ 'BB Defense Week': 'Тиждень захисту BB', 'Short Stack Sprint': 'Спринт коротких стеків', 'Against Aggression': 'Проти агресії', 'Final Table Focus': 'Фокус фінального столу' } as Record<string, string>)[activeTrainingEvent.title] : activeTrainingEvent.title}</strong><span>{language === 'ua' ? ({ 'BB Defense Week': 'Тренуй захист великого блайнда', 'Short Stack Sprint': 'Тренуй рішення push/fold', 'Against Aggression': 'Тренуй відповіді на рейзи й 3-бети', 'Final Table Focus': 'Тренуй рішення під турнірним тиском' } as Record<string, string>)[activeTrainingEvent.title] : activeTrainingEvent.description}</span><small>{language === 'ua' ? `Ціль: ${Math.min(activeTrainingEvent.target, tournamentSelection?.handNumber ?? 0)}/${activeTrainingEvent.target} · Нагорода: ${activeTrainingEvent.rewardXp} XP` : `Goal: ${Math.min(activeTrainingEvent.target, tournamentSelection?.handNumber ?? 0)}/${activeTrainingEvent.target} · Reward: ${activeTrainingEvent.rewardXp} XP`}</small></div>}
+            {activeTrainingEvent && <div className="event-strip"><strong>★ {language === 'ua' ? ({ 'BB Defense Week': 'Тиждень захисту BB', 'Short Stack Sprint': 'Спринт коротких стеків', 'Against Aggression': 'Проти агресії', 'Final Table Focus': 'Фокус фінального столу' } as Record<string, string>)[activeTrainingEvent.title] : activeTrainingEvent.title}</strong><span>{language === 'ua' ? ({ 'BB Defense Week': 'Тренуй захист великого блайнда', 'Short Stack Sprint': 'Тренуй рішення push/fold', 'Against Aggression': 'Тренуй відповіді на рейзи й 3-бети', 'Final Table Focus': 'Тренуй рішення під турнірним тиском' } as Record<string, string>)[activeTrainingEvent.title] : activeTrainingEvent.description}</span><small>{language === 'ua' ? `Ціль: ${eventProgress}/${activeTrainingEvent.target} · Нагорода: ${activeTrainingEvent.rewardXp} XP` : `Goal: ${eventProgress}/${activeTrainingEvent.target} · Reward: ${activeTrainingEvent.rewardXp} XP`}</small></div>}
 
             <div className="score" style={{ marginBottom: 12 }}>
               <div className="score__item">
