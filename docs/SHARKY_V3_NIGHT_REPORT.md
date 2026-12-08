@@ -254,3 +254,9 @@ Fallback KONOR теперь формирует локализованный ко
 - Full quality gate: 58 files / 368 tests passed.
 - Published version: `4525b830-1629-4acd-8676-3e44051c590d` (code commit `d1cb467`).
 
+## 2026-12-08 — finalization race guard
+
+- The hand finalizer now independently detects a real multiway preflop completion before the asynchronous postflop state is mounted, preventing React effect ordering from skipping the interactive panel.
+- Targeted multiway tests: 60 passed; full quality gate: 58 files / 368 tests passed.
+- Published version: `57c7a5d3-2bf9-4295-95f2-817f52abbbfa` (code commit `78473a3`).
+
