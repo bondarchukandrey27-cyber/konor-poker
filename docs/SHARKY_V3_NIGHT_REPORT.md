@@ -494,6 +494,13 @@ Fallback KONOR теперь формирует локализованный ко
 - Targeted tests: 4/4; TypeScript и Cloudflare/OpenNext build прошли.
 - Cloudflare deployment: version `5de8bf68-72f2-4871-91b6-fe6d5493b898`, Worker startup 170 ms.
 
+## 2026-12-08 — честный прогресс тематических событий
+
+- Прогресс/награда события теперь увеличиваются только для ситуации, совпадающей с темой события; обычные unrelated-раздачи больше не засчитываются.
+- Добавлены проверки соответствия `matchesTrainingEvent` для BB defense и short-stack.
+- Targeted tests: 4/4; TypeScript и Cloudflare/OpenNext build прошли.
+- Cloudflare deployment: version `0a30e260-df9e-4c22-8d94-d67cb3fbab6d`, Worker startup 186 ms.
+
 ## 2026-12-08 — XP по подтверждённому качеству решения
 
 - `MttTrainer` теперь использует общий `xpForDecision` вместо фиксированной награды `12/7/3`.
