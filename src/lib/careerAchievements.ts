@@ -2,6 +2,12 @@ export interface CareerAchievement { id: string; title: string; description: str
 
 export type AchievementLanguage = 'ua' | 'en'
 
+export function newAchievementReward(stats: Parameters<typeof careerAchievements>[0], previouslyEarned: readonly string[] = []): { xp: number; ids: string[] } {
+  const known = new Set(previouslyEarned)
+  const newlyEarned = careerAchievements(stats).filter((item) => item.earned && !known.has(item.id))
+  return { xp: newlyEarned.reduce((sum, item) => sum + item.rewardXp, 0), ids: newlyEarned.map((item) => item.id) }
+}
+
 export function careerAchievements(stats: { hands: number; decisions: number; correctDecisions: number; completedTournaments?: number; byStreet?: Record<string, { decisions: number; correctDecisions: number }> }, language: AchievementLanguage = 'en'): CareerAchievement[] {
   const ua = language === 'ua'
   const copy = {

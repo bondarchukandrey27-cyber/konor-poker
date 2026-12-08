@@ -28,6 +28,7 @@ import { cardLabel, type Card } from '@/lib/cards'
 import { actionLabel } from '@/lib/fullHands'
 import { useLanguage } from '@/lib/i18n'
 import { readStoredXp, writeStoredXp, xpForDecision } from '@/lib/playerProgress'
+import { newAchievementReward } from '@/lib/careerAchievements'
 import { playPokerSound, triggerHaptic } from '@/lib/haptics'
 import {
   loadMttTournamentCatalog,
@@ -1725,6 +1726,24 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
       catch { progress = readTournamentProgress({ getItem: () => null }, tournamentSelection) }
       if (tournamentSelection.handNumber === tournamentSelection.handCount) {
         try { window.localStorage.setItem(`sharky-mtt-completed-v1:${tournamentKey(players, seat)}`, String(tournamentSelection.cursor)) } catch { /* Continue without browser storage. */ }
+        const summary = summarizeTournament(progress)
+        const achievementStats = {
+          hands: summary.played,
+          decisions: summary.correct + summary.partial + summary.wrong,
+          correctDecisions: summary.correct,
+          completedTournaments: completedTournamentCount + 1,
+          byStreet: Object.fromEntries(Object.entries(summary.byStreet).map(([street, value]) => [street, { decisions: value.decisions, correctDecisions: value.correct }])) as Record<string, { decisions: number; correctDecisions: number }>,
+        }
+        let previouslyEarned: string[] = []
+        try {
+          const stored = JSON.parse(window.localStorage.getItem('sharky-career-achievements-v1') ?? '[]')
+          previouslyEarned = Array.isArray(stored) ? stored.filter((id): id is string => typeof id === 'string') : []
+        } catch { previouslyEarned = [] }
+        const reward = newAchievementReward(achievementStats, previouslyEarned)
+        if (reward.ids.length > 0) {
+          try { window.localStorage.setItem('sharky-career-achievements-v1', JSON.stringify([...new Set([...previouslyEarned, ...reward.ids])])) } catch { /* Keep the reward in memory. */ }
+          setSessionXp((xp) => { const total = xp + reward.xp; writeStoredXp(window.localStorage, total); return total })
+        }
         setCompletedTournament({ selection: tournamentSelection, progress })
         setCompletedTournamentCount((count) => {
           const next = count + 1
@@ -1736,7 +1755,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
       try { window.localStorage.setItem(`sharky-mtt-completed-v1:${tournamentKey(players, seat)}`, String(tournamentSelection.cursor)) } catch { /* Continue without browser storage. */ }
     }
     void deal(true).finally(() => { advancingHandRef.current = false })
-  }, [tournamentSelection, solverSession, hand, deal])
+  }, [tournamentSelection, solverSession, hand, deal, completedTournamentCount])
 
   const continueHand = useCallback(() => {
     if (!hand) return

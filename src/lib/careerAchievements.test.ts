@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { careerAchievements } from './careerAchievements'
+import { careerAchievements, newAchievementReward } from './careerAchievements'
 
 describe('career achievements', () => {
   it('only awards achievements supported by profile facts', () => {
@@ -18,5 +18,11 @@ describe('career achievements', () => {
     expect(en.find((item) => item.id === 'first-hand')?.description).toBe('Complete your first recorded hand.')
     expect(ua.map((item) => item.id)).toEqual(en.map((item) => item.id))
     expect(ua.map((item) => item.progress)).toEqual(en.map((item) => item.progress))
+  })
+
+  it('awards each evidence-based achievement only once', () => {
+    const stats = { hands: 1, decisions: 0, correctDecisions: 0 }
+    expect(newAchievementReward(stats)).toEqual({ xp: 10, ids: ['first-hand'] })
+    expect(newAchievementReward(stats, ['first-hand'])).toEqual({ xp: 0, ids: [] })
   })
 })
