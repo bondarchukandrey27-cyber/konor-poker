@@ -565,3 +565,9 @@ Fallback KONOR теперь формирует локализованный ко
 - Cloudflare version: `d7e04a27-9c3e-47b9-9700-a7fcafcc64bc`; `/play` and `/profile` returned HTTP 200; `/play` contained no Netlify marker.
 - Published static asset upload: 3 changed assets, total 5223.59 KiB / gzip 1060.35 KiB; Worker startup 118 ms.
 
+## 2026-12-08 — postflop fallback localization
+
+- Unsupported and experimental fallback status messages now go through the central translator; Ukrainian users no longer see the previous English strings.
+- Regression evidence: `i18n.test.ts` 4/4 and TypeScript check passed.
+- Published Cloudflare version: `469f56ea-9708-410d-a907-51d08639dc7a`; assets 5224.45 KiB / gzip 1060.49 KiB; Worker startup 107 ms.
+
