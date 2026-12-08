@@ -11,4 +11,12 @@ describe('training challenges', () => {
     expect(a[1].progress).toBe(3)
     expect(a[2].title).toBe('Focus: turn')
   })
+
+  it('localizes every challenge without changing progress', () => {
+    const stats = { decisions: 3, correctDecisions: 2, byStreet: { flop: { decisions: 3, correctDecisions: 2 } } }
+    const ua = challengesFor(new Date('2026-12-07T00:00:00Z'), stats, 'novice', 'ua')
+    expect(ua.map((challenge) => challenge.title)).toEqual(['Щоденні рішення', 'Якість тижня', 'Фокус: флоп'])
+    expect(ua.map((challenge) => challenge.progress)).toEqual([3, 2, 1])
+    expect(ua.every((challenge) => !/[A-Za-z]/.test(challenge.title))).toBe(true)
+  })
 })
