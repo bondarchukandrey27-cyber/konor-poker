@@ -2158,7 +2158,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
                   action={solverSession.actions.at(-1)?.selected} position={solverSession.dynamic?.heroPosition ?? hand.hero}
                   street={solverSession.fallback.betting.street} evUnavailable
                   message={coachStrategyMessage(null, solverSession.actions.at(-1)?.selected ?? '', 0, '', 0, false, solverSession.fallback.betting.street)} />
-                {!solverSession.fallback.terminal && <div className="verdict"><button className="btn btn--primary verdict__next" onClick={continueSolver}>{t('Continue this hand')}</button></div>}
+                <div className="verdict"><button className="btn btn--primary verdict__next" onClick={solverSession.fallback.terminal ? finalizeCurrentHand : continueSolver}>{solverSession.fallback.terminal ? t('Next hand') : t('Continue this hand')}</button></div>
               </>
             )}
 
