@@ -2470,6 +2470,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
                   </>
                 )}
                 {multiwayPostflop.terminal && multiwayPostflop.payouts && <div className="editor__help" role="status"><strong>{language === 'ua' ? 'Підтверджені виплати' : 'Confirmed payouts'}</strong>{multiwayPostflop.payouts.pots.map((item, index) => <span key={`${item.pot.cap}-${index}`} style={{ display: 'block' }}>{index === 0 ? (language === 'ua' ? 'Основний банк' : 'Main pot') : `${language === 'ua' ? 'Побічний банк' : 'Side pot'} ${index}`} · {item.winners.join(', ')} · {Object.entries(item.shares).map(([id, amount]) => `${id} ${amount.toFixed(1)} BB`).join(', ')}</span>)}</div>}
+                {multiwayPostflop.terminal && <button type="button" className="btn btn--primary multiway-postflop__next" onClick={finalizeCurrentHand}>{language === 'ua' ? 'Наступна роздача' : 'Next hand'}</button>}
               </div>
             )}
 

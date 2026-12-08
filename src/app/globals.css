@@ -956,6 +956,11 @@ button {
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.4);
 }
 
+.multiway-postflop__next {
+  width: 100%;
+  margin-top: 10px;
+}
+
 kbd {
   font-family: inherit;
   font-size: 0.75rem;
