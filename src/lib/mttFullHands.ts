@@ -1,4 +1,5 @@
 import type { MttTerminalEv } from './mttPreflopEv'
+import { cardLabel } from './cards'
 import type { MttHandState } from './mttHandSim'
 import type { MttSolverDecision, MttSolverEvent, MttSolverStep } from './mttSolverClient'
 import type { Action } from './range'
@@ -61,6 +62,23 @@ export interface MttFullHandIndex {
   solver: 'chipEV'
   includesICM: false
   hands: MttFullHandIndexEntry[]
+}
+
+/** Return terminal preflop EV only for the exact archived state. */
+export function exactMttFullHandPreflopEv(
+  script: MttFullHandScript | null | undefined,
+  hand: MttHandState | null | undefined,
+): MttTerminalEv | undefined {
+  if (!script || !hand) return undefined
+  const currentHero = hand.seats.find((seat) => seat.position === hand.hero)
+  if (!currentHero) return undefined
+  const currentCards = currentHero.cards.map(cardLabel).sort().join('|')
+  return script.preflop.decisions.find((candidate) => {
+    const state = candidate.state
+    if (!candidate.ev || state.hero !== hand.hero || state.toAct !== hand.toAct || state.actionHistory.length !== hand.actionHistory.length) return false
+    const hero = state.seats.find((seat) => seat.position === state.hero)
+    return hero?.cards.map(cardLabel).sort().join('|') === currentCards
+  })?.ev
 }
 
 const BASE = '/mtt-full-hands'

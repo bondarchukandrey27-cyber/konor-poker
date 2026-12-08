@@ -54,6 +54,7 @@ import {
   followsRecordedMttAction,
   nextMttFullHandSolverStep,
   pickMttFullHand,
+  exactMttFullHandPreflopEv,
   type MttFullHandScript,
 } from '@/lib/mttFullHands'
 import {
@@ -177,18 +178,6 @@ interface SolverSession {
   }
 }
 
-function exactRecordedPreflopEv(script: MttFullHandScript | null, hand: MttHandState | null): MttTerminalEv | undefined {
-  if (!script || !hand) return undefined
-  const currentHero = hand.seats.find((seat) => seat.position === hand.hero)
-  if (!currentHero) return undefined
-  const currentCards = currentHero.cards.map(cardLabel).sort().join('|')
-  return script.preflop.decisions.find((candidate) => {
-    const state = candidate.state
-    if (!candidate.ev || state.hero !== hand.hero || state.toAct !== hand.toAct || state.actionHistory.length !== hand.actionHistory.length) return false
-    const hero = state.seats.find((seat) => seat.position === state.hero)
-    return hero?.cards.map(cardLabel).sort().join('|') === currentCards
-  })?.ev
-}
 
 type SolverBets = { ip: number; oop: number }
 
@@ -1346,7 +1335,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
     const strategyAvailable = decision.strategyAvailable !== false
     const weights = decision.weights
     const ev = strategyAvailable
-      ? exactRecordedPreflopEv(fullHandScript, hand) ?? (equityTable ? terminalMttPreflopEv(hand, setup, ranges, decision, equityTable) ?? undefined : undefined)
+      ? exactMttFullHandPreflopEv(fullHandScript, hand) ?? (equityTable ? terminalMttPreflopEv(hand, setup, ranges, decision, equityTable) ?? undefined : undefined)
       : undefined
     const evAssessment = ev ? assessActionEv(ev.action_evs, ev.frequencies, ev.actions.indexOf(action), ev.pot) : null
     const grade = !strategyAvailable ? null : evAssessment?.grade ?? gradeIndex([weights.raise * 100, weights.call * 100, weights.fold * 100], action === 'raise' ? 0 : action === 'call' ? 1 : 2)
@@ -2091,7 +2080,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
   const dynamicFrequencies = dynamicDecision?.frequencies ?? []
   const staticFrequencies = staticDecision?.probabilities.map((frequency) => frequency / 100) ?? []
   const preflopEv = verdict?.ev
-  const recordedPreflopEv = useMemo(() => exactRecordedPreflopEv(fullHandScript, hand), [fullHandScript, hand])
+  const recordedPreflopEv = useMemo(() => exactMttFullHandPreflopEv(fullHandScript, hand), [fullHandScript, hand])
   // P0 correction: a preflop action is selectable only after the terminal
   // model has produced EV rows for this exact hand/state.  The fallback
   // chart alone is not sufficient evidence for a numeric decision.

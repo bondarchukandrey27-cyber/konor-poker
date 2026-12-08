@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { followsRecordedMttAction, nextMttFullHandSolverStep } from './mttFullHands'
+import { exactMttFullHandPreflopEv, followsRecordedMttAction, nextMttFullHandSolverStep } from './mttFullHands'
 
 describe('precomputed MTT solver lines', () => {
   it('replays a saved branch only when the hero chose its recorded action', () => {
@@ -73,5 +73,14 @@ describe('precomputed MTT solver lines', () => {
     ], 0, 0)
     expect(result.step.terminal).toEqual({ kind: 'showdown', pot: 8 })
     expect(result.nextIndex).toBe(1)
+  })
+
+  it('reuses terminal EV only for the exact archived cards and action-history depth', () => {
+    const ev = { source: 'terminal-all-in-equity', unit: 'bb', convention: 'incremental-from-decision', actions: ['call', 'fold'], frequencies: [1, 0], action_evs: [0.5, 0], best_ev: 0.5, action_ev_losses: [0, 0.5], pot: 8, call_cost: 2, uncalled_return: 0, showdown_pot: 10, equity: 0.25, rounding_error_bound_bb: 0.001, node_key: 'exact', range_type: 'gto', includesICM: false, includesFoldedCardBunching: false } as const
+    const state = { hero: 'BB', toAct: 1, actionHistory: [{ position: 'UTG' }], seats: [{ position: 'BB', cards: [{ rank: 'A', suit: 'h' }, { rank: 'J', suit: 'h' }] }] }
+    const script = { preflop: { decisions: [{ state, ev } as any] } } as any
+    const exact = { ...state, seats: [{ position: 'BB', cards: [{ rank: 'J', suit: 'h' }, { rank: 'A', suit: 'h' }] }] }
+    expect(exactMttFullHandPreflopEv(script, exact as any)?.node_key).toBe('exact')
+    expect(exactMttFullHandPreflopEv(script, { ...exact, actionHistory: [] } as any)).toBeUndefined()
   })
 })
