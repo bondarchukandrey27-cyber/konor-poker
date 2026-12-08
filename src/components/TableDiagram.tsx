@@ -289,8 +289,9 @@ return (
 
           {seatName && (() => {
             const traits = avatarTraitsFor(seatName)
-            const reaction = winner === position ? 'proud' : isFolded ? 'folded' : position === acting ? 'focused' : 'calm'
-            return <g aria-hidden="true" opacity=".98">
+            const actionLabel = (labels?.[position] ?? '').toLowerCase()
+            const reaction = winner === position ? 'proud' : isFolded || actionLabel.includes('fold') || actionLabel.includes('пас') ? 'folded' : actionLabel.includes('all-in') || actionLabel.includes('олл') ? 'allin' : actionLabel.includes('raise') || actionLabel.includes('рейз') ? 'aggressive' : position === acting ? 'focused' : 'calm'
+            return <g aria-hidden="true" opacity=".98" className={reaction === 'allin' || reaction === 'aggressive' || reaction === 'folded' || reaction === 'proud' ? 'avatar-reaction' : undefined}>
               <path d={`M ${x - 10} ${y + 13} Q ${x} ${y + 1} ${x + 10} ${y + 13} Z`} fill={traits.shirt} />
               <path d={`M ${x - 3.2} ${y + 6} v 5 h 6 v -5`} fill={traits.skin} />
               {traits.face === 'angular'
@@ -311,7 +312,9 @@ return (
                 ? `M ${x - 3} ${y + 1} Q ${x} ${y + 4.5} ${x + 3} ${y + 1}`
                 : reaction === 'folded'
                   ? `M ${x - 3} ${y + 3} Q ${x} ${y + 1} ${x + 3} ${y + 3}`
-                  : reaction === 'focused'
+                  : reaction === 'aggressive' || reaction === 'allin'
+                    ? `M ${x - 3} ${y + 3} Q ${x} ${y + 1} ${x + 3} ${y + 3}`
+                    : reaction === 'focused'
                     ? `M ${x - 3} ${y + 2.5} H ${x + 3}`
                     : `M ${x - 3} ${y + 1.5} Q ${x} ${y + 3.5} ${x + 3} ${y + 1.5}`}
                 fill="none" stroke="#18202b" strokeWidth=".8" strokeLinecap="round" />
