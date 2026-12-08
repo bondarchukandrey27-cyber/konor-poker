@@ -2382,7 +2382,13 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
                 <div className="actions" aria-label={language === 'ua' ? 'Борд' : 'Board'}>
                   {multiwayPostflop.board.slice(0, multiwayPostflop.betting.street === 'flop' ? 3 : multiwayPostflop.betting.street === 'turn' ? 4 : 5).map((card) => <span className="card" key={card}>{card}</span>)}
                 </div>
-                <p className="editor__help">{language === 'ua' ? `Банк ${multiwayPostflop.betting.pot.toFixed(1)} BB · точний EV для multiway fallback недоступний.` : `Pot ${multiwayPostflop.betting.pot.toFixed(1)} BB · exact EV is unavailable for this multiway fallback.`}</p>
+                <p className="editor__help">{(() => {
+                  const settledPot = multiwayPostflop.payouts?.pots.reduce((sum, item) => sum + item.pot.amount, 0)
+                  const displayedPot = multiwayPostflop.terminal && settledPot !== undefined ? settledPot : multiwayPostflop.betting.pot
+                  return language === 'ua'
+                    ? `Банк ${displayedPot.toFixed(1)} BB${multiwayPostflop.terminal ? ' · банк розподілено.' : ''} · точний EV для multiway fallback недоступний.`
+                    : `Pot ${displayedPot.toFixed(1)} BB${multiwayPostflop.terminal ? ' · pot distributed.' : ''} · exact EV is unavailable for this multiway fallback.`
+                })()}</p>
                 {!multiwayPostflop.terminal && multiwayPostflop.nextPlayer === hand.hero && (
                   <>
                   {multiwaySizingActions.length > 0 && multiwayMaxTarget > multiwayMinTarget && (
