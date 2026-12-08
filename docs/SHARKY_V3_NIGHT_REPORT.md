@@ -784,3 +784,10 @@ Fallback KONOR теперь формирует локализованный ко
 - Кнопка `Preflop` открыла отдельное приветствие и запустила реальную префлоп-раздачу; фактические карты в сессии были `A♠ 4♠`, отличаясь от предыдущей `K♦ T♠`.
 - Проверено через accessibility tree опубликованного браузерного интерфейса. Это smoke-проверка, не полный Telegram WebView E2E по всем мобильным размерам.
 
+## 2026-12-09 — safe-area для Telegram WebView
+
+- В viewport-конфигурацию добавлен `viewportFit: cover`, чтобы CSS safe-area корректно учитывал нижнюю область iPhone и Telegram WebView.
+- Проверки после изменения: TypeScript успешен; Next/OpenNext verification успешен (`buildId: CqN2FEpS9z2l0PQvzxv3v`); полный gate — 62 test files / 400 tests, localization audit 117 файлов, preflop 10 000 уникальных ID и strategic spots, invalid 0, multiway 1000, deterministic trajectories 10 000.
+- Кодовый коммит: `8910c44`.
+- Cloudflare Version ID: `29f502fb-e6a5-4cf2-8f5f-1e41e6b59e77`; URL: https://sharky-mini-app.bondarchukandrey27.workers.dev/play; upload 5226.92 KiB / gzip 1064.60 KiB; Worker startup 167 ms.
+
