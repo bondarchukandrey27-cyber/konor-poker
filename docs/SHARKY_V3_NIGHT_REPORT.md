@@ -417,3 +417,9 @@ Fallback KONOR теперь формирует локализованный ко
 - Full `npm run check` passed: 61 test files / 377 tests, TypeScript, localization audit (117 files) and 10,000-record preflop audit.
 - MTT engine: 10,000/10,000 deterministic full preflop trajectories and 1,000 interactive multiway trajectories completed without invalid stacks/cards.
 
+## 2026-12-08 — fallback runout integrity
+
+- `startFallbackPostflop` now normalizes any short or duplicated board at the engine boundary and excludes both players' hole cards from generated runout cards.
+- 17 postflop fallback tests passed, including 10,000 deterministic postflop trajectories and collision checks.
+- Cloudflare deployment: version `4db3b773-d048-4a0a-8d82-97413e98cc26`, Worker startup 188 ms.
+
