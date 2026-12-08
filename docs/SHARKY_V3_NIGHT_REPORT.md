@@ -406,3 +406,9 @@ Fallback KONOR теперь формирует локализованный ко
 - Добавлен воспроизводимый тест, подтверждающий фактический multiway raise.
 - Cloudflare deployment: version `d3ed001f-610c-4a6c-972c-20444e1d3b80`, Worker startup 164 ms.
 
+## 2026-12-08 — uncharted Hero nodes stay playable
+
+- Deep re-raise nodes without an exported chart now receive the same explicit ungraded exploratory model as multiway nodes instead of returning `null` and leaving `toAct` stuck.
+- The deterministic 10,000-trajectory test returned to 10,000/10,000 completed hands; the full `mttHandSim` suite is 59/59.
+- Cloudflare deployment: version `62a896d5-b4de-4479-9342-ed1c115fb6d2`.
+
