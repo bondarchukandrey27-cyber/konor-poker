@@ -910,4 +910,5 @@ Fallback KONOR теперь формирует локализованный ко
 - Сборка OpenNext/Cloudflare выполнена; опубликован Worker `sharky-mini-app`, Version ID `5f536bb7-78c6-4dd9-b00e-dd03fd30c87f`. Локальная DNS-проверка в текущей среде не разрешила hostname, поэтому HTTP smoke-test оставлен для ручной проверки владельцем.
 - Резервный exact-EV путь также опубликован после проверки: Cloudflare Version ID `3c940d2f-aecf-4b18-a9dc-d9ace9e71886`.
 - Полный quality gate после последнего изменения: 62 test files / 404 tests; localization audit — 117 файлов; preflop audit — 10 000 уникальных strategic spots, invalid 0, chart-only EV status `unavailable: 10000`. Математический архив exact terminal EV остаётся отдельным источником на 50 узлов.
+- Выбор exact-узлов вынесен в тестируемую политику `pickUnseenMttFullHandPreflopEvNode`; добавлен тест повторов/исчерпания архива. Профильные тесты Full Hands: 6/6. Опубликован Cloudflare Version ID `1d7ecdef-ed57-4238-b9af-e84c3b54b698`.
 
