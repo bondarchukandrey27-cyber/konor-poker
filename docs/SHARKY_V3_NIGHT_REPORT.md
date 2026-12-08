@@ -189,3 +189,10 @@ Fallback KONOR теперь формирует локализованный ко
 - No payout is inferred from a chart or AI response; evaluator remains the only source of winner data.
 - Full check: 57 files / 363 tests passed. Cloudflare version `940138c0-371f-402b-a813-cf59535ea3eb` (code commit `c742721`).
 
+## 2026-12-08 — legal minimum raise regression and stable deployment
+
+- Added a regression test proving that a custom preflop target below the legal minimum is rejected without mutating the hero stack or silently advancing the hand.
+- Full quality gate passed: TypeScript, 57 test files / 364 tests, localization audit (114 files), and preflop-pack audit (10,000 unique IDs and strategic spots, 0 invalid).
+- Cloudflare production build succeeded. Bundle upload: 5,195.30 KiB (1,053.64 KiB gzip); worker startup 87 ms.
+- Published version: `9785ff3b-82b2-46b6-bc99-955e910d4c69` (code commit `610b965`).
+
