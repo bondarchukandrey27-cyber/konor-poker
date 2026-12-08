@@ -849,3 +849,10 @@ Fallback KONOR теперь формирует локализованный ко
 - Кодовый коммит: `1382723`.
 - Cloudflare Version ID: `4612c407-d877-403b-9841-4b918db7b805`; upload 5228.74 KiB / gzip 1069.77 KiB; Worker startup 139 ms.
 
+## 2026-12-09 — остановка непроверенного префлоп-цикла
+
+- Если режим «Префлоп» загружает pack без exact/approximate строк, MTT Trainer больше не запускает автоматический цикл пропусков и не показывает пустые решения. Вместо этого отображается локализованное состояние очереди EV с объяснением причины.
+- Проверено: targeted preflop/i18n tests (8 tests) и TypeScript прошли.
+- Кодовый коммит: `1d3948d`.
+- Cloudflare Version ID: `e7c505b1-5a68-45bb-8246-b82307deafc9`; upload 5230.97 KiB / gzip 1065.30 KiB; Worker startup 126 ms.
+
