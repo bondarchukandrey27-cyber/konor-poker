@@ -101,6 +101,12 @@ import { bossIdForTrainingMode, bossOpponents } from '@/lib/bossOpponents'
 import { postflopRangeWeights } from '@/lib/postflopRangeData'
 import { trainingEvents } from '@/lib/trainingEvents'
 import { XpGain } from './XpGain'
+import {
+  multiwayLegalActions,
+  playMultiwayPostflopAction,
+  startMultiwayPostflop,
+  type MultiwayPostflopHand,
+} from '@/lib/multiwayPostflopFallback'
 
 const STACKS: Stack[] = [5, 10, 20, 40, 100]
 
@@ -399,6 +405,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
     return () => { cancelled = true }
   }, [])
   const [solverSession, setSolverSession] = useState<SolverSession | null>(null)
+  const [multiwayPostflop, setMultiwayPostflop] = useState<MultiwayPostflopHand | null>(null)
   const [postflopChartWeights, setPostflopChartWeights] = useState<Map<string, import('@/lib/range').ActionWeights> | null>(null)
   const [fullHandScript, setFullHandScript] = useState<MttFullHandScript | null>(null)
   const [tournamentSelection, setTournamentSelection] = useState<TournamentSelection | null>(null)
@@ -561,6 +568,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
       setPersonalAdvice(null)
       setAiCoachAnswer(null)
       setSelectedOpponentPosition(null)
+      setMultiwayPostflop(null)
       setPreflopSituation(null)
       preflopPackBoundHandRef.current = null
       setFullHandScript(null)
@@ -771,6 +779,62 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
 
     return () => window.clearTimeout(timer)
   }, [botRunning, hand, botSpeed, setup, ranges])
+
+  // Multiway preflop branches do not have a verified heads-up Solver node,
+  // but they can still continue through a fully legal postflop fallback.
+  // Start that session after preflop completion instead of finalizing the
+  // hand immediately.  The mathematical status remains explicitly
+  // educational/no-EV; the betting ledger and showdown evaluator stay exact.
+  useEffect(() => {
+    if (!hand?.ended || hand.validFlop || multiwayPostflop) return
+    const active = hand.seats.filter((seat) => !seat.folded)
+    if (active.length < 3) return
+    const flop = (dealMttPostflopFlop(hand) ?? []).map(cardLabel)
+    const blocked = hand.seats.flatMap((seat) => seat.cards.map((card) => `${card.rank}${card.suit}`))
+    const board = completeFallbackBoard(flop, blocked)
+    const first = active.find((seat) => !seat.allIn)?.position ?? active[0]?.position
+    if (!first) return
+    try {
+      setMultiwayPostflop(startMultiwayPostflop({
+        street: 'flop',
+        board,
+        firstPlayer: first,
+        seats: hand.seats.map((seat) => ({
+          id: seat.position,
+          stack: seat.remainingStack,
+          committed: seat.committed,
+          streetCommitted: 0,
+          folded: seat.folded,
+          allIn: seat.allIn,
+        })),
+        holeCards: Object.fromEntries(hand.seats.map((seat) => [seat.position, seat.cards.map((card) => `${card.rank}${card.suit}`)])),
+      }))
+    } catch {
+      // If a malformed deal ever reaches this boundary, preserve the normal
+      // hand-completion path rather than blocking the table.
+      setMultiwayPostflop(null)
+    }
+  }, [hand, multiwayPostflop])
+
+  const playMultiwayHeroAction = useCallback((action: import('@/lib/postflopBetting').PostflopAction) => {
+    if (!multiwayPostflop || !hand) return
+    setMultiwayPostflop((current) => {
+      if (!current || current.terminal) return current
+      let next = playMultiwayPostflopAction(current, action)
+      // Let virtual opponents answer until the next Hero decision or terminal
+      // state. Their fallback is intentionally conservative and never uses
+      // hidden Hero cards or invents strategy frequencies.
+      for (let step = 0; step < 100 && !next.terminal && next.nextPlayer && next.nextPlayer !== hand.hero; step++) {
+        const legal = multiwayLegalActions(next)
+        const response = legal.find((item) => item.kind === 'check')
+          ?? legal.find((item) => item.kind === 'call')
+          ?? legal.find((item) => item.kind === 'fold')
+        if (!response) break
+        next = playMultiwayPostflopAction(next, response)
+      }
+      return next
+    })
+  }, [multiwayPostflop, hand])
 
   // A completed heads-up MTT preflop hand may continue through the one
   // postflop spot currently present in the Rust export.
@@ -1682,6 +1746,11 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
       setBotRunning(false)
       setVerdict(null)
 
+      // Keep the completed preflop shell alive while an interactive multiway
+      // postflop fallback is awaiting Hero. It will be finalized only after
+      // the fallback reaches a terminal showdown/uncontested result.
+      if (!hand.validFlop && multiwayPostflop && !multiwayPostflop.terminal) return
+
       if (
         hand.validFlop &&
         (!solverSession || !['unsupported', 'complete'].includes(solverSession.status))
@@ -1711,7 +1780,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
     } else {
       setBotRunning(true)
     }
-  }, [hand, botSpeed, setup, ranges, solverSession, fullHandScript, verdict, scriptPreflopIndex, preflopReplay, finalizeCurrentHand])
+  }, [hand, botSpeed, setup, ranges, solverSession, fullHandScript, verdict, scriptPreflopIndex, preflopReplay, finalizeCurrentHand, multiwayPostflop])
 
   useEffect(() => {
     if (!preflopReplay || !hand || !fullHandScript) return
@@ -2207,6 +2276,29 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
 
             {shownBoard.length > 0 && <><BoardCards cards={shownBoard} animationKey={handAnimationId} />{shownBoardTexture.length > 0 && <p className="editor__help" style={{ marginTop: 6 }} role="status" aria-live="polite">{t('Board texture')}: {shownBoardTexture.map((item) => t(item)).join(' · ')}</p>}</>}
             <HoleCards key={handAnimationId} cards={hero.cards} folded={hero.folded} />
+
+            {multiwayPostflop && (
+              <div className="card multiway-postflop-panel" role="region" aria-live="polite" style={{ marginTop: 12 }}>
+                <div className="field__label">{language === 'ua' ? 'Multiway постфлоп' : 'Multiway postflop'} · {multiwayPostflop.betting.street}</div>
+                <div className="actions" aria-label={language === 'ua' ? 'Борд' : 'Board'}>
+                  {multiwayPostflop.board.slice(0, multiwayPostflop.betting.street === 'flop' ? 3 : multiwayPostflop.betting.street === 'turn' ? 4 : 5).map((card) => <span className="card" key={card}>{card}</span>)}
+                </div>
+                <p className="editor__help">{language === 'ua' ? `Банк ${multiwayPostflop.betting.pot.toFixed(1)} BB · точний EV для multiway fallback недоступний.` : `Pot ${multiwayPostflop.betting.pot.toFixed(1)} BB · exact EV is unavailable for this multiway fallback.`}</p>
+                {!multiwayPostflop.terminal && multiwayPostflop.nextPlayer === hand.hero && (
+                  <div className="actions decision-grid" style={{ marginTop: 8 }}>
+                    {multiwayLegalActions(multiwayPostflop).map((action, index) => {
+                      const label = action.kind === 'allin'
+                        ? t('All-in')
+                        : 'amountTo' in action
+                          ? `${t(action.kind === 'bet' ? 'Bet' : 'Raise')} ${action.amountTo.toFixed(1)} BB`
+                          : t(action.kind === 'check' ? 'Check' : action.kind === 'call' ? 'Call' : 'Fold')
+                      return <button key={`${action.kind}-${'amountTo' in action ? action.amountTo : index}`} type="button" className={`btn decision-button decision-button--${action.kind === 'fold' ? 'fold' : action.kind === 'check' || action.kind === 'call' ? 'call' : 'raise'}`} onClick={() => playMultiwayHeroAction(action)}>{label}</button>
+                    })}
+                  </div>
+                )}
+                {multiwayPostflop.terminal && multiwayPostflop.payouts && <div className="editor__help" role="status"><strong>{language === 'ua' ? 'Підтверджені виплати' : 'Confirmed payouts'}</strong>{multiwayPostflop.payouts.pots.map((item, index) => <span key={`${item.pot.cap}-${index}`} style={{ display: 'block' }}>{index === 0 ? (language === 'ua' ? 'Основний банк' : 'Main pot') : `${language === 'ua' ? 'Побічний банк' : 'Side pot'} ${index}`} · {item.winners.join(', ')} · {Object.entries(item.shares).map(([id, amount]) => `${id} ${amount.toFixed(1)} BB`).join(', ')}</span>)}</div>}
+              </div>
+            )}
 
             {solverSession?.status === 'hero' && dynamicDecision && (
               <>
