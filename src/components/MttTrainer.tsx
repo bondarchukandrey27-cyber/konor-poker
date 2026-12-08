@@ -27,7 +27,7 @@ import type { Stack } from '@/lib/scenarios'
 import { cardLabel, type Card } from '@/lib/cards'
 import { actionLabel } from '@/lib/fullHands'
 import { useLanguage } from '@/lib/i18n'
-import { readStoredXp, writeStoredXp } from '@/lib/playerProgress'
+import { readStoredXp, writeStoredXp, xpForDecision } from '@/lib/playerProgress'
 import { playPokerSound, triggerHaptic } from '@/lib/haptics'
 import {
   loadMttTournamentCatalog,
@@ -1681,8 +1681,9 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
   const finalizeCurrentHand = useCallback(() => {
     if (advancingHandRef.current) return
     advancingHandRef.current = true
-    const latestGrade = [...fullHandActionsRef.current, ...(solverSession?.actions ?? [])].map((item) => item.grade).filter((grade): grade is Grade => grade !== null).at(-1)
-    const handXp = latestGrade === 'correct' ? 12 : latestGrade === 'partial' ? 7 : 3
+    const latestAction = [...fullHandActionsRef.current, ...(solverSession?.actions ?? [])].at(-1)
+    const latestGrade = latestAction?.grade ?? null
+    const handXp = xpForDecision(latestGrade, latestAction?.ev_loss_bb, latestAction?.strategy_frequency)
     setSessionXp((value) => {
       const next = value + handXp
       writeStoredXp(window.localStorage, next)
@@ -2204,7 +2205,8 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
     if (language === 'ua') return `KONOR: ${street === 'flop' ? 'Флоп' : street === 'turn' ? 'Терн' : 'Рівер'} · ${handText}. Борд ${boardText} (${textureText}). Твоя дія: ${action || '—'}. Банк ${pot} BB${due > 0 ? `, колл ${due.toFixed(1)} BB (потрібно близько ${(potOdds * 100).toFixed(0)}% еквіті)` : ', ти можеш чекнути'}. Точний EV для цієї fallback-гілки недоступний; оцінка спирається на легальність, ціну колла та текстуру борду.`
     return `KONOR: ${street} · ${handText}. Board ${boardText} (${textureText}). Your action: ${action || '—'}. Pot ${pot} BB${due > 0 ? `, call ${due.toFixed(1)} BB (about ${(potOdds * 100).toFixed(0)}% equity required)` : ', you can check'}. Exact EV is unavailable for this fallback branch; the explanation uses legality, call price and board texture.`
   }, [solverSession, hand, hero, shownBoard, language])
-  const handXp = verdict ? (verdict.grade === 'correct' ? 12 : verdict.grade === 'partial' ? 7 : 3) : 0
+  const displayedAction = [...fullHandActionsRef.current, ...(solverSession?.actions ?? [])].at(-1)
+  const handXp = xpForDecision(verdict?.grade ?? displayedAction?.grade ?? null, verdict?.ev ? verdict.ev.action_ev_losses[verdict.ev.actions.indexOf(verdict.action)] : displayedAction?.ev_loss_bb, verdict ? verdict.decision.weights[verdict.action] : displayedAction?.strategy_frequency)
   const multiwayActions = multiwayPostflop ? multiwayLegalActions(multiwayPostflop) : []
   const multiwaySizingActions = multiwayActions.filter((action): action is Extract<typeof action, { amountTo: number }> => 'amountTo' in action && (action.kind === 'bet' || action.kind === 'raise'))
   const multiwayActor = multiwayPostflop?.nextPlayer ? multiwayPostflop.betting.seats.find((seat) => seat.id === multiwayPostflop.nextPlayer) : undefined
