@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { exactMttFullHandPreflopEv, followsRecordedMttAction, nextMttFullHandSolverStep } from './mttFullHands'
+import { exactMttFullHandPreflopEv, followsRecordedMttAction, nextMttFullHandSolverStep, pickUnseenMttFullHandPreflopEvNode } from './mttFullHands'
 
 describe('precomputed MTT solver lines', () => {
   it('replays a saved branch only when the hero chose its recorded action', () => {
@@ -82,5 +82,21 @@ describe('precomputed MTT solver lines', () => {
     const exact = { ...state, seats: [{ position: 'BB', cards: [{ rank: 'J', suit: 'h' }, { rank: 'A', suit: 'h' }] }] }
     expect(exactMttFullHandPreflopEv(script, exact as any)?.node_key).toBe('exact')
     expect(exactMttFullHandPreflopEv(script, { ...exact, actionHistory: [] } as any)).toBeUndefined()
+  })
+
+  it('selects an unseen exact node deterministically and reports archive exhaustion', () => {
+    const index = {
+      version: 1,
+      source: 'mtt-full-hands',
+      count: 2,
+      policy: 'exact-terminal-only',
+      nodes: [
+        { handId: 'mtt-a', decisionIndex: 0, stack: 5, players: 6, hero: 'BB', scenario: 'vs-raise', evSource: 'terminal-all-in-equity', nodeKey: 'a' },
+        { handId: 'mtt-b', decisionIndex: 1, stack: 10, players: 8, hero: 'BB', scenario: 'vs-raise', evSource: 'terminal-all-in-equity', nodeKey: 'b' },
+      ],
+    } as any
+    expect(pickUnseenMttFullHandPreflopEvNode(index, new Set(), 1)?.handId).toBe('mtt-b')
+    expect(pickUnseenMttFullHandPreflopEvNode(index, new Set(['mtt-b:1']), 1)?.handId).toBe('mtt-a')
+    expect(pickUnseenMttFullHandPreflopEvNode(index, new Set(['mtt-a:0', 'mtt-b:1']), 0)).toBeNull()
   })
 })

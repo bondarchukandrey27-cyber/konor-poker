@@ -151,6 +151,27 @@ export function loadMttFullHandPreflopEvIndex(): Promise<MttFullHandPreflopEvInd
   return loadJson<MttFullHandPreflopEvIndex>(`${BASE}/preflop-ev-index.json`)
 }
 
+/**
+ * Select the next exact EV node without revisiting a node already dealt to
+ * this user. The cursor is deliberately supplied by the caller so the UI can
+ * persist it or randomise the first position without making this policy
+ * depend on browser state.
+ */
+export function pickUnseenMttFullHandPreflopEvNode(
+  index: MttFullHandPreflopEvIndex,
+  consumed: ReadonlySet<string>,
+  cursor = 0,
+): MttFullHandPreflopEvIndex['nodes'][number] | null {
+  const nodes = index.nodes
+  if (!nodes.length) return null
+  const start = Number.isSafeInteger(cursor) && cursor >= 0 ? cursor % nodes.length : 0
+  for (let offset = 0; offset < nodes.length; offset += 1) {
+    const node = nodes[(start + offset) % nodes.length]
+    if (!consumed.has(`${node.handId}:${node.decisionIndex}`)) return node
+  }
+  return null
+}
+
 export function loadMttFullHand(id: string): Promise<MttFullHandScript> {
   if (!/^[a-z0-9-]+$/i.test(id)) throw new Error('Invalid MTT hand id.')
   return loadJson<MttFullHandScript>(`${BASE}/${id}.json`).then(normalizeMttFullHandBoards)

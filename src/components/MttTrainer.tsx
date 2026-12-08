@@ -57,6 +57,7 @@ import {
   nextMttFullHandSolverStep,
   pickMttFullHand,
   exactMttFullHandPreflopEv,
+  pickUnseenMttFullHandPreflopEvNode,
   type MttFullHandScript,
   type MttFullHandPreflopEvIndex,
 } from '@/lib/mttFullHands'
@@ -659,16 +660,16 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
           const parsed = raw ? JSON.parse(raw) : []
           if (Array.isArray(parsed)) consumed = new Set(parsed.filter((value): value is string => typeof value === 'string'))
         } catch { /* Continue with an in-memory archive cursor. */ }
-        const ordered = [...preflopEvIndex.nodes]
-        const start = Math.floor(Math.random() * Math.max(1, ordered.length))
-        for (let offset = 0; offset < ordered.length; offset += 1) {
-          const node = ordered[(start + offset) % ordered.length]
+        const skipped = new Set<string>()
+        const start = Math.floor(Math.random() * Math.max(1, preflopEvIndex.nodes.length))
+        for (let offset = 0; offset < preflopEvIndex.nodes.length; offset += 1) {
+          const node = pickUnseenMttFullHandPreflopEvNode(preflopEvIndex, new Set([...consumed, ...skipped]), start + offset)
+          if (!node) break
           const nodeKey = `${node.handId}:${node.decisionIndex}`
-          if (consumed.has(nodeKey)) continue
           try {
             const script = await loadMttFullHand(node.handId)
             const exact = script.preflop.decisions[node.decisionIndex]
-            if (!exact?.ev || exact.ev.source !== 'terminal-all-in-equity') continue
+            if (!exact?.ev || exact.ev.source !== 'terminal-all-in-equity') { skipped.add(nodeKey); continue }
             if (!stillCurrent()) return
             consumed.add(nodeKey)
             try { window.localStorage.setItem(`sharky-full-hand-ev-dealt-v1:${personalUserRef.current}`, JSON.stringify([...consumed])) } catch { /* Keep the archive available in memory. */ }
@@ -683,7 +684,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
             setError(null)
             savedHandRef.current = null
             return
-          } catch { /* Skip a malformed archive node and try the next one. */ }
+          } catch { skipped.add(nodeKey) /* Skip a malformed archive node and try the next one. */ }
         }
         setError(language === 'en' ? 'All verified preflop EV spots have been completed.' : 'Усі перевірені префлоп-ситуації з EV вже пройдено.')
         return
