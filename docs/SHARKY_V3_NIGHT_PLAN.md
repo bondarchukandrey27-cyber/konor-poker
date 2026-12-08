@@ -70,3 +70,4 @@
 - [x] Browser cache-busting check confirmed the published `/play?build=5ebd624f` serves build stamp `754cd48`; the prior cached `4cfe599` was only observed on the old query URL.
 - [x] Ukrainian accessibility labels for hole cards and board now use `Твоя рука`/`Борд`; targeted localization tests pass and fresh mobile deployment shows the localized label.
 - [x] Full Hand and standard trainer now pass the selected language to card labels as well; full quality gate remains green and Worker version `07727195-5d3a-4949-9bbf-2316ed2f0eb5` is published.
+- [x] KONOR portrait accessibility label is localized through the central i18n dictionary; targeted tests pass and Worker version `52c50f35-ed1f-4bbe-99cb-4f43a6a1474e` is published.
