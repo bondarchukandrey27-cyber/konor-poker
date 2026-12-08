@@ -5,10 +5,11 @@ export function actionsClass(prompt: Prompt): string {
 }
 
 /** The player's options as buttons, with their keyboard shortcuts. */
-export function ActionPrompt({ prompt, onAnswer }: { prompt: Prompt; onAnswer: (index: number) => void }) {
+export function ActionPrompt({ prompt, onAnswer, language = 'en' }: { prompt: Prompt; onAnswer: (index: number) => void; language?: 'en' | 'ua' }) {
+  const isUa = language === 'ua'
   return (
     <>
-      <div className={actionsClass(prompt)} role="group" aria-label="Your move">
+      <div className={actionsClass(prompt)} role="group" aria-label={isUa ? 'Твій хід' : 'Your move'}>
         {prompt.options.map((o, i) => (
           <button key={i} type="button" className={`action-btn action-btn--${o.kind}`} onClick={() => onAnswer(i)}>
             <span>{o.label}</span>
@@ -16,14 +17,14 @@ export function ActionPrompt({ prompt, onAnswer }: { prompt: Prompt; onAnswer: (
         ))}
       </div>
       <div className="hover-info">
-        Press{' '}
+        {isUa ? 'Натисни ' : 'Press '}
         {prompt.options.map((o, i) => (
           <span key={i}>
-            {i > 0 && (i === prompt.options.length - 1 ? ' or ' : ', ')}
+            {i > 0 && (i === prompt.options.length - 1 ? (isUa ? ' або ' : ' or ') : ', ')}
             <kbd>{o.key.toUpperCase()}</kbd>
           </span>
         ))}{' '}
-        to answer
+        {isUa ? ', щоб відповісти' : ' to answer'}
       </div>
     </>
   )

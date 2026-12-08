@@ -685,7 +685,7 @@ export function FullHandTrainer({ entries, setup, index }: Props) {
               !foldedPreflop &&
               live.script.result.kind === 'showdown' && (
                 <div className="showdown">
-                  <span className="showdown__label">Villain</span>
+                  <span className="showdown__label">{language === 'ua' ? 'Суперник' : 'Villain'}</span>
 
                   <div className="hole-cards hole-cards--small">
                     {mapHole(
@@ -707,7 +707,7 @@ export function FullHandTrainer({ entries, setup, index }: Props) {
         )}
 
         {prompt ? (
-          <ActionPrompt prompt={prompt} onAnswer={answer} />
+          <ActionPrompt prompt={prompt} onAnswer={answer} language={language} />
         ) : verdict ? (
           <VerdictView
             verdict={verdict}
