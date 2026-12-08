@@ -735,7 +735,11 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
             savedHandRef.current = null
             return
           }
-          if (cursor >= tournamentHandCount(catalog, key, activeEventId)) {
+          const catalogCount = tournamentHandCount(catalog, key, activeEventId)
+          // Heads-up Duel intentionally has no exported 50-hand tournament
+          // deck yet; it must fall through to the live engine rather than
+          // presenting an incorrect "deck complete" error for count=0.
+          if (catalogCount > 0 && cursor >= catalogCount) {
             setError(t('This training tournament deck is complete. Start a new tournament cycle to review these hands again.'))
             return
           }
