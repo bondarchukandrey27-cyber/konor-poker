@@ -544,6 +544,18 @@ describe('interactive MTT trainer', () => {
     expect(hero.remainingStack).toBeGreaterThan(0)
   })
 
+  it('rejects a custom preflop target below the minimum raise', async () => {
+    const sim = await import('./mttHandSim')
+    const rangeSets = loadRealMttGtoRanges()
+    const setup = { players: 6 as const, rangeType: 'gto' as const, seat: positionsFor(6)[0] }
+    const hand = sim.generateInteractiveMttHand(setup, rangeSets, seededRng(654), 1000).hand
+    const liveBet = Math.max(...hand.seats.map((seat) => seat.streetCommitted))
+    const next = sim.applyMttHeroActionStep(hand, setup, rangeSets, 'raise', null, liveBet + 0.1)
+    expect(next.endReason).toBe('unsupported-action')
+    expect(next.seats.find((seat) => seat.position === hand.hero)!.remainingStack)
+      .toBe(hand.seats.find((seat) => seat.position === hand.hero)!.remainingStack)
+  })
+
   it('does not act when it is Hero turn', async () => {
     const sim = await import('./mttHandSim')
     const rangeSets = loadRealMttGtoRanges()
