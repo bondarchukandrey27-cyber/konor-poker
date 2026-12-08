@@ -659,3 +659,8 @@ Fallback KONOR теперь формирует локализованный ко
 - Regression evidence: TypeScript passed; MTT simulation and postflop fallback suites passed (78 tests).
 - Published Cloudflare version: `743260dd-5d88-43f3-b8ea-2ce4be7cd6a3`; assets 5233.37 KiB / gzip 1066.89 KiB; Worker startup 105 ms.
 
+## 2026-12-08 — post-deploy regression gate
+
+- Cloudflare artifact verification passed: worker 2,216 bytes, 3,905 asset files.
+- Full `npm run check` passed: 62 test files / 400 tests; localization audit 117 files; preflop pack 10,000 unique IDs and strategic spots, invalid 0.
+
