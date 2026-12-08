@@ -389,6 +389,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
   const [eventProgress, setEventProgress] = useState(0)
   const [equityTable, setEquityTable] = useState<PreflopEquityTable | null>(null)
   const [preflopPack, setPreflopPack] = useState<PreflopTrainingPack | null>(null)
+  const [preflopPackState, setPreflopPackState] = useState<'loading' | 'ready' | 'unavailable'>('loading')
   const [preflopSituation, setPreflopSituation] = useState<PreflopTrainingSituation | null>(null)
   const [adaptivePlan, setAdaptivePlan] = useState<AdaptivePreflopPlan | null>(null)
   const [adaptiveOutcome, setAdaptiveOutcome] = useState<'improved' | 'needs-more' | null>(null)
@@ -413,7 +414,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
   }, [])
   useEffect(() => {
     let cancelled = false
-    loadPreflopTrainingPack().then((pack) => { if (!cancelled) setPreflopPack(pack) }).catch(() => { /* Existing Full Hands remain available. */ })
+    loadPreflopTrainingPack().then((pack) => { if (!cancelled) { setPreflopPack(pack); setPreflopPackState('ready') } }).catch(() => { if (!cancelled) setPreflopPackState('unavailable') })
     return () => { cancelled = true }
   }, [])
   const [solverSession, setSolverSession] = useState<SolverSession | null>(null)
@@ -2197,6 +2198,21 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
         ? 'У вихідному пакеті немає ситуацій з exact або documented approximate EV. Префлоп-тренування відновиться після додавання перевірених вузлів; це не підмінюється частотами чарту.'
         : 'The source pack contains no situations with exact or documented approximate EV. Preflop training will resume after verified nodes are added; chart frequencies are not used as a substitute.'}</p>
       <p className="editor__help">{language === 'ua' ? 'Гра за столом і доступні solver-вузли залишаються без змін.' : 'Table play and available solver nodes remain available.'}</p>
+    </section>
+  }
+
+  if (mode === 'academy' && preflopPackState !== 'ready') {
+    return <section className="card" role="status" aria-live="polite">
+      <div className="range-card__head">
+        <div className="range-card__title">
+          <h2>{preflopPackState === 'loading' ? (language === 'ua' ? 'Завантаження EV-пака' : 'Loading EV pack') : (language === 'ua' ? 'EV-пак недоступний' : 'EV pack unavailable')}</h2>
+          <span>{language === 'ua' ? 'Неперевірені рішення не видаються.' : 'Unverified decisions are not dealt.'}</span>
+        </div>
+        <span className="pill">EV</span>
+      </div>
+      <p>{preflopPackState === 'loading'
+        ? (language === 'ua' ? 'Очікую локальний пакет ситуацій із підтвердженим EV.' : 'Waiting for the local situation pack with verified EV.')
+        : (language === 'ua' ? 'Локальний пакет EV не завантажився. Гра за столом доступна в режимі «Грати».' : 'The local EV pack did not load. Table play remains available in Play mode.')}</p>
     </section>
   }
 
