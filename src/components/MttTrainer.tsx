@@ -1295,7 +1295,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
     const decision = dynamic?.step?.decision
     if (
       solverSession?.status !== 'hero' || !dynamic || !decision ||
-      (!dynamic.sessionId && !solverSession.scripted)
+      (!dynamic.sessionId && !solverSession.scripted) || !hand
     ) return
     if (decision.actions[selected]?.kind === 'fold') setBotRunning(false)
 
@@ -1312,7 +1312,8 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
         !followsRecordedMttAction(current.scripted.events, current.scripted.nextIndex, decision.player, selected)) {
         const starting = startFallbackPostflop({ street: decision.street as 'flop' | 'turn' | 'river',
           pot: decision.pot, bets: [current.dynamic.bets.oop, current.dynamic.bets.ip],
-          stacks: decision.stacks, heroPlayer: decision.player, board: fullHandScript.board })
+          stacks: decision.stacks, heroPlayer: decision.player, board: fullHandScript.board,
+          holeCards: [current.dynamic.heroPosition, current.dynamic.villainPosition].map((position) => hand.seats.find((seat) => seat.position === position)?.cards.map((card) => `${card.rank}${card.suit}`) ?? []) as [string[], string[]] })
         const solverAction = decision.actions[selected]
         const action = solverAction && fallbackActionFromSolver(starting, solverAction.kind, solverAction.amount_to)
         if (!action) return current
@@ -1378,7 +1379,8 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
       const blocked = hand.seats.flatMap((seat) => seat.cards.map((card) => `${card.rank}${card.suit}`))
       const fallback = startFallbackPostflop({ street: currentStreet as 'flop' | 'turn' | 'river',
         pot: current.dynamic?.pot ?? current.play?.pot ?? hand.pot, bets: [bets.oop, bets.ip], stacks,
-        heroPlayer, board: completeFallbackBoard(board, blocked) })
+        heroPlayer, board: completeFallbackBoard(board, blocked),
+        holeCards: [hand.hero, villainPosition].map((position) => hand.seats.find((seat) => seat.position === position)?.cards.map((card) => `${card.rank}${card.suit}`) ?? []) as [string[], string[]] })
       const legalCandidates = fallbackLegalActions(fallback, heroPlayer).filter((candidate) => candidate.kind === kind)
       const exactAction = legalCandidates.find((candidate) => !('amountTo' in candidate) || amountTo === undefined || Math.abs(candidate.amountTo - amountTo) < 1e-6)
       // The slider may choose a legal full-raise size that is not one of the
@@ -1395,7 +1397,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
         : winner === 'hero' ? baseDynamic.heroPosition
           : winner === 'villain' ? baseDynamic.villainPosition : undefined
       return {
-        ...current, dynamic: displayFallbackHand(baseDynamic, next, showdownWinner), fallback: next,
+        ...current, dynamic: displayFallbackHand(baseDynamic, next, next.showdownWinner === 'hero' ? baseDynamic.heroPosition : next.showdownWinner === 'villain' ? baseDynamic.villainPosition : next.showdownWinner === 'split' ? 'split' : showdownWinner), fallback: next,
         scripted: undefined, play: undefined, decision: undefined, status: 'fallback-verdict', verdict: undefined,
         actions: [...current.actions, {
           personal_coach_event_id: `${personalHandIdRef.current}:postflop:${current.actions.length}`,
@@ -1421,7 +1423,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
       if (!action) return current
       const next = playFallbackPostflop(fallback, fallback.heroPlayer, action)
       return { ...current, fallback: next, dynamic: displayFallbackHand(current.dynamic, next,
-        fullHandScript?.postflop.result?.winner === 'split' ? 'split'
+        next.showdownWinner === 'hero' ? current.dynamic.heroPosition : next.showdownWinner === 'villain' ? current.dynamic.villainPosition : next.showdownWinner === 'split' ? 'split' : fullHandScript?.postflop.result?.winner === 'split' ? 'split'
           : fullHandScript?.postflop.result?.winner === 'hero' ? current.dynamic.heroPosition
             : fullHandScript?.postflop.result?.winner === 'villain' ? current.dynamic.villainPosition : undefined),
         status: 'fallback-verdict', actions: [...current.actions, {
@@ -1450,7 +1452,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
             status: current.fallback.terminal ? 'complete'
               : current.fallback.nextPlayer === current.fallback.heroPlayer ? 'hero' : 'bot',
             dynamic: displayFallbackHand(current.dynamic, current.fallback,
-              fullHandScript?.postflop.result?.winner === 'split' ? 'split'
+              current.fallback.showdownWinner === 'hero' ? current.dynamic.heroPosition : current.fallback.showdownWinner === 'villain' ? current.dynamic.villainPosition : current.fallback.showdownWinner === 'split' ? 'split' : fullHandScript?.postflop.result?.winner === 'split' ? 'split'
                 : fullHandScript?.postflop.result?.winner === 'hero' ? current.dynamic.heroPosition
                   : fullHandScript?.postflop.result?.winner === 'villain' ? current.dynamic.villainPosition : undefined),
             scripted: undefined, verdict: undefined,

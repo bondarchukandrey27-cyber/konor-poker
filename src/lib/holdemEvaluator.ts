@@ -1,0 +1,63 @@
+export type ShowdownResult = 'hero' | 'villain' | 'split'
+
+type ParsedCard = { rank: number; suit: string }
+
+const RANKS = '23456789TJQKA'
+
+function parseCard(card: string): ParsedCard | null {
+  const value = card.trim().toUpperCase()
+  const rank = RANKS.indexOf(value[0]) + 2
+  return rank >= 2 && rank <= 14 && value.length >= 2 ? { rank, suit: value[1] } : null
+}
+
+function combinations<T>(items: readonly T[], size: number): T[][] {
+  const result: T[][] = []
+  const visit = (start: number, picked: T[]) => {
+    if (picked.length === size) { result.push([...picked]); return }
+    for (let index = start; index <= items.length - (size - picked.length); index++) visit(index + 1, [...picked, items[index]])
+  }
+  visit(0, [])
+  return result
+}
+
+/** Lexicographic hand strength tuple: category, then kickers. */
+function rankFive(cards: readonly ParsedCard[]): number[] {
+  const counts = new Map<number, number>()
+  cards.forEach((card) => counts.set(card.rank, (counts.get(card.rank) ?? 0) + 1))
+  const groups = [...counts.entries()].sort((a, b) => b[1] - a[1] || b[0] - a[0])
+  const unique = [...counts.keys()].sort((a, b) => b - a)
+  const straightHigh = unique.includes(14) && unique.includes(2) && unique.includes(3) && unique.includes(4) && unique.includes(5)
+    ? 5
+    : unique.every((rank, index) => index === 0 || unique[index - 1] - rank === 1) && unique.length === 5 ? unique[0] : 0
+  const flush = cards.every((card) => card.suit === cards[0].suit)
+  if (straightHigh && flush) return [8, straightHigh]
+  if (groups[0][1] === 4) return [7, groups[0][0], groups[1][0]]
+  if (groups[0][1] === 3 && groups[1][1] === 2) return [6, groups[0][0], groups[1][0]]
+  if (flush) return [5, ...unique]
+  if (straightHigh) return [4, straightHigh]
+  if (groups[0][1] === 3) return [3, groups[0][0], ...groups.slice(1).map(([rank]) => rank).sort((a, b) => b - a)]
+  if (groups[0][1] === 2 && groups[1][1] === 2) return [2, groups[0][0], groups[1][0], groups[2][0]]
+  if (groups[0][1] === 2) return [1, groups[0][0], ...groups.slice(1).map(([rank]) => rank).sort((a, b) => b - a)]
+  return [0, ...unique]
+}
+
+function compareTuple(a: readonly number[], b: readonly number[]): number {
+  for (let index = 0; index < Math.max(a.length, b.length); index++) if ((a[index] ?? 0) !== (b[index] ?? 0)) return (a[index] ?? 0) > (b[index] ?? 0) ? 1 : -1
+  return 0
+}
+
+export function holdemStrength(holeCards: readonly string[], board: readonly string[]): number[] | null {
+  const cards = [...holeCards, ...board].map(parseCard)
+  if (cards.some((card) => !card) || cards.length < 5) return null
+  const best = combinations(cards as ParsedCard[], 5).map(rankFive).sort((a, b) => compareTuple(b, a))[0]
+  return best ?? null
+}
+
+export function determineShowdownWinner(heroCards: readonly string[], villainCards: readonly string[], board: readonly string[]): ShowdownResult | null {
+  if (board.length < 5 || heroCards.length !== 2 || villainCards.length !== 2) return null
+  const hero = holdemStrength(heroCards, board)
+  const villain = holdemStrength(villainCards, board)
+  if (!hero || !villain) return null
+  const comparison = compareTuple(hero, villain)
+  return comparison > 0 ? 'hero' : comparison < 0 ? 'villain' : 'split'
+}

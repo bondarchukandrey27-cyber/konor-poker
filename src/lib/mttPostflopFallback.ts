@@ -1,6 +1,7 @@
 import { advanceBettingStreet, applyBettingAction, createBettingState, isBettingRoundComplete, legalPostflopActions, liveBet, refundUncalledContribution, type BettingState, type BettingStreet, type PostflopAction } from './postflopBetting'
 import { DECK } from './cards'
 import type { OpponentProfile } from './intelligentOpponents'
+import { determineShowdownWinner, type ShowdownResult } from './holdemEvaluator'
 
 export interface FallbackPostflopHand {
   betting: BettingState
@@ -8,11 +9,13 @@ export interface FallbackPostflopHand {
   board: string[]
   nextPlayer: 0 | 1 | null
   terminal: 'hero-fold' | 'villain-fold' | 'showdown' | null
+  holeCards?: readonly [readonly string[], readonly string[]]
+  showdownWinner?: ShowdownResult
 }
 
 export function startFallbackPostflop(input: {
   street: BettingStreet; pot: number; bets: readonly [number, number]; stacks: readonly [number, number];
-  heroPlayer: 0 | 1; board: readonly string[]
+  heroPlayer: 0 | 1; board: readonly string[]; holeCards?: readonly [readonly string[], readonly string[]]
 }): FallbackPostflopHand {
   const base = Math.max(0, input.pot - input.bets[0] - input.bets[1]) / 2
   const betting = createBettingState([0, 1].map((player) => ({
@@ -21,7 +24,7 @@ export function startFallbackPostflop(input: {
   betting.pot = input.pot
   const other = input.heroPlayer === 0 ? 1 : 0
   if (input.bets[other] > input.bets[input.heroPlayer] || (input.bets[0] === input.bets[1] && input.heroPlayer === 1)) betting.acted = [String(other)]
-  return { betting, heroPlayer: input.heroPlayer, board: [...input.board], nextPlayer: input.heroPlayer, terminal: null }
+  return { betting, heroPlayer: input.heroPlayer, board: [...input.board], nextPlayer: input.heroPlayer, terminal: null, holeCards: input.holeCards }
 }
 
 export function fallbackLegalActions(hand: FallbackPostflopHand, player: 0 | 1): PostflopAction[] {
@@ -97,13 +100,17 @@ export function playFallbackPostflop(hand: FallbackPostflopHand, player: 0 | 1, 
   if (isBettingRoundComplete(betting) || otherAllIn) {
     betting = refundUncalledContribution(betting)
     if (betting.street === 'river' || betting.seats.some((seat) => seat.allIn)) {
-      return { ...hand, betting, nextPlayer: null, terminal: 'showdown' }
+      const showdownWinner = hand.holeCards ? determineShowdownWinner(hand.holeCards[hand.heroPlayer], hand.holeCards[hand.heroPlayer === 0 ? 1 : 0], hand.board) : null
+      return { ...hand, betting, nextPlayer: null, terminal: 'showdown', showdownWinner: showdownWinner ?? undefined }
     }
     betting = advanceBettingStreet(betting)
     const first = betting.seats[0].allIn ? 1 : 0
     return { ...hand, betting, nextPlayer: first as 0 | 1 }
   }
-  if (betting.seats[other].allIn) return { ...hand, betting, nextPlayer: null, terminal: 'showdown' }
+  if (betting.seats[other].allIn) {
+    const showdownWinner = hand.holeCards ? determineShowdownWinner(hand.holeCards[hand.heroPlayer], hand.holeCards[other], hand.board) : null
+    return { ...hand, betting, nextPlayer: null, terminal: 'showdown', showdownWinner: showdownWinner ?? undefined }
+  }
   return { ...hand, betting, nextPlayer: other as 0 | 1 }
 }
 
