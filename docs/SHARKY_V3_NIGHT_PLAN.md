@@ -75,3 +75,4 @@
 - [x] Verdict feedback now localizes grades, chart-frequency labels, explanations, and Continue/Next-hand controls; full gate passed and Worker version `34d5e88f-09ba-4409-b32f-667078274898` is published.
 - [x] Dynamic/static postflop buttons now activate only for indexed EV actions; unpriced fallback actions are disabled and offer a localized safe skip. Full gate passed; Worker version `f581ef47-f0b4-4b50-84ed-a56d9364bd9c` is published.
 - [x] Robust EV-gating now checks the actual three primary choices, so a node with partial numeric data cannot leave the player with disabled buttons and no recovery path. Commit `36d9f4e`; Worker version `a7f544c7-e6f6-498d-9c30-84ed0b50bc57` is published.
+- [x] Profile and history moved into a compact secondary menu; primary navigation exposes only Play and Preflop. Commit `d8791d0`; Worker version `610f6483-ddcf-467a-8426-85136c34b0ee` is published.
