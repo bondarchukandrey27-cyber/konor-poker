@@ -127,6 +127,15 @@ describe('postflop continuation without a matching Solver EV', () => {
     expect(completeFallbackBoard(['Qs', 'Jh', 'Qs'], ['As', 'Kd'])).toEqual(['Qs', 'Jh', 'Ah', 'Ad', 'Ac'])
   })
 
+  it('drops invalid board cards and private-card collisions before runout completion', () => {
+    const runout = completeFallbackBoard(['As', 'ZZ', 'Kd', 'As'], ['As', 'Qc'])
+    expect(runout).toHaveLength(5)
+    expect(new Set(runout).size).toBe(5)
+    expect(runout).not.toContain('As')
+    expect(runout).not.toContain('Qc')
+    expect(runout.every((card) => /^[2-9TJQKA][cdhs]$/.test(card))).toBe(true)
+  })
+
   it('normalizes the board at the fallback hand boundary and removes hole-card collisions', () => {
     const hand = startFallbackPostflop({ street: 'flop', pot: 8, bets: [0, 0], stacks: [20, 20], heroPlayer: 0, board: ['Qs', 'Jh', 'Qs'], holeCards: [['As', 'Kd'], ['Ah', 'Kc']] })
     expect(hand.board).toHaveLength(5)

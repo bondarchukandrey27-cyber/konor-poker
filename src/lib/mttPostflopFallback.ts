@@ -111,13 +111,18 @@ export function fallbackBoard(hand: FallbackPostflopHand): string[] {
 export function completeFallbackBoard(board: readonly string[], blocked: readonly string[]): string[] {
   const cards: string[] = []
   const used = new Set<string>()
-  for (const card of board) {
-    const key = card.trim().toLowerCase()
-    if (!key || used.has(key)) continue
-    cards.push(card)
+  const deckByKey = new Map(DECK.map((card) => [`${card.rank}${card.suit}`.toLowerCase(), `${card.rank}${card.suit}`]))
+  const blockedKeys = new Set(blocked.map((card) => card.trim().toLowerCase()).filter((card) => deckByKey.has(card)))
+  for (const raw of board) {
+    const key = raw.trim().toLowerCase()
+    const canonical = deckByKey.get(key)
+    // Invalid cards and collisions with private cards must never reach the
+    // evaluator; they are replaced by deterministic unused deck cards below.
+    if (!canonical || blockedKeys.has(key) || used.has(key)) continue
+    cards.push(canonical)
     used.add(key)
   }
-  for (const card of blocked) used.add(card.trim().toLowerCase())
+  for (const key of blockedKeys) used.add(key)
   for (const card of DECK) {
     if (cards.length === 5) break
     const code = `${card.rank}${card.suit}`
