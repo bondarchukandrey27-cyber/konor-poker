@@ -168,3 +168,10 @@ Fallback KONOR теперь формирует локализованный ко
 - Added event-deck count coverage; full check: 57 files / 362 tests passed.
 - Cloudflare version: `566363b8-e2ef-4c9e-8522-938f032c6e4b` (code commit `7924205`).
 
+## 2026-12-08 — explicit event cycle reset
+
+- Terminal tournament/event errors now show their actual localized cause instead of the generic range-loading message.
+- The user can explicitly start a new tournament cycle; the cursor is reset only after that deliberate action, so normal completion never repeats silently.
+- TypeScript, full check and localization audit passed (57 files / 362 tests).
+- Cloudflare version: `5b6b8602-d5d4-4873-8a8e-83d53367d739` (code commit `64a5afd`).
+
