@@ -482,6 +482,11 @@ Fallback KONOR теперь формирует локализованный ко
 - Проверены payout shares, обнуление `pot`/`committed` и сохранение полного chip ledger.
 - `multiwayPostflopFallback`: 7/7 тестов.
 
+## 2026-12-08 — полный регрессионный прогон после payout/XP
+
+- `npm run check`: 61 test files / 380 tests passed.
+- 10,000 MTT trajectories, 1,000 interactive multiway trajectories, localization audit (117 файлов) и preflop pack audit (10,000 unique, invalid 0) прошли.
+
 ## 2026-12-08 — XP по подтверждённому качеству решения
 
 - `MttTrainer` теперь использует общий `xpForDecision` вместо фиксированной награды `12/7/3`.
