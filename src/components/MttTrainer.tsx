@@ -364,7 +364,11 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
     const key = share <= 0.05 ? 'coach.ev.good' : share <= 0.15 ? 'coach.ev.close' : 'coach.ev.leak'
     return t(key, { action, bestAction, loss: loss.toFixed(2) })
   }
-  const [players, setPlayers] = useState<PlayerCount>(8)
+  // Modes share the same legal engine but start from distinct tournament
+  // constraints.  The stack profile is deliberately passed into the engine
+  // (rather than only changing labels) so every mode produces a different
+  // decision environment while preserving the supported 6/8-player seats.
+  const [players, setPlayers] = useState<PlayerCount>(mode === 'academy' || mode === 'rush' ? 6 : 8)
   const [rangeType, setRangeType] = useState<MttRangeType>('gto')
   const [seat, setSeat] = useState<Position | 'random'>('random')
   const [ranges, setRanges] = useState<MttRangeSets>({})
@@ -516,6 +520,15 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
   const setup: MttHandSetup = useMemo(() => ({
     players,
     rangeType,
+    stacks: mode === 'rush'
+      ? Array.from({ length: players }, () => 10)
+      : mode === 'academy'
+        ? Array.from({ length: players }, () => 40)
+        : mode === 'duel'
+          ? Array.from({ length: players }, () => 25)
+          : mode === 'exam'
+            ? Array.from({ length: players }, () => 30)
+            : undefined,
     seat: seat === 'random' ? undefined : seat,
     // The live table may continue legal multiway preflop branches.  Solver
     // and batch generators keep their default heads-up-only safety gate.

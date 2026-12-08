@@ -320,3 +320,10 @@ Fallback KONOR теперь формирует локализованный ко
 - TypeScript и 74 targeted MTT/assessment теста успешны.
 - Публичная сборка с explicit All-in опубликована на Cloudflare: version `6c9178d5-2873-461e-b9e0-9dc0549d635f`.
 
+## 2026-12-08 — mode-specific tournament profiles
+
+- Режимы Academy, Poker Rush, Duel и Exam получили реальные стековые ограничения в setup игрового движка; Academy/Rush используют 6-max, остальные сохраняют поддерживаемые позиции и собственные стеки.
+- Профили применяются при фактической раздаче и перемешиваются движком, поэтому влияют на pot odds, короткие all-in ветви и доступные решения.
+- TypeScript и targeted MTT/multiway suite: 64 теста успешно.
+- Изменение пока локальное; публикация Cloudflare выполняется после полного quality gate.
+
