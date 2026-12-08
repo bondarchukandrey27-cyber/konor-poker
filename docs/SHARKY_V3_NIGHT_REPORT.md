@@ -551,3 +551,10 @@ Fallback KONOR теперь формирует локализованный ко
 - Полный quality gate после блока нового пользователя: 62 test files / 392 tests passed, localization audit 117 файлов, preflop pack 10,000 unique strategic spots / invalid 0; 10,000 полных и 1,000 multiway-траекторий.
 - Исправление опубликовано на Cloudflare: Worker version `5c227cc9-5625-4cb4-ab28-966975fae994`, startup 194 ms; код соответствует коммиту `007f197`.
 
+## 2026-12-08 — localized achievement copy
+
+- `careerAchievements` now accepts `ua`/`en` and localizes titles plus descriptions, including street-specific wording.
+- `ProfilePage` passes the selected language and no longer maintains a brittle title translation map.
+- Regression evidence: `src/lib/careerAchievements.test.ts` 2/2; `npx tsc --noEmit` passed.
+- Git commit: `fac83d0`. Cloudflare deployment is intentionally pending the next consolidated quality gate.
+
