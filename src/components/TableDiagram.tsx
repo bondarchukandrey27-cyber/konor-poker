@@ -208,13 +208,16 @@ return (
     {board.length > 0 && (
       <g className="table-board" aria-label={language === 'ua' ? `Борд: ${board.join(' ')}` : `Board: ${board.join(' ')}`}>
         {board.slice(0, 5).map((card, index) => {
-          const cardWidth = 28
+          // Reserve a readable five-card runout on narrow Telegram WebViews.
+          // The 480-unit SVG scales to roughly 390 CSS px, so 42 units keeps
+          // each board card close to the requested 42–48px visual target.
+          const cardWidth = 42
           const gap = 4
           const start = CX - ((Math.min(board.length, 5) * cardWidth + (Math.min(board.length, 5) - 1) * gap) / 2)
           const x = start + index * (cardWidth + gap)
           return <g key={`${card}-${index}`} className="table-board-card" style={{ '--board-delay': `${index * 45}ms` } as CSSProperties}>
-            <rect x={x} y={CY - 25} width={cardWidth} height={38} rx={4} fill="#f7f3ea" stroke="#d4b76c" strokeWidth={1.2} />
-            <text x={x + cardWidth / 2} y={CY - 1} textAnchor="middle" fontSize={12} fontWeight={800} fill={/[♥♦]/.test(card) ? '#b94158' : '#1b2532'}>{card}</text>
+            <rect x={x} y={CY - 29} width={cardWidth} height={46} rx={5} fill="#f7f3ea" stroke="#d4b76c" strokeWidth={1.2} />
+            <text x={x + cardWidth / 2} y={CY} textAnchor="middle" fontSize={14} fontWeight={800} fill={/[♥♦]/.test(card) ? '#b94158' : '#1b2532'}>{card}</text>
           </g>
         })}
       </g>
