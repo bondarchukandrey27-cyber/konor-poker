@@ -349,4 +349,5 @@ Fallback KONOR теперь формирует локализованный ко
 - TypeScript и targeted suite: 61 тест успешен.
 - Опубликовано на Cloudflare: version `dc4a7a80-3544-4c02-a671-b1466241877b`, Worker startup 106 ms.
 - Повторная mobile browser-проверка с cache-bust `3428350`: после переключения Career → Academy интерфейс фактически показал `BB Defense Week`, цель `0/8`, 6-max и новую раздачу. Старый `Against Aggression` был кэшированным состоянием предыдущего режима.
+- Полный `npm run check`: TypeScript, 60 файлов / 375 тестов, локализация (117 файлов) и аудит префлоп-пака прошли. Пак: 10,000 уникальных ID и strategic spots, invalid 0, 268 chart refs.
 
