@@ -677,6 +677,7 @@ export function FullHandTrainer({ entries, setup, index }: Props) {
             {live.play && (
               <BoardCards
                 cards={boardShown(live.script, live.play, live.suitMap)}
+                language={language}
               />
             )}
 
@@ -701,7 +702,7 @@ export function FullHandTrainer({ entries, setup, index }: Props) {
                 </div>
               )}
 
-            <HoleCards cards={hero.cards} />
+            <HoleCards cards={hero.cards} language={language} />
           </>
         )}
 

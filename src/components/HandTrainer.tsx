@@ -195,7 +195,7 @@ export function HandTrainer({ entries, setup }: Props) {
           onSeatClick={toggleInspected}
         />
 
-        <HoleCards cards={hero.cards} />
+        <HoleCards cards={hero.cards} language={language} />
 
         {prompt ? (
           <ActionPrompt prompt={prompt} onAnswer={answer} />
