@@ -61,3 +61,10 @@ Fallback KONOR теперь формирует локализованный ко
 - Cloudflare deploy: версия `5f86c2c9-2117-40f3-927f-6b1623110d7c`.
 - После уточнения комментария side-pot опубликована совпадающая сборка: версия `9549f636-e492-4fa5-ab6b-2acfc400d597`.
 
+## 2026-12-08 — event-focused hand selection
+
+- Тематические события больше не используют только циклические срезы каталога: `selectTournamentHand` фильтрует стабильные признаки hand ID (BB, короткий стек, поздние позиции/агрессия) и сохраняет детерминированный offset.
+- Добавлен тест, проверяющий фактический фокус выдаваемых hand ID для BB Defense, Short Stack и Against Aggression.
+- `mttTournaments.test.ts`: 7/7; production build и Cloudflare deploy успешны.
+- Cloudflare version: `dea196b3-2338-4fe7-ab53-90f48d348e6d`.
+
