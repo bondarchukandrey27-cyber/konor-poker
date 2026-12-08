@@ -583,3 +583,9 @@ Fallback KONOR теперь формирует локализованный ко
 - Regression evidence: `i18n.test.ts` 4/4 and TypeScript check passed.
 - Published Cloudflare version: `645aa901-11a6-4011-8383-0b6bb3e4ea30`; assets 5225.66 KiB / gzip 1065.27 KiB; Worker startup 94 ms.
 
+## 2026-12-08 — consolidated regression gate
+
+- Full `npm run check` passed: 62 test files / 394 tests.
+- Localization audit: 117 user-facing source files; preflop audit: 10,000 unique IDs and strategic spots, invalid 0.
+- Full simulation coverage remained green: 10,000 deterministic trajectories and 1,000 interactive multiway trajectories.
+
