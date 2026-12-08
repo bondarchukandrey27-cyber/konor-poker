@@ -13,5 +13,6 @@ export function collectionsFor(stats: { xp: number; hands: number; completedTour
     { id: 'felt-academy', title: 'Academy felt', description: 'Complete your first hand.', unlocked: hands >= 1 },
     { id: 'felt-pro', title: 'Pro felt', description: 'Reach 2,200 XP.', unlocked: xp >= 2200 },
     { id: 'champion-cards', title: 'Champion cards', description: 'Complete five tournaments.', unlocked: tournaments >= 5 },
+    { id: 'tournament-trophy', title: 'Tournament trophy', description: 'Complete your first training tournament.', unlocked: tournaments >= 1 },
   ]
 }
