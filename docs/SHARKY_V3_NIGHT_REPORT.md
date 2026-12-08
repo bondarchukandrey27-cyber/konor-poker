@@ -526,4 +526,5 @@ Fallback KONOR теперь формирует локализованный ко
 - Портреты соперников теперь получают короткую реакцию при фактических fold/raise/all-in действиях; реакция уважает `prefers-reduced-motion`. Avatar/intelligent-opponent tests: 9/9. Cloudflare version: `4e36f3e2-e440-4e2d-86b0-7f385948d3e4`.
 - Логику выбора реакции вынесено в чистую функцию `avatarReactionForAction`; добавлены 2 интеграционных проверки (fold/raise/all-in, приоритет победы/активного игрока). Cloudflare version: `74b72b78-9d62-4ff3-a49d-b170a2e3115b`.
 - В betting ledger добавлена read-only валидация инвариантов (уникальные места, неотрицательные fractional BB, согласованность `pot`/`committed`, положительный full raise); postflop/multiway tests: 24/24. Cloudflare version: `4d3b8909-4e1d-4c44-af28-d46a4b36c180`.
+- Полный регрессионный прогон после новых изменений: 62 test files / 384 tests passed, localization audit 117 файлов, preflop pack 10,000 уникальных стратегических spots / invalid 0; MTT simulation включает 10,000 полных траекторий и 1,000 интерактивных multiway-траекторий.
 
