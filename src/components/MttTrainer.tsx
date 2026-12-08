@@ -787,7 +787,8 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
   // educational/no-EV; the betting ledger and showdown evaluator stay exact.
   useEffect(() => {
     if (!hand?.ended || hand.validFlop || multiwayPostflop) return
-    const active = hand.seats.filter((seat) => !seat.folded)
+    if (hand.endReason !== 'preflop-complete' && hand.endReason !== 'all-in') return
+    const active = hand.seats.filter((seat) => seat.enteredPot && !seat.folded)
     if (active.length < 3) return
     const flop = (dealMttPostflopFlop(hand) ?? []).map(cardLabel)
     const blocked = hand.seats.flatMap((seat) => seat.cards.map((card) => `${card.rank}${card.suit}`))
