@@ -388,3 +388,9 @@ Fallback KONOR теперь формирует локализованный ко
 - Targeted suite: 22 теста multiway betting/fallback passed; TypeScript без ошибок.
 - Cloudflare deployment: version `497fb74b-b14c-416f-aa91-2f671d8e5360`, Worker startup 96 ms.
 
+## 2026-12-08 — финальный quality gate после payout
+
+- Полный `npm run check`: TypeScript, 61 test files / 376 tests, localization audit (117 files) и preflop-pack audit прошли.
+- Engine evidence: 10,000 deterministic full preflop trajectories, 1,000 interactive legal multiway trajectories, 0 invalid preflop-pack records.
+- В текущей shell-сессии DNS-резолв внешнего Worker был временно недоступен; публикация Wrangler завершилась успешно, а опубликованный URL ранее подтверждён через браузерный smoke.
+
