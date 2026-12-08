@@ -9,4 +9,14 @@ describe('career achievements', () => {
     expect(items.find((item) => item.id === 'street-flop')?.earned).toBe(true)
     expect(items.find((item) => item.id === 'street-turn')?.earned).toBe(false)
   })
+
+  it('localizes achievement descriptions without changing progress facts', () => {
+    const stats = { hands: 1, decisions: 0, correctDecisions: 0 }
+    const ua = careerAchievements(stats, 'ua')
+    const en = careerAchievements(stats, 'en')
+    expect(ua.find((item) => item.id === 'first-hand')?.description).toBe('Завершіть першу збережену роздачу.')
+    expect(en.find((item) => item.id === 'first-hand')?.description).toBe('Complete your first recorded hand.')
+    expect(ua.map((item) => item.id)).toEqual(en.map((item) => item.id))
+    expect(ua.map((item) => item.progress)).toEqual(en.map((item) => item.progress))
+  })
 })
