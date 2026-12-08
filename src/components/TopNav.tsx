@@ -13,7 +13,7 @@ interface Props {
 const PAGES: { id: NavPage; label: string; href: string }[] = [
   { id: 'play', label: 'play', href: '/play' },
   { id: 'profile', label: 'profile', href: '/profile' },
-  { id: 'viewer', label: 'ranges', href: '/' },
+  { id: 'viewer', label: 'preflop', href: '/' },
 ]
 
 export function TopNav({ active, setupParams }: Props) {
