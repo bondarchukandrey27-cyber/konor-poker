@@ -16,6 +16,12 @@ const nextConfig: NextConfig = {
     workerThreads: false,
   },
   typescript: { tsconfigPath: './tsconfig.next.json' },
+  // HTML must not be cached for a year by the edge: Telegram WebView can
+  // otherwise keep an old build stamp and stale game bundle after deploy.
+  async headers() {
+    const htmlHeaders = [{ key: 'Cache-Control', value: 'no-store, no-cache, must-revalidate' }]
+    return ['/','/play','/profile','/history'].map((source) => ({ source, headers: htmlHeaders }))
+  },
   env: {
     NEXT_PUBLIC_SHARKY_BUILD_COMMIT: buildCommit,
     NEXT_PUBLIC_SHARKY_BUILD_DATE: buildDate,
