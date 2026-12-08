@@ -19,6 +19,27 @@ export interface BettingState {
   acted: string[]
 }
 
+export interface SidePot {
+  amount: number
+  eligible: string[]
+  cap: number
+}
+
+/** Split total committed chips into the main pot and side pots. Folded seats
+ * contribute to the amount but are never eligible to win it. */
+export function buildSidePots(state: Pick<BettingState, 'seats'>): SidePot[] {
+  const levels = [...new Set(state.seats.map((seat) => Math.max(0, seat.committed)).filter((amount) => amount > 0))].sort((a, b) => a - b)
+  const pots: SidePot[] = []
+  let previous = 0
+  for (const cap of levels) {
+    const amount = state.seats.reduce((sum, seat) => sum + Math.max(0, Math.min(seat.committed, cap) - previous), 0)
+    const eligible = state.seats.filter((seat) => !seat.folded && seat.committed >= cap).map((seat) => seat.id)
+    if (amount > 0) pots.push({ amount, eligible, cap })
+    previous = cap
+  }
+  return pots
+}
+
 export type PostflopAction =
   | { kind: 'fold' | 'check' }
   | { kind: 'call'; amount: number }
