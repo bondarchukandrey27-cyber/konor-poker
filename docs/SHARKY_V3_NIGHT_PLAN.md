@@ -39,3 +39,4 @@
 - [x] Production preview опубликован на Cloudflare Worker version `742c2a4a-c3fb-4dee-b4db-1c3a9fae1db8`; cache-busting проверка показывает build `02622f6`.
 - [x] Финальный quality gate: 61 test files / 378 tests, localization audit 117 файлов, preflop pack 10,000 уникальных стратегических ситуаций, invalid 0.
 - [x] XP и профиль используют локализованные названия рангов; опубликован Worker version `5aa5d6a0-5a32-4a03-9463-4a04eb2c8b5c`.
+- [x] Постфлоп fallback-соперники реагируют на собственные карты и готовую комбинацию без доступа к картам героя; опубликован Worker version `01764852-1b5d-4d24-ab26-ccdca93a1018`.

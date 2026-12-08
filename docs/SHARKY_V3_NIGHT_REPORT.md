@@ -450,3 +450,10 @@ Fallback KONOR теперь формирует локализованный ко
 - Targeted tests: 6/6; TypeScript без ошибок.
 - Cloudflare deployment: version `5aa5d6a0-5a32-4a03-9463-4a04eb2c8b5c`, Worker startup 87 ms.
 
+## 2026-12-08 — постфлоп-реакции виртуальных соперников
+
+- Fallback-соперник теперь учитывает только собственные закрытые карты: пару, старшие карты, suited/connected признаки и готовую комбинацию на завершённой доске. Карты героя не читаются.
+- Сигнал ограничен и добавляется к стилевому профилю, поэтому это образовательная поведенческая модель, а не solver/GTO.
+- Тесты: `mttPostflopFallback` 18/18, TypeScript без ошибок.
+- Cloudflare deployment: version `01764852-1b5d-4d24-ab26-ccdca93a1018`, Worker startup 94 ms.
+
