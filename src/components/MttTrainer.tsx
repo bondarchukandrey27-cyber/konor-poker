@@ -2184,6 +2184,22 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
     return <section className="card"><p>{t('Loading MTT {{type}} ranges…', { type: rangeType.toUpperCase() })}</p></section>
   }
 
+  if (mode === 'academy' && preflopPack && preflopEvReadyCount === 0) {
+    return <section className="card" role="status" aria-live="polite">
+      <div className="range-card__head">
+        <div className="range-card__title">
+          <h2>{language === 'ua' ? 'Префлоп-розрахунки в черзі' : 'Preflop calculations queued'}</h2>
+          <span>{language === 'ua' ? 'Неперевірені рішення не видаються.' : 'Unverified decisions are not dealt.'}</span>
+        </div>
+        <span className="pill">EV</span>
+      </div>
+      <p>{language === 'ua'
+        ? 'У вихідному пакеті немає ситуацій з exact або documented approximate EV. Префлоп-тренування відновиться після додавання перевірених вузлів; це не підмінюється частотами чарту.'
+        : 'The source pack contains no situations with exact or documented approximate EV. Preflop training will resume after verified nodes are added; chart frequencies are not used as a substitute.'}</p>
+      <p className="editor__help">{language === 'ua' ? 'Гра за столом і доступні solver-вузли залишаються без змін.' : 'Table play and available solver nodes remain available.'}</p>
+    </section>
+  }
+
   if (error && !hand) {
     const tournamentDeckComplete = error.includes('training tournament deck') || error.includes('Колоду навчального турніру')
     return (
