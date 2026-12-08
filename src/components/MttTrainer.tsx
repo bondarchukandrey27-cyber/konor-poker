@@ -634,7 +634,10 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
           return
         }
       }
-      if (rangeType === 'gto' && preflopPack) {
+      // The verified 10k pack contains tournament spots for 6/8/9-max.
+      // Duel must use the live heads-up engine instead of silently importing
+      // a multiway spot whose positions and seat count cannot match BTN/BB.
+      if (rangeType === 'gto' && preflopPack && mode !== 'duel') {
         const correctiveRequested = Boolean(adaptivePlan?.similarSituationIds.length)
         const plannedIds = adaptivePlan ? unseenCorrectiveSituationIds(adaptivePlan, preflopPack.situations, preflopPackDealtRef.current) : []
         const planned = plannedIds.length ? preflopPack.situations.filter((item) => plannedIds.includes(item.id)) : []
