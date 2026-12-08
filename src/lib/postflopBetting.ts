@@ -31,6 +31,32 @@ export interface SidePotPayout {
   shares: Record<string, number>
 }
 
+export interface BettingStateValidation {
+  ok: boolean
+  errors: string[]
+}
+
+/** Read-only ledger guard used by simulations and diagnostics. It deliberately
+ * does not reject legal fractional BB values; it only reports impossible
+ * state transitions without changing the live engine. */
+export function validateBettingState(state: BettingState, tolerance = 1e-7): BettingStateValidation {
+  const errors: string[] = []
+  const ids = new Set<string>()
+  for (const seat of state.seats) {
+    if (!seat.id || ids.has(seat.id)) errors.push(`duplicate seat id: ${seat.id}`)
+    ids.add(seat.id)
+    for (const [name, value] of [['stack', seat.stack], ['committed', seat.committed], ['streetCommitted', seat.streetCommitted]] as const) {
+      if (!Number.isFinite(value) || value < -tolerance) errors.push(`${seat.id} has invalid ${name}`)
+    }
+    if (seat.streetCommitted - seat.committed > tolerance) errors.push(`${seat.id} street contribution exceeds total contribution`)
+  }
+  if (!Number.isFinite(state.pot) || state.pot < -tolerance) errors.push('pot is invalid')
+  const committed = state.seats.reduce((sum, seat) => sum + seat.committed, 0)
+  if (Math.abs(committed - state.pot) > tolerance) errors.push('pot does not equal committed contributions')
+  if (!Number.isFinite(state.lastFullRaise) || state.lastFullRaise <= 0) errors.push('last full raise is invalid')
+  return { ok: errors.length === 0, errors }
+}
+
 import { determineMultiwayWinners } from './holdemEvaluator'
 
 /** Split total committed chips into the main pot and side pots. Folded seats

@@ -12,6 +12,7 @@ import {
   refundUncalledContribution,
   settleSidePots,
   settleSidePotsAtShowdown,
+  validateBettingState,
 } from './postflopBetting'
 
 const handStart = () => createBettingState([
@@ -195,5 +196,15 @@ describe('MTT postflop betting ledger', () => {
     expect(settled.seats[0].stack).toBe(10)
     expect(settled.pot).toBe(25)
     expect(settled.seats.reduce((sum, seat) => sum + seat.stack + seat.committed, 0)).toBe(before)
+  })
+
+  it('accepts a conserved fractional ledger and reports impossible states', () => {
+    const valid = createBettingState([
+      { id: 'hero', stack: 7.5, committed: 2.5, streetCommitted: 1.25 },
+      { id: 'villain', stack: 8, committed: 2.5, streetCommitted: 1.25 },
+    ])
+    expect(validateBettingState(valid).ok).toBe(true)
+    const invalid = { ...valid, pot: valid.pot + 1 }
+    expect(validateBettingState(invalid).errors).toContain('pot does not equal committed contributions')
   })
 })
