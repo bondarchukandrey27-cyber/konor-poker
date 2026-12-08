@@ -52,11 +52,13 @@ import { summarizeTournament, achievementsFor } from '@/lib/tournamentAnalytics'
 import {
   loadMttFullHand,
   loadMttFullHandIndex,
+  loadMttFullHandPreflopEvIndex,
   followsRecordedMttAction,
   nextMttFullHandSolverStep,
   pickMttFullHand,
   exactMttFullHandPreflopEv,
   type MttFullHandScript,
+  type MttFullHandPreflopEvIndex,
 } from '@/lib/mttFullHands'
 import {
   advanceSolverPlay,
@@ -393,6 +395,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
   const [equityTable, setEquityTable] = useState<PreflopEquityTable | null>(null)
   const [preflopPack, setPreflopPack] = useState<PreflopTrainingPack | null>(null)
   const [preflopPackState, setPreflopPackState] = useState<'loading' | 'ready' | 'unavailable'>('loading')
+  const [preflopEvIndex, setPreflopEvIndex] = useState<MttFullHandPreflopEvIndex | null>(null)
   const [preflopSituation, setPreflopSituation] = useState<PreflopTrainingSituation | null>(null)
   const [adaptivePlan, setAdaptivePlan] = useState<AdaptivePreflopPlan | null>(null)
   const [adaptiveOutcome, setAdaptiveOutcome] = useState<'improved' | 'needs-more' | null>(null)
@@ -418,6 +421,11 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
   useEffect(() => {
     let cancelled = false
     loadPreflopTrainingPack().then((pack) => { if (!cancelled) { setPreflopPack(pack); setPreflopPackState('ready') } }).catch(() => { if (!cancelled) setPreflopPackState('unavailable') })
+    return () => { cancelled = true }
+  }, [])
+  useEffect(() => {
+    let cancelled = false
+    loadMttFullHandPreflopEvIndex().then((index) => { if (!cancelled) setPreflopEvIndex(index) }).catch(() => { if (!cancelled) setPreflopEvIndex(null) })
     return () => { cancelled = true }
   }, [])
   const [solverSession, setSolverSession] = useState<SolverSession | null>(null)
@@ -639,6 +647,47 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
           return
         }
       }
+      // The 10k training catalogue currently contains chart-only rows. When
+      // no row has verified EV yet, deal the separately indexed exact
+      // terminal Full Hand nodes instead of presenting an unpriced decision.
+      // Each node is persisted per user so a reload cannot repeat a completed
+      // mathematical spot.
+      if (mode === 'academy' && preflopPack && evReadyPreflopSituations(preflopPack).length === 0 && preflopEvIndex?.nodes.length) {
+        let consumed = new Set<string>()
+        try {
+          const raw = window.localStorage.getItem(`sharky-full-hand-ev-dealt-v1:${personalUserRef.current}`)
+          const parsed = raw ? JSON.parse(raw) : []
+          if (Array.isArray(parsed)) consumed = new Set(parsed.filter((value): value is string => typeof value === 'string'))
+        } catch { /* Continue with an in-memory archive cursor. */ }
+        const ordered = [...preflopEvIndex.nodes]
+        const start = Math.floor(Math.random() * Math.max(1, ordered.length))
+        for (let offset = 0; offset < ordered.length; offset += 1) {
+          const node = ordered[(start + offset) % ordered.length]
+          const nodeKey = `${node.handId}:${node.decisionIndex}`
+          if (consumed.has(nodeKey)) continue
+          try {
+            const script = await loadMttFullHand(node.handId)
+            const exact = script.preflop.decisions[node.decisionIndex]
+            if (!exact?.ev || exact.ev.source !== 'terminal-all-in-equity') continue
+            if (!stillCurrent()) return
+            consumed.add(nodeKey)
+            try { window.localStorage.setItem(`sharky-full-hand-ev-dealt-v1:${personalUserRef.current}`, JSON.stringify([...consumed])) } catch { /* Keep the archive available in memory. */ }
+            setTournamentSelection(null)
+            setFullHandScript(script)
+            fullHandActionsRef.current = []
+            setScriptPreflopIndex(node.decisionIndex)
+            setHandAnimationId((id) => id + 1)
+            setHand(exact.state)
+            setVerdict(null)
+            setSolverSession(null)
+            setError(null)
+            savedHandRef.current = null
+            return
+          } catch { /* Skip a malformed archive node and try the next one. */ }
+        }
+        setError(language === 'en' ? 'All verified preflop EV spots have been completed.' : 'Усі перевірені префлоп-ситуації з EV вже пройдено.')
+        return
+      }
       // The verified 10k pack contains tournament spots for 6/8/9-max.
       // Duel must use the live heads-up engine instead of silently importing
       // a multiway spot whose positions and seat count cannot match BTN/BB.
@@ -801,7 +850,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
       setHand(null)
       setError(err instanceof Error ? err.message : 'Could not generate a hand.')
     }
-  }, [ranges, setup, rangeType, players, seat, preflopPack, adaptivePlan, t, replayHandId])
+  }, [ranges, setup, rangeType, players, seat, preflopPack, preflopEvIndex, adaptivePlan, t, replayHandId, mode, language])
 
   const initialDealKeyRef = useRef<string | null>(null)
 
@@ -2202,7 +2251,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
     return <section className="card"><p>{t('Loading MTT {{type}} ranges…', { type: rangeType.toUpperCase() })}</p></section>
   }
 
-  if (mode === 'academy' && preflopPack && preflopEvReadyCount === 0) {
+  if (mode === 'academy' && preflopPack && preflopEvReadyCount === 0 && !preflopEvIndex?.nodes.length) {
     return <section className="card" role="status" aria-live="polite">
       <div className="range-card__head">
         <div className="range-card__title">
@@ -2218,7 +2267,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
     </section>
   }
 
-  if (mode === 'academy' && preflopPackState !== 'ready') {
+  if (mode === 'academy' && preflopPackState !== 'ready' && !preflopEvIndex?.nodes.length) {
     return <section className="card" role="status" aria-live="polite">
       <div className="range-card__head">
         <div className="range-card__title">
