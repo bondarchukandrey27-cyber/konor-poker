@@ -669,6 +669,7 @@ Fallback KONOR теперь формирует локализованный ко
 - The optional `KonorAIAsk` surface no longer renders three persistent question buttons; it uses one compact localized disclosure and reveals the question choices only on demand.
 - This preserves manual questions without competing with initiative coach messages or the poker table.
 - Regression evidence: TypeScript passed; KONOR route and localization tests passed (7 tests).
+- Published Cloudflare version: `d9a9407f-a117-4cf6-a78e-cf3b212d8569`; assets 5235.56 KiB / gzip 1066.80 KiB; Worker startup 99 ms.
 - Published Cloudflare version: `7d8467ef-b4bc-4288-89ed-8847eee10fab`; assets 5233.37 KiB / gzip 1066.88 KiB; Worker startup 131 ms.
 
 ## 2026-12-08 — evidence-based coach tone
