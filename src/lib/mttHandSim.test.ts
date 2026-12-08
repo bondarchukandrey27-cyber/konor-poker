@@ -502,6 +502,40 @@ describe('MTT simulation with real GTO ranges', () => {
       ).toBeGreaterThan(0)
     },
   )
+
+  it('completes 1000 interactive legal multiway trajectories', { timeout: 120000 }, () => {
+    let completed = 0
+    let multiway = 0
+
+    for (let seed = 1; seed <= 1000; seed++) {
+      const rng = seededRng(0x8a11 + seed)
+      const setup = {
+        players: 6 as const,
+        rangeType: 'gto' as const,
+        allowMultiway: true,
+        seat: positionsFor(6)[0],
+      }
+      let state = generateInteractiveMttHand(setup, rangeSets, rng, 1000).hand
+      let guard = 0
+      while (!state.ended && guard++ < 200) {
+        if (state.toAct !== null && state.seats[state.toAct]?.position === state.hero) {
+          const decision = getMttHeroDecision(state, setup, rangeSets)
+          expect(decision).not.toBeNull()
+          state = playMttHeroAction(state, setup, rangeSets, chooseMttAction(decision!.weights, rng), rng)
+        } else {
+          state = playMttBotAction(state, setup, rangeSets, rng)
+        }
+        if (state.seats.filter((seat) => seat.enteredPot && !seat.folded).length > 2) multiway++
+        expect(state.seats.every((seat) => seat.remainingStack >= 0 && seat.committed >= 0)).toBe(true)
+      }
+      expect(guard).toBeLessThan(200)
+      expect(state.ended).toBe(true)
+      completed++
+    }
+
+    expect(completed).toBe(1000)
+    expect(multiway).toBeGreaterThan(0)
+  })
 })
 
 // Interactive MTT tests
