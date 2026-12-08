@@ -3,6 +3,7 @@ export type AvatarFace = 'round' | 'oval' | 'angular'
 
 export interface AvatarTraits {
   skin: string
+  eye: string
   shirt: string
   hair: string
   face: AvatarFace
@@ -13,6 +14,7 @@ export interface AvatarTraits {
 }
 
 const SKIN = ['#f2c7a5', '#d99b72', '#b87552', '#f0b58e', '#8f5f48', '#e3ad89']
+const EYES = ['#243b53', '#3b2f2f', '#176b87', '#4f5d2f', '#6b3f2e']
 const HAIR = ['#34251f', '#6f4328', '#b99045', '#252936', '#5b3030', '#d0c2a4']
 const FACES: AvatarFace[] = ['round', 'oval', 'angular']
 const ACCESSORIES: AvatarAccessory[] = ['none', 'glasses', 'earring', 'cap', 'scarf']
@@ -22,6 +24,7 @@ export function avatarTraitsFor(name: string): AvatarTraits {
   const seed = [...name].reduce((sum, char, index) => sum + char.charCodeAt(0) * (index + 1), 0)
   return {
     skin: SKIN[seed % SKIN.length],
+    eye: EYES[(seed * 5) % EYES.length],
     shirt: `hsl(${(seed * 19) % 360} 42% 42%)`,
     hair: HAIR[(seed * 3) % HAIR.length],
     face: FACES[(seed >> 2) % FACES.length],

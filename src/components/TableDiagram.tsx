@@ -292,6 +292,7 @@ return (
             const reaction = winner === position ? 'proud' : isFolded ? 'folded' : position === acting ? 'focused' : 'calm'
             return <g aria-hidden="true" opacity=".98">
               <path d={`M ${x - 10} ${y + 13} Q ${x} ${y + 1} ${x + 10} ${y + 13} Z`} fill={traits.shirt} />
+              <path d={`M ${x - 3.2} ${y + 6} v 5 h 6 v -5`} fill={traits.skin} />
               {traits.face === 'angular'
                 ? <path d={`M ${x - 7.4} ${y - 7} Q ${x - 8} ${y + 3} ${x} ${y + 7} Q ${x + 8} ${y + 3} ${x + 7.4} ${y - 7} Q ${x} ${y - 11} ${x - 7.4} ${y - 7} Z`} fill={traits.skin} />
                 : <ellipse cx={x} cy={y - 2} rx={traits.face === 'round' ? 8 : 7.4} ry={traits.age === 'mature' ? 8.8 : 8.2} fill={traits.skin} />}
@@ -299,7 +300,13 @@ return (
               {traits.hairStyle === 1 && <path d={`M ${x - 8} ${y - 5} Q ${x - 6} ${y - 13} ${x} ${y - 12} Q ${x + 7} ${y - 13} ${x + 8} ${y - 4} L ${x + 5} ${y - 6} Q ${x} ${y - 9} ${x - 6} ${y - 5} Z`} fill={traits.hair} />}
               {traits.hairStyle === 2 && <path d={`M ${x - 8} ${y - 5} Q ${x - 11} ${y - 12} ${x - 3} ${y - 13} Q ${x + 7} ${y - 14} ${x + 8} ${y - 3} L ${x + 5} ${y - 7} Q ${x} ${y - 4} ${x - 8} ${y - 5} Z`} fill={traits.hair} />}
               {traits.hairStyle === 3 && <path d={`M ${x - 8} ${y - 5} Q ${x - 7} ${y - 14} ${x + 1} ${y - 13} Q ${x + 9} ${y - 11} ${x + 7} ${y - 3} Q ${x + 2} ${y - 8} ${x - 8} ${y - 5} Z`} fill={traits.hair} />}
-              <circle cx={x - 2.5} cy={y - 2.5} r={.9} fill="#18202b" /><circle cx={x + 2.5} cy={y - 2.5} r={.9} fill="#18202b" />
+              <ellipse cx={x - 2.8} cy={y - 2.5} rx="1.9" ry="1.25" fill="#f7f1e7" />
+              <ellipse cx={x + 2.8} cy={y - 2.5} rx="1.9" ry="1.25" fill="#f7f1e7" />
+              <circle cx={x - 2.8} cy={y - 2.5} r=".75" fill={traits.eye} />
+              <circle cx={x + 2.8} cy={y - 2.5} r=".75" fill={traits.eye} />
+              <path d={`M ${x - 5} ${y - 5} Q ${x - 2.8} ${y - 6.2} ${x - .8} ${y - 5}`} fill="none" stroke={traits.hair} strokeWidth=".8" strokeLinecap="round" />
+              <path d={`M ${x + .8} ${y - 5} Q ${x + 2.8} ${y - 6.2} ${x + 5} ${y - 5}`} fill="none" stroke={traits.hair} strokeWidth=".8" strokeLinecap="round" />
+              <path d={`M ${x} ${y - 1.5} l -1 3 h 2`} fill="none" stroke="#8f5f48" strokeWidth=".55" strokeLinecap="round" />
               <path d={reaction === 'proud'
                 ? `M ${x - 3} ${y + 1} Q ${x} ${y + 4.5} ${x + 3} ${y + 1}`
                 : reaction === 'folded'
