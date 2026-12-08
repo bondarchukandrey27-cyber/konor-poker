@@ -147,3 +147,10 @@ Fallback KONOR теперь формирует локализованный ко
 - Targeted MTT suite: 54/54; full check: 57 files / 362 tests passed.
 - Cloudflare version: `66dfc0ee-3292-48ef-94d1-89179408740e` (code commit `a448208`).
 
+## 2026-12-08 — ungraded multiway KONOR UX
+
+- KONOR no longer sends an AI request or derives a rating from zero-frequency weights for an unverified multiway decision.
+- The panel shows a localized Ukrainian/English explanation that the action is legal but not graded; frequency and EV rows stay hidden.
+- TypeScript and targeted tests: 57/57 passed; Cloudflare production build succeeded.
+- Cloudflare version: `1a686a67-ef16-4b75-9bc4-bb92585146a4` (code commit `16ca1b9`).
+
