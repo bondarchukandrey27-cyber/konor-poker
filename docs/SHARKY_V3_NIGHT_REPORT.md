@@ -822,3 +822,10 @@ Fallback KONOR теперь формирует локализованный ко
 - Targeted tests и TypeScript прошли; Cloudflare Version ID: `33826af6-cebb-4d65-90fc-c0396dfd2167`.
 - Кодовый коммит: `6c7c979`.
 
+## 2026-12-09 — видимый статус очереди EV
+
+- В режиме «Префлоп» добавлено явное локализованное состояние, если в пакете нет ни одного exact/approximate EV-узла: chart-only решения не выдаются, а пользователю объясняется причина ожидания расчётов.
+- Проверка: TypeScript и targeted preflop tests прошли.
+- Кодовый коммит: `48ab3bb`.
+- Cloudflare Version ID: `d81c5c9d-ffe4-459e-813a-a260113873ac`; upload 5228.74 KiB / gzip 1064.97 KiB; Worker startup 195 ms.
+
