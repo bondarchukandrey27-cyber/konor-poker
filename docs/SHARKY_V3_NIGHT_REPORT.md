@@ -444,3 +444,9 @@ Fallback KONOR теперь формирует локализованный ко
 - Публикация выполнена после проверки сборки: Cloudflare Worker version `742c2a4a-c3fb-4dee-b4db-1c3a9fae1db8`, startup 179 ms. Свежая вкладка с cache-busting показала `SHARKY build 02622f6`.
 - Финальный `npm run check` после изменения: 61 test files / 378 tests passed, TypeScript без ошибок, localization audit 117 файлов, preflop pack 10,000 / 10,000 уникальных стратегических ситуаций, invalid 0.
 
+## 2026-12-08 — локализация XP и рангов
+
+- XP-панель после завершения руки и профиль теперь переводят ранги через общий i18n (`FISH`, `OCTOPUS`, `DOLPHIN`, `BARRACUDA`, `SHARK`), поэтому украинский интерфейс не показывает внутренние англоязычные коды.
+- Targeted tests: 6/6; TypeScript без ошибок.
+- Cloudflare deployment: version `5aa5d6a0-5a32-4a03-9463-4a04eb2c8b5c`, Worker startup 87 ms.
+
