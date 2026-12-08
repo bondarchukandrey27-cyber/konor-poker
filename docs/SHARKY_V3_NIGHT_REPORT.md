@@ -791,3 +791,11 @@ Fallback KONOR теперь формирует локализованный ко
 - Кодовый коммит: `8910c44`.
 - Cloudflare Version ID: `29f502fb-e6a5-4cf2-8f5f-1e41e6b59e77`; URL: https://sharky-mini-app.bondarchukandrey27.workers.dev/play; upload 5226.92 KiB / gzip 1064.60 KiB; Worker startup 167 ms.
 
+## 2026-12-09 — фактический борд в solver-контексте
+
+- Убран фиксированный текст `Q♠ J♥ 2♥` из описания поддерживаемой solver-ветки. Контекст теперь показывает фактические карты борда текущей раздачи; добавлена отдельная украинская строка локализации с параметром `{{board}}`.
+- Полный gate после изменения: 62 test files / 400 tests; localization audit 117 файлов; preflop invalid 0.
+- Кодовый коммит: `c3a1ae3`.
+- Cloudflare Version ID: `3be1f424-7a3d-433b-a2f8-8491595b0e8b`; URL: https://sharky-mini-app.bondarchukandrey27.workers.dev/play; upload 5227.21 KiB / gzip 1064.63 KiB; Worker startup 113 ms.
+- Локальная проверка DNS из текущего окружения не удалась (`Этот хост неизвестен`); это ограничение сети среды, а не результат деплоя. Wrangler подтвердил успешную загрузку и публикацию Worker.
+
