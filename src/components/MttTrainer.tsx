@@ -14,6 +14,7 @@ import {
   playMttBotAction,
   replayRecordedMttBotAction,
   rewindMttHandBeforeRecordedActions,
+  mttAggressiveTarget,
   type MttHandSetup,
   type MttHandState,
   type MttActionRecord,
@@ -2095,6 +2096,11 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
     const ev = recordedPreflopEv ?? (equityTable ? terminalMttPreflopEv(hand, setup, ranges, decision, equityTable) : null)
     return new Set(ev?.actions ?? [])
   }, [hand, decision, equityTable, setup, ranges, recordedPreflopEv])
+  const preflopAggressiveLabel = useMemo(() => {
+    if (!hand || !decision) return t('Raise')
+    const target = mttAggressiveTarget(hand, setup, decision)
+    return target === null ? t('Raise') : `${t('Raise')} ${target.toFixed(1)} BB`
+  }, [hand, decision, setup, t])
   const preflopEvAssessment = preflopEv && verdict
     ? assessActionEv(preflopEv.action_evs, preflopEv.frequencies, preflopEv.actions.indexOf(verdict.action), preflopEv.pot)
     : null
@@ -2615,7 +2621,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
                 {preflopActionEvReady ? <div className={`actions decision-grid ${decisionGridClass(3)}`} style={{ marginTop: 16 }}>
                   {preflopEvActions.has('fold') && <button className="btn decision-button decision-button--fold" onClick={() => answer('fold')}>{t('Fold')}</button>}
                   {preflopEvActions.has('call') && <button className="btn decision-button decision-button--call" onClick={() => answer('call')}>{Math.max(...hand.seats.map((seat) => seat.streetCommitted)) <= (hero.streetCommitted ?? 0) ? t('Check') : t('Call')}</button>}
-                  {preflopEvActions.has('raise') && <button className="btn decision-button decision-button--raise" onClick={() => answer('raise')}>{t('Raise')}</button>}
+                  {preflopEvActions.has('raise') && <button className="btn decision-button decision-button--raise" onClick={() => answer('raise')}>{preflopAggressiveLabel}</button>}
                 </div> : <div className="verdict" role="status"><span>{language === 'ua' ? 'Розрахунок EV для цієї ситуації ще не готовий. Дії приховано, щоб не оцінювати рішення без математики.' : 'EV for this situation is not ready yet. Actions are hidden so an unpriced decision is never graded.'}</span><button className="btn btn--primary verdict__next" onClick={finalizeCurrentHand}>{language === 'ua' ? 'Пропустити ситуацію' : 'Skip situation'}</button></div>}
                 <p className="editor__help">
                   {decision.strategyAvailable === false

@@ -509,6 +509,20 @@ function betSize(
   }
 }
 
+/** The single chart-defined aggressive target shown to the player. */
+export function mttAggressiveTarget(
+  state: MttHandState,
+  setup: MttHandSetup,
+  decision: MttDecision,
+): number | null {
+  const hero = getSeat(state.seats, state.hero)
+  if (!hero) return null
+  const maximum = hero.streetCommitted + hero.remainingStack
+  const requested = betSize(state, setup, decision) ?? maximum
+  const target = Math.min(requested, maximum)
+  return Number.isFinite(target) && target > currentBet(state) + 1e-9 ? target : null
+}
+
 function finish(
   state: MttHandState,
   reason: string,
