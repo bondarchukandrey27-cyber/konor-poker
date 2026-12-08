@@ -198,7 +198,7 @@ const ua: Record<string, string> = {
   'Could not load profile data': 'Не вдалося завантажити дані профілю.',
   'Could not calculate profile statistics': 'Не вдалося обчислити статистику профілю.',
   'No saved hands yet. Play a hand to start your statistics.': 'Збережених роздач поки немає. Зіграйте роздачу, щоб почати збирати статистику.',
-  'Pages': 'Розділи',
+  'Pages': 'Розділи', 'More': 'Ще',
   'All-in': 'Олл-ін', 'Your hand': 'Твоя рука', 'Board': 'Борд',
   'effective': 'ефективно', 'open': 'відкриття', 'vs-raise': 'проти рейзу', 'vs-3bet': 'проти 3-бету', 'vs-4bet': 'проти 4-бету', 'vs-5bet': 'проти 5-бету',
   'Hands': 'Роздачі', 'Decisions': 'Рішення', 'Accuracy': 'Точність', 'Username': 'Ім’я користувача',

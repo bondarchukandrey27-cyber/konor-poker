@@ -656,6 +656,26 @@ button {
   background: var(--selected);
 }
 
+.topbar__more { position: relative; }
+.topbar__more > summary { list-style: none; cursor: pointer; }
+.topbar__more > summary::-webkit-details-marker { display: none; }
+.topbar__more-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  display: grid;
+  min-width: 148px;
+  padding: 6px;
+  gap: 3px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: 0 12px 24px rgba(0, 0, 0, .28);
+}
+.topbar__more-link { padding: 8px 10px; border-radius: 8px; color: var(--text); text-decoration: none; }
+.topbar__more-link:hover, .topbar__more-link:focus-visible { background: var(--selected); }
+
 /* ------------------------------------------------------------- Game mode */
 
 .play-mode-switch {

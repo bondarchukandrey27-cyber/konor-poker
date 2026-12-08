@@ -12,7 +12,6 @@ interface Props {
 
 const PAGES: { id: NavPage; label: string; href: string }[] = [
   { id: 'play', label: 'play', href: '/play' },
-  { id: 'profile', label: 'profile', href: '/profile' },
   { id: 'viewer', label: 'preflop', href: '/' },
 ]
 
@@ -32,6 +31,14 @@ export function TopNav({ active, setupParams }: Props) {
           {t(page.label)}
         </Link>
       ))}
+
+      <details className="topbar__more">
+        <summary className={`topbar__link${active === 'profile' || active === 'history' ? ' topbar__link--active' : ''}`}>{t('More')}</summary>
+        <div className="topbar__more-menu">
+          <Link href="/profile" className="topbar__more-link" aria-current={active === 'profile' ? 'page' : undefined}>{t('profile')}</Link>
+          <Link href="/history" className="topbar__more-link" aria-current={active === 'history' ? 'page' : undefined}>{t('history')}</Link>
+        </div>
+      </details>
 
       <div className="topbar__languages">
         <button
