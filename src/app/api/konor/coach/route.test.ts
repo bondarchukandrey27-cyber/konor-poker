@@ -12,4 +12,10 @@ describe('KONOR Groq route safety', () => {
     expect(answer).toContain('EV')
     expect(fallback('What should I train next?', { language: 'en', street: 'river', position: 'BTN', action: 'fold' })).toContain('river')
   })
+  it('uses factual board and price context without inventing EV', () => {
+    const answer = fallback('Why is this a mistake?', { language: 'en', street: 'turn', board: ['As', '7d', '2c', 'Jh'], pot: 8, callAmount: 2, evConfidence: 'unavailable' })
+    expect(answer).toContain('Board: As 7d 2c Jh')
+    expect(answer).toContain('20.0% equity')
+    expect(answer).toContain('Exact EV is unavailable')
+  })
 })
