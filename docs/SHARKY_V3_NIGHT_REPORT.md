@@ -899,4 +899,5 @@ Fallback KONOR теперь формирует локализованный ко
 - Создан воспроизводимый `scripts/build-mtt-preflop-ev-index.mjs` и статический `public/mtt-full-hands/preflop-ev-index.json`.
 - Индекс содержит ровно 50 узлов с provenance `terminal-all-in-equity` и политикой `exact-terminal-only`; 10 000 chart-only ситуаций в него не попадают.
 - Добавлен типизированный загрузчик и регрессионная проверка индекса: 8/8 профильных тестов.
+- Индекс опубликован на Cloudflare Worker `946fdaf6-dc66-46c9-aad4-0bd41ffd62d5`.
 
