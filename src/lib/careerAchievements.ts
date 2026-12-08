@@ -1,14 +1,29 @@
 export interface CareerAchievement { id: string; title: string; description: string; earned: boolean; progress: number; target: number; rewardXp: number; collectionId?: string }
+export interface CareerAchievementStats { hands: number; decisions: number; correctDecisions: number; completedTournaments?: number; byStreet?: Record<string, { decisions: number; correctDecisions: number }> }
 
 export type AchievementLanguage = 'ua' | 'en'
 
-export function newAchievementReward(stats: Parameters<typeof careerAchievements>[0], previouslyEarned: readonly string[] = []): { xp: number; ids: string[] } {
+export function mergeCareerAchievementStats(base: CareerAchievementStats, added: CareerAchievementStats): CareerAchievementStats {
+  const streets = new Set([...Object.keys(base.byStreet ?? {}), ...Object.keys(added.byStreet ?? {})])
+  return {
+    hands: Math.max(0, base.hands) + Math.max(0, added.hands),
+    decisions: Math.max(0, base.decisions) + Math.max(0, added.decisions),
+    correctDecisions: Math.max(0, base.correctDecisions) + Math.max(0, added.correctDecisions),
+    completedTournaments: Math.max(0, base.completedTournaments ?? 0) + Math.max(0, added.completedTournaments ?? 0),
+    byStreet: Object.fromEntries([...streets].map((street) => [street, {
+      decisions: (base.byStreet?.[street]?.decisions ?? 0) + (added.byStreet?.[street]?.decisions ?? 0),
+      correctDecisions: (base.byStreet?.[street]?.correctDecisions ?? 0) + (added.byStreet?.[street]?.correctDecisions ?? 0),
+    }])),
+  }
+}
+
+export function newAchievementReward(stats: CareerAchievementStats, previouslyEarned: readonly string[] = []): { xp: number; ids: string[] } {
   const known = new Set(previouslyEarned)
   const newlyEarned = careerAchievements(stats).filter((item) => item.earned && !known.has(item.id))
   return { xp: newlyEarned.reduce((sum, item) => sum + item.rewardXp, 0), ids: newlyEarned.map((item) => item.id) }
 }
 
-export function careerAchievements(stats: { hands: number; decisions: number; correctDecisions: number; completedTournaments?: number; byStreet?: Record<string, { decisions: number; correctDecisions: number }> }, language: AchievementLanguage = 'en'): CareerAchievement[] {
+export function careerAchievements(stats: CareerAchievementStats, language: AchievementLanguage = 'en'): CareerAchievement[] {
   const ua = language === 'ua'
   const copy = {
     firstHand: ua ? ['Перша роздача', 'Завершіть першу збережену роздачу.'] : ['First hand', 'Complete your first recorded hand.'],

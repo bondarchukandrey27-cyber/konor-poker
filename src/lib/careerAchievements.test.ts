@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { careerAchievements, newAchievementReward } from './careerAchievements'
+import { careerAchievements, mergeCareerAchievementStats, newAchievementReward } from './careerAchievements'
 
 describe('career achievements', () => {
   it('only awards achievements supported by profile facts', () => {
@@ -24,5 +24,14 @@ describe('career achievements', () => {
     const stats = { hands: 1, decisions: 0, correctDecisions: 0 }
     expect(newAchievementReward(stats)).toEqual({ xp: 10, ids: ['first-hand'] })
     expect(newAchievementReward(stats, ['first-hand'])).toEqual({ xp: 0, ids: [] })
+  })
+
+  it('accumulates verified facts across tournament cycles', () => {
+    const first = { hands: 30, decisions: 30, correctDecisions: 24, completedTournaments: 1, byStreet: { flop: { decisions: 5, correctDecisions: 4 } } }
+    const second = { hands: 25, decisions: 25, correctDecisions: 18, completedTournaments: 1, byStreet: { flop: { decisions: 5, correctDecisions: 5 } } }
+    const total = mergeCareerAchievementStats(first, second)
+    expect(total.hands).toBe(55)
+    expect(total.byStreet?.flop).toEqual({ decisions: 10, correctDecisions: 9 })
+    expect(newAchievementReward(total).ids).toContain('first-50')
   })
 })

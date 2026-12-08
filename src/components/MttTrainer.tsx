@@ -28,7 +28,7 @@ import { cardLabel, type Card } from '@/lib/cards'
 import { actionLabel } from '@/lib/fullHands'
 import { useLanguage } from '@/lib/i18n'
 import { readStoredXp, writeStoredXp, xpForDecision } from '@/lib/playerProgress'
-import { newAchievementReward } from '@/lib/careerAchievements'
+import { mergeCareerAchievementStats, newAchievementReward } from '@/lib/careerAchievements'
 import { playPokerSound, triggerHaptic } from '@/lib/haptics'
 import {
   loadMttTournamentCatalog,
@@ -1735,15 +1735,20 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
           byStreet: Object.fromEntries(Object.entries(summary.byStreet).map(([street, value]) => [street, { decisions: value.decisions, correctDecisions: value.correct }])) as Record<string, { decisions: number; correctDecisions: number }>,
         }
         let previouslyEarned: string[] = []
+        let previousAchievementStats = { hands: 0, decisions: 0, correctDecisions: 0, completedTournaments: 0, byStreet: {} as Record<string, { decisions: number; correctDecisions: number }> }
         try {
           const stored = JSON.parse(window.localStorage.getItem('sharky-career-achievements-v1') ?? '[]')
           previouslyEarned = Array.isArray(stored) ? stored.filter((id): id is string => typeof id === 'string') : []
-        } catch { previouslyEarned = [] }
-        const reward = newAchievementReward(achievementStats, previouslyEarned)
+          const storedStats = JSON.parse(window.localStorage.getItem('sharky-career-achievement-stats-v1') ?? 'null')
+          if (storedStats && typeof storedStats === 'object') previousAchievementStats = storedStats
+        } catch { previouslyEarned = []; previousAchievementStats = { hands: 0, decisions: 0, correctDecisions: 0, completedTournaments: 0, byStreet: {} } }
+        const cumulativeAchievementStats = mergeCareerAchievementStats(previousAchievementStats, achievementStats)
+        const reward = newAchievementReward(cumulativeAchievementStats, previouslyEarned)
         if (reward.ids.length > 0) {
           try { window.localStorage.setItem('sharky-career-achievements-v1', JSON.stringify([...new Set([...previouslyEarned, ...reward.ids])])) } catch { /* Keep the reward in memory. */ }
           setSessionXp((xp) => { const total = xp + reward.xp; writeStoredXp(window.localStorage, total); return total })
         }
+        try { window.localStorage.setItem('sharky-career-achievement-stats-v1', JSON.stringify(cumulativeAchievementStats)) } catch { /* Keep cumulative progress in memory. */ }
         setCompletedTournament({ selection: tournamentSelection, progress })
         setCompletedTournamentCount((count) => {
           const next = count + 1
