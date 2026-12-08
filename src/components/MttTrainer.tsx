@@ -2079,6 +2079,10 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
     if (aiCoachRequestRef.current === key) return
     aiCoachRequestRef.current = key
     const hero = hand?.seats.find((seat) => seat.position === hand.hero)
+    const coachStreet = solverSession?.dynamic?.step?.decision?.street
+      ?? solverSession?.fallback?.betting.street
+      ?? 'preflop'
+    const coachBoard = shownBoard.map(cardLabel)
     const question = language === 'en'
       ? 'Explain this decision specifically: identify the strategic reason, the preferred alternative, and one personal adjustment. Do not invent EV or frequencies.'
       : 'Поясни це рішення конкретно: назви стратегічну причину, кращу альтернативу та одну персональну рекомендацію. Не вигадуй EV або частоти.'
@@ -2086,7 +2090,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-telegram-init-data': initData },
       body: JSON.stringify({ question, context: {
-        language, street: 'preflop', cards: hero?.hand, position: verdict.decision.position,
+        language, street: coachStreet, cards: hero?.hand, board: coachBoard, position: verdict.decision.position,
         stack: hero?.remainingStack, pot: hand?.pot, action: verdict.action,
         scenario: verdict.decision.scenario, baseStrategy: verdict.decision.weights,
         ev: verdict.ev, evConfidence: verdict.ev ? 'exact' : 'unavailable',
@@ -2096,7 +2100,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
       const data = await response.json() as { answer?: unknown }
       if (typeof data.answer === 'string' && data.answer.trim()) setAiCoachAnswer(data.answer.trim())
     }).catch(() => { /* The deterministic coach remains visible. */ })
-  }, [verdict, adaptivePlan, adaptiveOutcome, language, hand, personalAdvice])
+  }, [verdict, adaptivePlan, adaptiveOutcome, language, hand, personalAdvice, solverSession, shownBoard])
   const solverPreview = solverSession?.play && solverSession.status === 'verdict' && solverSession.verdict && solverSession.decision
     ? previewSolverPlayAction(solverSession.play.bets, solverSession.decision, solverSession.verdict.selected, solverSession.verdict.actualAction)
     : undefined
