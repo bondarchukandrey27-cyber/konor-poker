@@ -428,10 +428,12 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
   const [fallbackSizingAmount, setFallbackSizingAmount] = useState<number | null>(null)
   const [preflopRaiseTarget, setPreflopRaiseTarget] = useState<number | null>(null)
   const botSpeedRef = useRef<BotSpeed>('normal')
+  const dealGenerationRef = useRef(0)
   // PlayPage keeps MttTrainer mounted while the user switches modes. Reset
   // the active hand and force a fresh deal so the new mode's constraints are
   // applied immediately instead of only on a full page reload.
   useEffect(() => {
+    dealGenerationRef.current += 1
     setPlayers(modeRules.players)
     setHand(null)
     setVerdict(null)
@@ -587,6 +589,8 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
 
   const deal = useCallback(async (advance = false) => {
     if (STACKS.some((stack) => !ranges[stack])) return
+    const generation = dealGenerationRef.current
+    const stillCurrent = () => generation === dealGenerationRef.current
 
     try {
       personalHandIdRef.current = crypto.randomUUID()
@@ -603,6 +607,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
       if (replayHandId && !advance) {
         try {
           const script = await loadMttFullHand(replayHandId)
+          if (!stillCurrent()) return
           setTournamentSelection(null)
           setFullHandScript(script)
           fullHandActionsRef.current = []
@@ -679,6 +684,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
       if (rangeType === 'gto') {
         try {
           const catalog = await loadMttTournamentCatalog()
+          if (!stillCurrent()) return
           const key = tournamentKey(players, seat)
           let stored = tournamentCursorRef.current.get(key) ?? 0
           let completedStored = false
@@ -697,6 +703,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
           const selected = selectTournamentHand(catalog, players, seat, cursor, activeEventId)
           if (selected) {
             const script = await loadMttFullHand(selected.handId)
+            if (!stillCurrent()) return
             tournamentCursorRef.current.set(key, selected.cursor)
             activeTournamentKeyRef.current = key
             try {
@@ -728,12 +735,14 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
         }
         try {
           const index = await loadMttFullHandIndex()
+          if (!stillCurrent()) return
           const chosen = pickMttFullHand(index, {
             players,
             ...(seat === 'random' ? {} : { hero: seat }),
           })
           if (chosen) {
             const script = await loadMttFullHand(chosen.id)
+            if (!stillCurrent()) return
             activeTournamentKeyRef.current = null
             setTournamentSelection(null)
             setFullHandScript(script)
