@@ -54,3 +54,4 @@
 - Если EV-узел ещё не готов, игрок получает локализованный безопасный `Skip situation`, а не зависший экран и не фиктивное решение.
 - Quality gate: 62 test files / 400 tests passed; localization audit 117 files; preflop pack 10,000 unique IDs and strategic spots, invalid 0.
 - `next build` снова дошёл до генерации Next artifacts, но командная сессия зависла без активного Node-процесса и была остановлена; публикация не выполнялась.
+- `build:clean` теперь безопасно пытается удалить только `.next`/`.open-next`, затем карантинирует их при EPERM и продолжает; повторная сборка дошла до `next build`, но снова зависла после стартового banner без активного Node-процесса. Cloudflare deploy не запускался.
