@@ -126,3 +126,10 @@ Fallback KONOR теперь формирует локализованный ко
 - Коммит: `58f1bf4`.
 - Повторная production/OpenNext сборка в текущем Windows sandbox остановлена: OpenNext выдаёт `ERR_UNSUPPORTED_DIR_IMPORT` из временного sandbox-пути. Предыдущая стабильная Cloudflare-версия сохранена; новый deploy не выполнялся без валидного артефакта.
 
+## 2026-12-08 — Cloudflare redeploy after external build
+
+- Повторная сборка вне sandbox успешно завершена: Next.js compiled, 11 routes, OpenNext worker generated.
+- Cloudflare Worker `sharky-mini-app` обновлён; version ID: `1cda9e38-6a9e-426f-ad5c-05c85e0448fc`.
+- Проверка опубликованного `/play`: HTTP 200, HTML содержит Next assets и SHARKY.
+- Постоянный адрес: `https://sharky-mini-app.bondarchukandrey27.workers.dev/play`.
+
