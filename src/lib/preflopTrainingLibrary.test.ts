@@ -9,6 +9,7 @@ describe('preflop training pack loader', () => {
       { ev: { status: 'unavailable' } },
       { ev: { status: 'exact' } },
       { ev: { status: 'approximate' } },
+      {},
     ] } as unknown as import('./preflopTrainingLibrary').PreflopTrainingPack
     expect(evReadyPreflopSituations(pack)).toHaveLength(2)
   })

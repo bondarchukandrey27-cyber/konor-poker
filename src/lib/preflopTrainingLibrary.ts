@@ -12,7 +12,7 @@ export interface PreflopTrainingPack {
  * model is backed by a numeric exact or documented approximate evaluation.
  * Chart frequencies alone are intentionally not sufficient evidence. */
 export function evReadyPreflopSituations(pack: PreflopTrainingPack): PreflopTrainingSituation[] {
-  return pack.situations.filter((situation) => situation.ev.status === 'exact' || situation.ev.status === 'approximate')
+  return pack.situations.filter((situation) => situation.ev?.status === 'exact' || situation.ev?.status === 'approximate')
 }
 
 let pending: Promise<PreflopTrainingPack> | undefined
