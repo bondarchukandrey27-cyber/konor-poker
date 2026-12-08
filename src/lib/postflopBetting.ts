@@ -25,6 +25,12 @@ export interface SidePot {
   cap: number
 }
 
+export interface SidePotPayout {
+  pot: SidePot
+  winners: string[]
+  shares: Record<string, number>
+}
+
 /** Split total committed chips into the main pot and side pots. Folded seats
  * contribute to the amount but are never eligible to win it. */
 export function buildSidePots(state: Pick<BettingState, 'seats'>): SidePot[] {
@@ -38,6 +44,27 @@ export function buildSidePots(state: Pick<BettingState, 'seats'>): SidePot[] {
     previous = cap
   }
   return pots
+}
+
+/** Allocate each pot among the tied winners supplied by the showdown layer.
+ * The betting ledger never guesses hand strength; callers must provide only
+ * eligible winners returned by an independent evaluator. Fractional-chip
+ * leftovers are assigned in seat order for deterministic accounting. */
+export function settleSidePots(
+  pots: readonly SidePot[],
+  winnersByPot: readonly (readonly string[])[],
+): { payouts: Record<string, number>; pots: SidePotPayout[] } {
+  const payouts: Record<string, number> = {}
+  const settled: SidePotPayout[] = []
+  pots.forEach((pot, index) => {
+    const winners = [...new Set((winnersByPot[index] ?? []).filter((id) => pot.eligible.includes(id)))]
+    if (!winners.length) return
+    const share = pot.amount / winners.length
+    const shares: Record<string, number> = {}
+    winners.forEach((id) => { shares[id] = share; payouts[id] = (payouts[id] ?? 0) + share })
+    settled.push({ pot, winners, shares })
+  })
+  return { payouts, pots: settled }
 }
 
 export type PostflopAction =

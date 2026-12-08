@@ -10,6 +10,7 @@ import {
   liveBet,
   nextBettingActor,
   refundUncalledContribution,
+  settleSidePots,
 } from './postflopBetting'
 
 const handStart = () => createBettingState([
@@ -31,6 +32,18 @@ describe('MTT postflop betting ledger', () => {
       { amount: 10, eligible: ['deep'], cap: 15 },
       { amount: 15, eligible: ['deep'], cap: 30 },
     ])
+  })
+
+  it('settles side pots only among eligible winners and splits ties deterministically', () => {
+    const state = createBettingState([
+      { id: 'hero', stack: 0, committed: 10, streetCommitted: 10, allIn: true },
+      { id: 'caller', stack: 0, committed: 10, streetCommitted: 10, allIn: true },
+      { id: 'deep', stack: 20, committed: 30, streetCommitted: 10 },
+      { id: 'folded', stack: 20, committed: 15, streetCommitted: 0, folded: true },
+    ], 'river')
+    const result = settleSidePots(buildSidePots(state), [ ['hero', 'caller'], ['deep', 'folded'], ['deep'] ])
+    expect(result.payouts).toEqual({ hero: 20, caller: 20, deep: 25 })
+    expect(result.pots[1].winners).toEqual(['deep'])
   })
 
   it.each(['flop', 'turn', 'river'] as const)('waits for every live player after a %s bet', (street) => {
