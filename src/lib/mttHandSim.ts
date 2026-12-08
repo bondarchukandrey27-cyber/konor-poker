@@ -70,6 +70,12 @@ export interface MttHandSetup {
   /** Optional tournament stack assignment, used by offline hand generation. */
   stacks?: readonly number[]
   opponents?: Partial<Record<Position, OpponentProfile>>
+  /**
+   * Keep legal multiway branches alive for the interactive table.  The
+   * exported chart/EV generators leave this disabled because they only have
+   * verified heads-up strategy data.
+   */
+  allowMultiway?: boolean
 }
 
 export interface MttActionRecord extends EvHistoryFields {
@@ -712,7 +718,7 @@ export function playMttBotAction(
     return { ...state, toAct: selectedIndex, pot: updatePot(state) }
   }
 
-  if (isUnsupportedMultiwaySpot(state, seat.position)) {
+  if (isUnsupportedMultiwaySpot(state, seat.position) && !setup.allowMultiway) {
     return finish(
       state,
       'unsupported-range',
@@ -720,7 +726,9 @@ export function playMttBotAction(
     )
   }
 
-  const decision = decisionForMtt(state, setup, rangeSets, seat.position)
+  const decision = isUnsupportedMultiwaySpot(state, seat.position)
+    ? unsupportedMultiwayDecision(state, setup, seat.position)
+    : decisionForMtt(state, setup, rangeSets, seat.position)
 
   if (!decision) {
     return finish(
@@ -819,7 +827,7 @@ function advanceMttHand(
       }
     }
 
-    if (isUnsupportedMultiwaySpot(state, seat.position) && !stopAtHero) {
+    if (isUnsupportedMultiwaySpot(state, seat.position) && !stopAtHero && !setup.allowMultiway) {
       return finish(
         state,
         'unsupported-range',

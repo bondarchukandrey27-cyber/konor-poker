@@ -356,6 +356,25 @@ describe('MTT multiway protection', () => {
     expect(heroAction?.grade).toBeNull()
     expect(heroAction?.strategy_frequency).toBeUndefined()
   })
+
+  it('keeps legal bot actions alive for the interactive multiway table', () => {
+    const state = createActionOrderState(6)
+    state.seats[0].enteredPot = true
+    state.seats[1].enteredPot = true
+    state.hero = state.seats[0].position
+    state.toAct = 2
+
+    const next = playMttBotAction(
+      state,
+      { players: 6, rangeType: 'pto', allowMultiway: true },
+      {},
+      () => 0.5,
+    )
+
+    expect(next.endReason).not.toBe('unsupported-range')
+    expect(next.actionHistory).toHaveLength(1)
+    expect(next.actionHistory[0]?.strategy_frequency).toBeUndefined()
+  })
 })
 
 

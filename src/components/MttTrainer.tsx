@@ -509,6 +509,9 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
     players,
     rangeType,
     seat: seat === 'random' ? undefined : seat,
+    // The live table may continue legal multiway preflop branches.  Solver
+    // and batch generators keep their default heads-up-only safety gate.
+    allowMultiway: true,
     opponents: Object.fromEntries(positionsFor(players).filter((position) => position !== (seat === 'random' ? undefined : seat)).map((position, index) => {
       const profile = opponents[index % opponents.length]
       const bossId = bossIdForTrainingMode(mode)
