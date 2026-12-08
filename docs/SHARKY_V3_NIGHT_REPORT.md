@@ -182,3 +182,10 @@ Fallback KONOR теперь формирует локализованный ко
 - The custom size changes the game ledger only; no unsupported EV/frequency is invented.
 - Full check: 57 files / 363 tests passed; Cloudflare version `7658a16c-a4f7-4282-ad2c-31cfa6f14432` (code commit `d4dcc20`).
 
+## 2026-12-08 — verified multiway payout display
+
+- MTT Trainer now passes the actual showdown board and seat cards into `settleSidePotsAtShowdown` after an all-in hand.
+- Completed hands show each confirmed main/side-pot winner and exact fractional share; incomplete or invalid inputs remain explicitly unresolved.
+- No payout is inferred from a chart or AI response; evaluator remains the only source of winner data.
+- Full check: 57 files / 363 tests passed. Cloudflare version `940138c0-371f-402b-a813-cf59535ea3eb` (code commit `c742721`).
+
