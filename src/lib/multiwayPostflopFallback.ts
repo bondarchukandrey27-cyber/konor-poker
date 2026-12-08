@@ -71,7 +71,15 @@ export function startMultiwayPostflop(input: MultiwayPostflopInput): MultiwayPos
   const betting = createBettingState(input.seats.map((seat) => ({ ...seat })), input.street, input.lastFullRaise ?? 1)
   const board = [...input.board]
   const holeCards = { ...input.holeCards }
-  const nextPlayer = betting.seats.find((seat) => !seat.folded && !seat.allIn)?.id ?? null
+  // Honour the actual postflop order supplied by the caller (normally the
+  // first live seat left of the button), then wrap around the table.  The
+  // previous implementation always picked the first array entry, which could
+  // silently give action to the wrong player after a preflop all-in/fold.
+  const start = betting.seats.findIndex((seat) => seat.id === input.firstPlayer)
+  const ordered = start < 0
+    ? betting.seats
+    : betting.seats.slice(start).concat(betting.seats.slice(0, start))
+  const nextPlayer = ordered.find((seat) => !seat.folded && !seat.allIn && seat.stack > 0)?.id ?? null
   if (!nextPlayer) {
     const result = settle(betting, board, holeCards)
     return { ...result, board, holeCards, nextPlayer: null }
@@ -94,8 +102,10 @@ export function playMultiwayPostflopAction(hand: MultiwayPostflopHand, action: P
     return { ...hand, ...result, nextPlayer: null }
   }
 
-  const allIn = betting.seats.some((seat) => seat.allIn)
-  if (isBettingRoundComplete(betting) || allIn) {
+  // An all-in seat does not end the betting round for the remaining players:
+  // they still need to call/check or build a side pot.  The round closes only
+  // when every live seat has matched the wager (or no live seat remains).
+  if (isBettingRoundComplete(betting)) {
     betting = refundUncalledContribution(betting)
     if (betting.street === 'river' || betting.seats.every((seat) => seat.folded || seat.allIn)) {
       const result = settle(betting, hand.board, hand.holeCards)
