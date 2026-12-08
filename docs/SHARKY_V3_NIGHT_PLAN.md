@@ -72,3 +72,4 @@
 - [x] Full Hand and standard trainer now pass the selected language to card labels as well; full quality gate remains green and Worker version `07727195-5d3a-4949-9bbf-2316ed2f0eb5` is published.
 - [x] KONOR portrait accessibility label is localized through the central i18n dictionary; targeted tests pass and Worker version `52c50f35-ed1f-4bbe-99cb-4f43a6a1474e` is published.
 - [x] Hand Trainer and Full Hand prompts now localize action instructions, hand completion, dealing status, showdown opponent and accessibility labels; full gate passed and Worker version `34e617e1-26b3-478a-bf24-d7ea540208d8` is published.
+- [x] Verdict feedback now localizes grades, chart-frequency labels, explanations, and Continue/Next-hand controls; full gate passed and Worker version `34d5e88f-09ba-4409-b32f-667078274898` is published.
