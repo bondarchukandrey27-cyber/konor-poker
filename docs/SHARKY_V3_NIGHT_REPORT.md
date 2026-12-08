@@ -525,4 +525,5 @@ Fallback KONOR теперь формирует локализованный ко
 - По текущему чек-листу V3: 24 пункта отмечены Completed, 10 — Partial, 0 — Not started. Эти числа относятся к агрегированным пунктам плана, а не означают завершение всех 100 исходных требований.
 - Портреты соперников теперь получают короткую реакцию при фактических fold/raise/all-in действиях; реакция уважает `prefers-reduced-motion`. Avatar/intelligent-opponent tests: 9/9. Cloudflare version: `4e36f3e2-e440-4e2d-86b0-7f385948d3e4`.
 - Логику выбора реакции вынесено в чистую функцию `avatarReactionForAction`; добавлены 2 интеграционных проверки (fold/raise/all-in, приоритет победы/активного игрока). Cloudflare version: `74b72b78-9d62-4ff3-a49d-b170a2e3115b`.
+- В betting ledger добавлена read-only валидация инвариантов (уникальные места, неотрицательные fractional BB, согласованность `pot`/`committed`, положительный full raise); postflop/multiway tests: 24/24. Cloudflare version: `4d3b8909-4e1d-4c44-af28-d46a4b36c180`.
 
