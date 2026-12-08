@@ -428,6 +428,18 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
   const [fallbackSizingAmount, setFallbackSizingAmount] = useState<number | null>(null)
   const [preflopRaiseTarget, setPreflopRaiseTarget] = useState<number | null>(null)
   const botSpeedRef = useRef<BotSpeed>('normal')
+  // PlayPage keeps MttTrainer mounted while the user switches modes. Reset
+  // the active hand and force a fresh deal so the new mode's constraints are
+  // applied immediately instead of only on a full page reload.
+  useEffect(() => {
+    setPlayers(modeRules.players)
+    setHand(null)
+    setVerdict(null)
+    setSolverSession(null)
+    setMultiwayPostflop(null)
+    setMultiwaySizingAmount(null)
+    initialDealKeyRef.current = null
+  }, [mode])
   useEffect(() => { try { setBotSpeed(readBotSpeed(window.localStorage)) } catch { /* Keep normal speed. */ } }, [])
   useEffect(() => { try { window.localStorage.removeItem('sharky-mtt-opponent-notes-v1') } catch { /* Training works without browser storage. */ } }, [])
   useEffect(() => { botSpeedRef.current = botSpeed }, [botSpeed])
@@ -759,12 +771,12 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
 
   useEffect(() => {
     if (!loading && loadedRangeType === rangeType && !error && Object.keys(ranges).length === 5) {
-      const key = `${rangeType}:${loadedRangeType}:${preflopPack ? 'pack' : 'catalog'}:${Object.keys(ranges).sort().join(',')}`
+      const key = `${mode}:${rangeType}:${loadedRangeType}:${preflopPack ? 'pack' : 'catalog'}:${Object.keys(ranges).sort().join(',')}`
       if (initialDealKeyRef.current === key) return
       initialDealKeyRef.current = key
       deal(false)
     }
-  }, [loading, loadedRangeType, rangeType, error, ranges, preflopPack, deal])
+  }, [loading, loadedRangeType, rangeType, error, ranges, preflopPack, deal, mode])
 
   useEffect(() => {
     if (!botRunning || !hand || hand.ended) {
