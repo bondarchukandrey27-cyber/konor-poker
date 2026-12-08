@@ -69,3 +69,4 @@
 - [x] Quality gate и Cloudflare deploy: 62 test files / 400 tests, 10,000 unique strategic spots, invalid 0; Worker version `5ebd624f-c8d4-4309-b479-484ab504bd8b`.
 - [x] Browser cache-busting check confirmed the published `/play?build=5ebd624f` serves build stamp `754cd48`; the prior cached `4cfe599` was only observed on the old query URL.
 - [x] Ukrainian accessibility labels for hole cards and board now use `Твоя рука`/`Борд`; targeted localization tests pass and fresh mobile deployment shows the localized label.
+- [x] Full Hand and standard trainer now pass the selected language to card labels as well; full quality gate remains green and Worker version `07727195-5d3a-4949-9bbf-2316ed2f0eb5` is published.

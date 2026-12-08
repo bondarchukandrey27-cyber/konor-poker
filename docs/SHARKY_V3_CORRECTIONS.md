@@ -79,3 +79,4 @@
 - Published stable Worker version `5ebd624f-c8d4-4309-b479-484ab504bd8b` from commit `754cd48`; upload 5225.12 KiB / gzip 1064.54 KiB, startup 120 ms.
 - Mobile browser verification with cache-busting query `build=5ebd624f` displayed build stamp `754cd48`, two-mode navigation, compact speed control, and no preflop size slider in the fresh deployment. The older query URL served a stale cached UI and is not evidence of the current build.
 - Localized card accessibility labels in commit `d51b98a`; published Worker version `11340285-e8c5-4cb5-a539-125b1c93af2e` displays `Твоя рука` in Ukrainian. Targeted tests: 6/6 plus TypeScript and localization audit.
+- Commit `64a0847` propagates the selected language to Full Hand and standard trainer card labels; full gate passed (62 files / 400 tests, 10,000 unique spots). Published Worker version: `07727195-5d3a-4949-9bbf-2316ed2f0eb5`.
