@@ -83,7 +83,7 @@ import {
   type MttSolverDecision,
 } from '@/lib/mttSolverClient'
 import { resolvePostflopChoice, PRIMARY_POSTFLOP_ACTIONS, type PrimaryPostflopAction } from '@/lib/postflopActionChoices'
-import { callAmount } from '@/lib/postflopBetting'
+import { buildSidePots, callAmount } from '@/lib/postflopBetting'
 import { chooseFallbackBotAction, completeFallbackBoard, fallbackActionFromSolver, fallbackBoard, fallbackLegalActions, playFallbackPostflop, startFallbackPostflop, type FallbackPostflopHand } from '@/lib/mttPostflopFallback'
 import { assessActionEv, assessStrategyFrequency, evHistoryFields, type EvHistoryFields } from '@/lib/strategyAssessment'
 import { loadPreflopEquityTable, terminalMttPreflopEv, type PreflopEquityTable, type MttTerminalEv } from '@/lib/mttPreflopEv'
@@ -1938,6 +1938,13 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
     : undefined
   const dynamicPot = dynamic?.pot
   const tablePot = dynamicPot ?? (solverSession?.play ? solverSession.play.pot + (solverPreview?.added ?? 0) : hand?.pot ?? 0)
+  const sidePots = useMemo(() => {
+    if (!hand || !hand.seats.some((seat) => seat.allIn)) return []
+    return buildSidePots({ seats: hand.seats.map((seat) => ({
+      id: seat.position, stack: seat.remainingStack, committed: seat.committed,
+      streetCommitted: seat.streetCommitted, folded: seat.folded, allIn: seat.allIn,
+    })) })
+  }, [hand])
   const allInPositions = useMemo(() => new Set<Position>([
     ...(hand?.seats.filter((seat) => seat.allIn).map((seat) => seat.position) ?? []),
     ...Object.entries(stacks).filter(([, stack]) => typeof stack === 'number' && stack <= 0.0001).map(([position]) => position as Position),
@@ -2335,6 +2342,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
             {solverSession?.status === 'complete' && (
               <div className="verdict">
                 <strong>{solverSession.fallback ? t('Hand over.') : solverSession.dynamic ? t('Generated MTT hand complete.') : t('Solver line complete.')}</strong>
+                {sidePots.length > 1 && <div className="editor__help" role="status"><strong>{language === 'ua' ? 'Розподіл банків' : 'Pot breakdown'}</strong>{sidePots.map((pot, index) => <span key={`${pot.cap}-${index}`} style={{ display: 'block' }}>{index === 0 ? (language === 'ua' ? 'Основний банк' : 'Main pot') : `${language === 'ua' ? 'Побічний банк' : 'Side pot'} ${index}`} · {pot.amount.toFixed(1)} BB · {language === 'ua' ? 'допущено' : 'eligible'}: {pot.eligible.join(', ')}</span>)}</div>}
                 <span>{solverSession.fallback
                   ? t(solverSession.fallback.terminal === 'showdown' ? 'The hand reached showdown.' : 'The hand ended with a fold.')
                   : solverSession.message ?? (solverSession.dynamic
