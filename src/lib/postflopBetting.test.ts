@@ -58,6 +58,8 @@ describe('MTT postflop betting ledger', () => {
       hero: ['As', 'Kd'], caller: ['Ah', 'Kc'], deep: ['2c', '3c'], folded: ['Qh', 'Qd'],
     }, ['Qs', 'Jd', 'Ts', '4c', '5h'])
     expect(result.payouts).toEqual({ hero: 20, caller: 20, deep: 25 })
+    expect(Object.values(result.payouts).reduce((sum, amount) => sum + amount, 0))
+      .toBeCloseTo(buildSidePots(state).reduce((sum, pot) => sum + pot.amount, 0))
   })
 
   it.each(['flop', 'turn', 'river'] as const)('waits for every live player after a %s bet', (street) => {
