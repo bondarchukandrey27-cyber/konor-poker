@@ -29,6 +29,7 @@ import { actionLabel } from '@/lib/fullHands'
 import { useLanguage } from '@/lib/i18n'
 import { readStoredXp, writeStoredXp, xpForDecision } from '@/lib/playerProgress'
 import { mergeCareerAchievementStats, newAchievementReward } from '@/lib/careerAchievements'
+import { recordChallengeDecision } from '@/lib/trainingChallenges'
 import { playPokerSound, triggerHaptic } from '@/lib/haptics'
 import {
   loadMttTournamentCatalog,
@@ -1689,8 +1690,9 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
     const latestAction = [...fullHandActionsRef.current, ...(solverSession?.actions ?? [])].at(-1)
     const latestGrade = latestAction?.grade ?? null
     const handXp = xpForDecision(latestGrade, latestAction?.ev_loss_bb, latestAction?.strategy_frequency)
+    const challengeReward = recordChallengeDecision(window.localStorage, new Date(), latestGrade, latestAction && 'street' in latestAction ? latestAction.street : 'preflop')
     setSessionXp((value) => {
-      const next = value + handXp
+      const next = value + handXp + challengeReward.rewardXp
       writeStoredXp(window.localStorage, next)
       return next
     })

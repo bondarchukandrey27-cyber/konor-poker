@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { challengesFor } from './trainingChallenges'
+import { challengesFor, recordChallengeDecision, readChallengeProgress } from './trainingChallenges'
 
 describe('training challenges', () => {
   it('is deterministic and uses verified decision counts', () => {
@@ -34,5 +34,17 @@ describe('training challenges', () => {
       'Наберіть двадцять правильних рішень.',
       'Перегляньте рішення на флоп; результат роздачі не враховується.',
     ])
+  })
+
+  it('awards daily focus and daily/weekly goals once with period resets', () => {
+    const data = new Map<string, string>()
+    const storage = { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => { data.set(key, value) } }
+    const date = new Date('2026-12-07T12:00:00Z')
+    expect(recordChallengeDecision(storage, date, 'correct', 'flop').rewardXp).toBe(10)
+    let dailyReward = 0
+    for (let i = 1; i < 5; i++) dailyReward = recordChallengeDecision(storage, date, 'partial', 'flop').rewardXp
+    expect(dailyReward).toBe(20)
+    expect(recordChallengeDecision(storage, date, 'partial', 'flop').rewardXp).toBe(0)
+    expect(readChallengeProgress(storage, new Date('2026-12-14T12:00:00Z')).dailyDecisions).toBe(0)
   })
 })
