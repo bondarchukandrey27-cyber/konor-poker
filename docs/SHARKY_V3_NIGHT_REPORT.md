@@ -671,3 +671,9 @@ Fallback KONOR теперь формирует локализованный ко
 - Regression evidence: TypeScript passed; KONOR route and localization tests passed (7 tests).
 - Published Cloudflare version: `7d8467ef-b4bc-4288-89ed-8847eee10fab`; assets 5233.37 KiB / gzip 1066.88 KiB; Worker startup 131 ms.
 
+## 2026-12-08 — evidence-based coach tone
+
+- Replaced generic praise such as “Perfect choice” and “Brilliantly played” with factual statements about the supplied chart support and frequency.
+- This keeps mixed-strategy feedback educational and avoids treating frequency alone as proof of an ideal decision.
+- Regression evidence: coach feedback, strategy assessment, localization, and TypeScript checks passed (21 tests).
+
