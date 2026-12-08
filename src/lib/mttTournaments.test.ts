@@ -38,6 +38,15 @@ describe('prepared MTT tournaments', () => {
     expect(shortStack.handId).not.toBe(defense.handId)
   })
 
+  it('uses hand metadata to keep thematic selections focused', () => {
+    const defense = selectTournamentHand(catalog, 8, 'random', 0, 'bb-defense')!
+    const shortStack = selectTournamentHand(catalog, 8, 'random', 0, 'short-stack')!
+    const aggressor = selectTournamentHand(catalog, 8, 'random', 0, 'aggressor')!
+    expect(defense.handId).toMatch(/-bb-/)
+    expect(shortStack.handId).toMatch(/^mtt-(5|10)-/)
+    expect(aggressor.handId).toMatch(/-(btn|sb|bb)-/)
+  })
+
   it('keeps opponent names stable within a tournament and changes them in the next', () => {
     const first = selectTournamentHand(catalog, 8, 'random', 0)!
     const later = selectTournamentHand(catalog, 8, 'random', 49)!
