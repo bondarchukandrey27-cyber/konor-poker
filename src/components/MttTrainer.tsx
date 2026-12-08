@@ -2153,6 +2153,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
               animationKey={handAnimationId}
               winner={winner}
               allIn={allInPositions}
+              sidePots={sidePots}
               clickable={new Set(hand.seats.filter((seat) => seat.position !== hand.hero).map((seat) => seat.position))}
               selected={selectedOpponentPosition ?? undefined}
               onSeatClick={(position) => setSelectedOpponentPosition((current) => current === position ? null : position)}

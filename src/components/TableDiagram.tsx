@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { POSITION_LABELS, positionsFor, type PlayerCount, type Position } from '@/lib/positions'
+import type { SidePot } from '@/lib/postflopBetting'
 
 interface Props {
 players: PlayerCount
@@ -19,6 +20,7 @@ board?: readonly string[]
 animationKey?: number
 winner?: Position | 'split'
 allIn?: ReadonlySet<Position>
+sidePots?: readonly SidePot[]
 clickable?: ReadonlySet<Position>
 selected?: Position
 onSeatClick?: (position: Position) => void
@@ -59,6 +61,7 @@ board = [],
 animationKey = 0,
 winner,
 allIn,
+sidePots = [],
 clickable,
 selected,
 onSeatClick,
@@ -169,6 +172,24 @@ return (
       >
         {language === 'ua' ? 'Банк' : 'Pot'} {formatBet(pot)}bb
       </text>
+    )}
+
+    {sidePots.length > 1 && (
+      <g className="table-side-pot-ledger" aria-label={language === 'ua' ? 'Побічні банки' : 'Side pots'}>
+        {sidePots.map((sidePot, index) => (
+          <text
+            key={`${sidePot.cap}-${index}`}
+            x={CX}
+            y={CY + 20 + index * 12}
+            textAnchor="middle"
+            fontSize={8}
+            fontWeight={600}
+            fill="var(--muted)"
+          >
+            {index === 0 ? (language === 'ua' ? 'Основний' : 'Main') : `${language === 'ua' ? 'Побічний' : 'Side'} ${index}`} {formatBet(sidePot.amount)}bb · {sidePot.eligible.join('/')}
+          </text>
+        ))}
+      </g>
     )}
 
     {board.length > 0 && (
