@@ -2478,7 +2478,9 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
                         : solverSession.play!.bets.oop - solverSession.play!.bets.ip)))}</button>
                   })}
                 </div>
-                <p className="editor__help">{t('This solver line is for the GTO BTN vs BB 17 BB spot on Q♠ J♥ 2♥.')}</p>
+                <p className="editor__help">{language === 'ua'
+                  ? `Ця solver-гілка використовує фактичний борд ${shownBoard.map((card) => displayCard(cardLabel(card))).join(' ') || '—'}. Доступні лише дії з підтвердженим EV.`
+                  : `This solver branch uses the actual board ${shownBoard.map((card) => displayCard(cardLabel(card))).join(' ') || '—'}. Only actions with verified EV are enabled.`}</p>
                 {!staticHasEnabledAction && <div className="verdict" role="status"><span>{language === 'ua' ? 'Перевіреного EV для цієї гілки немає, тому непідтверджені дії вимкнено.' : 'Verified EV is unavailable for this branch, so unpriced actions are disabled.'}</span><button className="btn btn--primary verdict__next" onClick={finalizeCurrentHand}>{language === 'ua' ? 'Пропустити ситуацію' : 'Skip situation'}</button></div>}
               </>
             )}
