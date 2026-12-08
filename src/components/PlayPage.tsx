@@ -8,15 +8,15 @@ import type { TrainingMode } from './MttTrainer'
 
 export function PlayPage() {
   const { t } = useLanguage()
+  // The product exposes two entry points only.  Existing mode rules remain
+  // internal so career/event data is preserved without adding navigation.
   const [mode, setMode] = useState<TrainingMode>('career')
   return (
     <main className="page">
       <TopNav active="play" setupParams={new URLSearchParams()} />
-      <section className="card" aria-label={t('Training mode')}>
-        <div className="actions">
-          {([['academy', t('Academy')], ['career', t('Career')], ['duel', languageLabel(t, 'Duel')], ['rush', languageLabel(t, 'Poker Rush')], ['exam', t('Exam')]] as const).map(([value, label]) => <button key={value} type="button" className={`btn ${mode === value ? 'btn--primary' : ''}`} onClick={() => setMode(value)}>{label}</button>)}
-        </div>
-        {mode === 'exam' && <p className="editor__help">{t('Exam mode hides Coach explanations until the hand is complete.')}</p>}
+      <section className="play-mode-switch" aria-label={t('Training mode')}>
+        <button type="button" className={`btn ${mode === 'career' ? 'btn--primary' : ''}`} onClick={() => setMode('career')}>{t('play')}</button>
+        <button type="button" className={`btn ${mode === 'academy' ? 'btn--primary' : ''}`} onClick={() => setMode('academy')}>{t('preflop')}</button>
       </section>
       <MttTrainer mode={mode} />
       <footer className="footer">
@@ -26,6 +26,3 @@ export function PlayPage() {
   )
 }
 
-function languageLabel(t: (key: string, params?: Record<string, string | number>) => string, value: string): string {
-  return t(value)
-}
