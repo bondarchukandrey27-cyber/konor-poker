@@ -61,12 +61,12 @@ export function recordChallengeDecision(storage: Pick<Storage, 'getItem' | 'setI
   const state = readChallengeProgress(storage, date)
   if (grade !== null) state.dailyDecisions += 1
   if (grade === 'correct') state.weeklyCorrectDecisions += 1
-  if (grade !== null && !state.focusDays.includes(state.day)) state.focusDays.push(state.day)
-  const dailyId = `daily-decisions:${state.day}`; const weeklyId = `weekly-quality:${state.week}`; const focusId = `focus:${state.day}`
+  // Focus is selected from the verified profile weakness and cannot be
+  // awarded from a generic local hand without knowing that target street.
+  const dailyId = `daily-decisions:${state.day}`; const weeklyId = `weekly-quality:${state.week}`
   const candidates: Array<readonly [string, number] | null> = [
     state.dailyDecisions >= 5 ? [dailyId, 20] as readonly [string, number] : null,
     state.weeklyCorrectDecisions >= 20 ? [weeklyId, 100] as readonly [string, number] : null,
-    state.focusDays.includes(state.day) ? [focusId, 10] as readonly [string, number] : null,
   ].filter((item): item is readonly [string, number] => item !== null)
   const available = candidates.filter((item): item is readonly [string, number] => item !== null)
   const fresh = available.filter(([id]) => !state.rewardedIds.includes(id))
