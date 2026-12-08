@@ -833,3 +833,11 @@ Fallback KONOR теперь формирует локализованный ко
 
 - Полный gate повторён после публикации статуса очереди EV: 62 test files / 401 tests, TypeScript, localization 117 файлов и audit preflop 10 000/10 000 unique без invalid. Это подтверждает соответствие опубликованной версии `d81c5c9d-ffe4-459e-813a-a260113873ac` проверенному исходному состоянию.
 
+## 2026-12-09 — provenance приближённой EV-модели
+
+- `approximatePreflopEv` теперь возвращает обязательные поля `model: single-node-chip-ev`, `simulationCount: 0` и `errorBoundBb: null`.
+- Это явно отделяет закрытую модельную оценку от Monte Carlo, rollout и solver EV; числовой результат нельзя представить как GTO или статистическую симуляцию.
+- Targeted tests и TypeScript прошли.
+- Кодовый коммит: `ba69d9e`.
+- Cloudflare Version ID: `5f999599-7ce0-40da-b25c-6ef5e2d160a6`; upload 5228.74 KiB / gzip 1064.97 KiB; Worker startup 107 ms.
+
