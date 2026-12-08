@@ -23,4 +23,10 @@ describe('Texas Hold’em evaluator', () => {
       ['2c', '3c'],
     ], ['Qs', 'Jd', 'Ts', '4c', '5h'])).toEqual([0, 1])
   })
+
+  it('rejects duplicate physical cards across players and board', () => {
+    expect(determineMultiwayWinners([
+      ['As', 'Kd'], ['Ah', 'Kc'], ['As', '3c'],
+    ], ['Qs', 'Jd', 'Ts', '4c', '5h'])).toBeNull()
+  })
 })

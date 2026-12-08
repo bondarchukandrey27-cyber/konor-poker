@@ -7,7 +7,12 @@ const RANKS = '23456789TJQKA'
 function parseCard(card: string): ParsedCard | null {
   const value = card.trim().toUpperCase()
   const rank = RANKS.indexOf(value[0]) + 2
-  return rank >= 2 && rank <= 14 && value.length >= 2 ? { rank, suit: value[1] } : null
+  return rank >= 2 && rank <= 14 && value.length === 2 && 'CDHS'.includes(value[1]) ? { rank, suit: value[1] } : null
+}
+
+function hasUniquePhysicalCards(players: readonly (readonly string[])[], board: readonly string[]): boolean {
+  const all = players.flat().concat(board).map((card) => card.trim().toUpperCase())
+  return all.length === new Set(all).size
 }
 
 function combinations<T>(items: readonly T[], size: number): T[][] {
@@ -47,6 +52,7 @@ function compareTuple(a: readonly number[], b: readonly number[]): number {
 }
 
 export function holdemStrength(holeCards: readonly string[], board: readonly string[]): number[] | null {
+  if (!hasUniquePhysicalCards([holeCards], board)) return null
   const cards = [...holeCards, ...board].map(parseCard)
   if (cards.some((card) => !card) || cards.length < 5) return null
   const best = combinations(cards as ParsedCard[], 5).map(rankFive).sort((a, b) => compareTuple(b, a))[0]
@@ -54,7 +60,7 @@ export function holdemStrength(holeCards: readonly string[], board: readonly str
 }
 
 export function determineShowdownWinner(heroCards: readonly string[], villainCards: readonly string[], board: readonly string[]): ShowdownResult | null {
-  if (board.length < 5 || heroCards.length !== 2 || villainCards.length !== 2) return null
+  if (board.length < 5 || heroCards.length !== 2 || villainCards.length !== 2 || !hasUniquePhysicalCards([heroCards, villainCards], board)) return null
   const hero = holdemStrength(heroCards, board)
   const villain = holdemStrength(villainCards, board)
   if (!hero || !villain) return null
@@ -65,7 +71,7 @@ export function determineShowdownWinner(heroCards: readonly string[], villainCar
 /** Return all tied winners for a multiway showdown. Invalid or incomplete
  * cards return null so callers do not fabricate a winner. */
 export function determineMultiwayWinners(players: readonly (readonly string[])[], board: readonly string[]): number[] | null {
-  if (players.length < 1 || board.length < 5 || players.some((cards) => cards.length !== 2)) return null
+  if (players.length < 1 || board.length < 5 || players.some((cards) => cards.length !== 2) || !hasUniquePhysicalCards(players, board)) return null
   const strengths = players.map((cards) => holdemStrength(cards, board))
   if (strengths.some((strength) => !strength)) return null
   const best = strengths.reduce<number[] | null>((current, strength) => !current || compareTuple(strength!, current) > 0 ? strength : current, null)
