@@ -200,7 +200,7 @@ export function HandTrainer({ entries, setup }: Props) {
         {prompt ? (
           <ActionPrompt prompt={prompt} onAnswer={answer} language={language} />
         ) : verdict ? (
-          <VerdictView verdict={verdict} source="chart" continues={false} handOver={handOver} onProceed={proceed} />
+          <VerdictView verdict={verdict} source="chart" continues={false} handOver={handOver} onProceed={proceed} language={language} />
         ) : handOver ? (
           <div className="verdict" aria-live="polite">
             <strong>{handOver}</strong>

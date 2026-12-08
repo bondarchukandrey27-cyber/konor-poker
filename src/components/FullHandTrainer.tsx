@@ -719,6 +719,7 @@ export function FullHandTrainer({ entries, setup, index }: Props) {
             continues={handOver ? false : true}
             handOver={handOverMessage}
             onProceed={proceed}
+            language={language}
           />
         ) : handOverMessage ? (
           <div className="verdict" aria-live="polite">
