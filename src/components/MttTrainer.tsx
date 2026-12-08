@@ -1809,6 +1809,11 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
             : t('All-in before the flop · result unavailable.'),
           dynamic: {
             flop: fullHandScript.board.slice(0, 3),
+            // A preflop all-in is already terminal: expose the complete
+            // runout and its actual street so the table cannot render a
+            // river label with only three board cards.
+            board: fullHandScript.board,
+            currentStreet: 'river',
             step: {
               events: [{ type: 'deal', street: 'river', card: fullHandScript.board.at(-1) ?? '', board: fullHandScript.board }],
               decision: null,

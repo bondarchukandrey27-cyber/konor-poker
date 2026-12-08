@@ -653,3 +653,8 @@ Fallback KONOR теперь формирует локализованный ко
 - Added a regression proving the ordinary coprime-stride traversal visits all 10,000 active training entries exactly once before wrapping to the first index.
 - Targeted evidence: `preflopTrainingDeal.test.ts` 5/5; TypeScript check passed.
 
+## 2026-12-08 — terminal all-in board consistency
+
+- Terminal preflop all-ins now expose the complete five-card runout with `currentStreet: river`; the UI can no longer label a river while slicing the board to three cards.
+- Regression evidence: TypeScript passed; MTT simulation and postflop fallback suites passed (78 tests).
+
