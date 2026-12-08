@@ -813,3 +813,5 @@ Fallback KONOR теперь формирует локализованный ко
 - Кодовый коммит: `25b34f5`.
 - Cloudflare Version ID: `cc1fb865-408c-4e4c-9839-ade5d1ec259a`; URL: https://sharky-mini-app.bondarchukandrey27.workers.dev/play; upload 5227.21 KiB / gzip 1064.64 KiB; Worker startup 144 ms.
 
+- Аудитор `scripts/audit-preflop-pack.mjs` расширен выводом `evStatus`; текущий фактический результат: `{ unavailable: 10000 }`. Это делает отсутствие EV видимым в автоматическом gate, а не только в ручном анализе.
+
