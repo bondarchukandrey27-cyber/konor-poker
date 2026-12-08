@@ -615,3 +615,10 @@ Fallback KONOR теперь формирует локализованный ко
 - Regression evidence: full gate 62 files / 398 tests; cross-tournament merge test passed.
 - Published Cloudflare version: `ab8f7c68-ebd8-40dd-8a2f-1a3777e13a16`; assets 5230.98 KiB / gzip 1061.44 KiB; Worker startup 108 ms.
 
+## 2026-12-08 — challenge rewards
+
+- Daily decisions, weekly quality, and daily focus challenges now persist progress with UTC day/week boundaries and award XP once per challenge ID.
+- Challenge state is stored under `sharky-training-challenges-v1`; normal hand completion invokes the reward ledger without blocking play.
+- Regression evidence: full gate 62 files / 399 tests; challenge reward/reset test passed.
+- Published Cloudflare version: `eb486892-3722-4a18-a7df-983590bbee26`; assets 5233.21 KiB / gzip 1066.84 KiB; Worker startup 117 ms.
+
