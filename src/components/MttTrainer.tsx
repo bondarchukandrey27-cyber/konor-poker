@@ -2143,8 +2143,34 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
   }, [solverSession, hand, hero, shownBoard, language])
   const displayedAction = [...fullHandActionsRef.current, ...(solverSession?.actions ?? [])].at(-1)
   const handXp = xpForDecision(verdict?.grade ?? displayedAction?.grade ?? null, verdict?.ev ? verdict.ev.action_ev_losses[verdict.ev.actions.indexOf(verdict.action)] : displayedAction?.ev_loss_bb, verdict ? verdict.decision.weights[verdict.action] : displayedAction?.strategy_frequency)
-  const dynamicEvAvailable = dynamicDecision?.action_evs?.some((value) => Number.isFinite(value)) ?? false
-  const staticEvAvailable = staticDecision?.action_evs?.some((value) => Number.isFinite(value)) ?? false
+  const dynamicHasEnabledAction = useMemo(() => {
+    if (!dynamicDecision || !solverSession?.dynamic) return false
+    return PRIMARY_POSTFLOP_ACTIONS.some((choice) => resolvePostflopChoice({
+      actions: dynamicDecision.actions,
+      frequencies: dynamicFrequencies,
+      evs: dynamicDecision.action_evs,
+      choice,
+      street: dynamicDecision.street as 'flop' | 'turn' | 'river',
+      pot: dynamicDecision.pot,
+      bets: [solverSession.dynamic!.bets.oop, solverSession.dynamic!.bets.ip],
+      stacks: dynamicDecision.stacks,
+      heroPlayer: dynamicDecision.player,
+    }).index !== null)
+  }, [dynamicDecision, dynamicFrequencies, solverSession?.dynamic])
+  const staticHasEnabledAction = useMemo(() => {
+    if (!staticDecision || !solverSession?.play || !hand) return false
+    return PRIMARY_POSTFLOP_ACTIONS.some((choice) => resolvePostflopChoice({
+      actions: staticDecision.node.actions,
+      frequencies: staticFrequencies,
+      evs: staticDecision.action_evs,
+      choice,
+      street: solverSession.play!.street,
+      pot: solverSession.play!.pot,
+      bets: [solverSession.play!.bets.oop, solverSession.play!.bets.ip],
+      stacks: [stacks.BB ?? 0, stacks.BTN ?? 0],
+      heroPlayer: hand.hero === 'BB' ? 0 : 1,
+    }).index !== null)
+  }, [staticDecision, staticFrequencies, solverSession?.play, hand, stacks.BB, stacks.BTN])
   if (loading) {
     return <section className="card"><p>{t('Loading MTT {{type}} ranges…', { type: rangeType.toUpperCase() })}</p></section>
   }
@@ -2379,7 +2405,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
                   })}
                 </div>
                 <p className="editor__help">{t('Experimental MTT solve using ranges reconstructed from this hand’s preflop actions. Payout pressure (ICM) is not included yet.')}</p>
-                {!dynamicEvAvailable && <div className="verdict" role="status"><span>{language === 'ua' ? 'Перевіреного EV для цієї гілки немає, тому непідтверджені дії вимкнено.' : 'Verified EV is unavailable for this branch, so unpriced actions are disabled.'}</span><button className="btn btn--primary verdict__next" onClick={finalizeCurrentHand}>{language === 'ua' ? 'Пропустити ситуацію' : 'Skip situation'}</button></div>}
+                {!dynamicHasEnabledAction && <div className="verdict" role="status"><span>{language === 'ua' ? 'Перевіреного EV для цієї гілки немає, тому непідтверджені дії вимкнено.' : 'Verified EV is unavailable for this branch, so unpriced actions are disabled.'}</span><button className="btn btn--primary verdict__next" onClick={finalizeCurrentHand}>{language === 'ua' ? 'Пропустити ситуацію' : 'Skip situation'}</button></div>}
               </>
             )}
 
@@ -2407,7 +2433,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
                   })}
                 </div>
                 <p className="editor__help">{t('This solver line is for the GTO BTN vs BB 17 BB spot on Q♠ J♥ 2♥.')}</p>
-                {!staticEvAvailable && <div className="verdict" role="status"><span>{language === 'ua' ? 'Перевіреного EV для цієї гілки немає, тому непідтверджені дії вимкнено.' : 'Verified EV is unavailable for this branch, so unpriced actions are disabled.'}</span><button className="btn btn--primary verdict__next" onClick={finalizeCurrentHand}>{language === 'ua' ? 'Пропустити ситуацію' : 'Skip situation'}</button></div>}
+                {!staticHasEnabledAction && <div className="verdict" role="status"><span>{language === 'ua' ? 'Перевіреного EV для цієї гілки немає, тому непідтверджені дії вимкнено.' : 'Verified EV is unavailable for this branch, so unpriced actions are disabled.'}</span><button className="btn btn--primary verdict__next" onClick={finalizeCurrentHand}>{language === 'ua' ? 'Пропустити ситуацію' : 'Skip situation'}</button></div>}
               </>
             )}
 
