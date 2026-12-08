@@ -571,3 +571,9 @@ Fallback KONOR теперь формирует локализованный ко
 - Regression evidence: `i18n.test.ts` 4/4 and TypeScript check passed.
 - Published Cloudflare version: `469f56ea-9708-410d-a907-51d08639dc7a`; assets 5224.45 KiB / gzip 1060.49 KiB; Worker startup 107 ms.
 
+## 2026-12-08 — solver status localization
+
+- Localized `Precomputed MTT solver strategy` for Ukrainian users and routed the status through `t(...)`.
+- Regression evidence: `i18n.test.ts` 4/4 and TypeScript check passed.
+- Published Cloudflare version: `cb995bce-5494-40dd-a1cb-b219a72a3dff`; assets 5224.69 KiB / gzip 1060.53 KiB; Worker startup 119 ms.
+
