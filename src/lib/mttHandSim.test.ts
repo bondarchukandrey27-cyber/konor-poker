@@ -536,6 +536,28 @@ describe('MTT simulation with real GTO ranges', () => {
     expect(completed).toBe(1000)
     expect(multiway).toBeGreaterThan(0)
   })
+
+  it('keeps exploratory multiway raise branches legal without grading them', () => {
+    const setup = { allowMultiway: true, players: 6 as const, rangeType: 'gto' as const, seat: positionsFor(6)[0] }
+    const ranges = loadRealMttGtoRanges()
+    let sawMultiwayRaise = false
+    for (let seed = 1; seed <= 40 && !sawMultiwayRaise; seed += 1) {
+      let state = generateInteractiveMttHand(setup, ranges, seededRng(seed), 1000).hand
+      for (let step = 0; step < 120 && !state.ended; step += 1) {
+        const before = state.actionHistory.length
+        if (state.toAct !== null && state.seats[state.toAct]?.position === state.hero) {
+          const decision = getMttHeroDecision(state, setup, ranges)
+          state = decision ? playMttHeroAction(state, setup, ranges, chooseMttAction(decision.weights, seededRng(seed + step)), seededRng(seed + step)) : state
+        } else {
+          state = playMttBotAction(state, setup, ranges, seededRng(seed + step))
+        }
+        const action = state.actionHistory[before]?.action
+        const entered = state.seats.filter((seat) => seat.enteredPot && !seat.folded).length
+        if (entered >= 3 && action === 'raise') { sawMultiwayRaise = true; break }
+      }
+    }
+    expect(sawMultiwayRaise).toBe(true)
+  })
 })
 
 // Interactive MTT tests

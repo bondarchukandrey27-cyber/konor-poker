@@ -451,12 +451,13 @@ function unsupportedMultiwayDecision(
       range: {},
       note: 'Legal action state; no verified multiway strategy chart is available.',
     },
-    // Keep the fallback terminating: without a verified multiway sizing tree
-    // it never invents another raise branch. Fold/call are still legal and
-    // opponent profiles can influence the fold/call split.
+    // This is an exploratory *legal-action* model, not a solver strategy. It
+    // keeps multiway branches alive with a small raise branch so the live
+    // engine can reach re-raises and all-ins. The decision remains explicitly
+    // ungraded because no verified multiway chart/EV is available.
     weights: facingBet
-      ? { raise: 0, call: 0.65, fold: 0.35 }
-      : { raise: 0, call: 1, fold: 0 },
+      ? { raise: 0.12, call: 0.58, fold: 0.30 }
+      : { raise: 0.16, call: 0.84, fold: 0 },
     strategyAvailable: false,
   }
 }
