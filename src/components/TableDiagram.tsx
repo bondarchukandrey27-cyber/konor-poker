@@ -35,6 +35,18 @@ const CY = 140
 const RX = 196
 const RY = 90
 
+export type AvatarReaction = 'proud' | 'folded' | 'allin' | 'aggressive' | 'focused' | 'calm'
+
+export function avatarReactionForAction(input: { winner?: boolean; folded?: boolean; acting?: boolean; label?: string }): AvatarReaction {
+  const label = (input.label ?? '').toLowerCase()
+  if (input.winner) return 'proud'
+  if (input.folded || label.includes('fold') || label.includes('пас')) return 'folded'
+  if (label.includes('all-in') || label.includes('олл')) return 'allin'
+  if (label.includes('raise') || label.includes('рейз')) return 'aggressive'
+  if (input.acting) return 'focused'
+  return 'calm'
+}
+
 function chipColor(position: Position, amount: number): string {
 if (position === 'SB' && amount === 0.5) return '#e04b4b'
 if (position === 'BB' && amount === 1) return '#3b6fd8'
@@ -289,8 +301,7 @@ return (
 
           {seatName && (() => {
             const traits = avatarTraitsFor(seatName)
-            const actionLabel = (labels?.[position] ?? '').toLowerCase()
-            const reaction = winner === position ? 'proud' : isFolded || actionLabel.includes('fold') || actionLabel.includes('пас') ? 'folded' : actionLabel.includes('all-in') || actionLabel.includes('олл') ? 'allin' : actionLabel.includes('raise') || actionLabel.includes('рейз') ? 'aggressive' : position === acting ? 'focused' : 'calm'
+            const reaction = avatarReactionForAction({ winner: winner === position, folded: isFolded, acting: position === acting, label: labels?.[position] })
             return <g aria-hidden="true" opacity=".98" className={reaction === 'allin' || reaction === 'aggressive' || reaction === 'folded' || reaction === 'proud' ? 'avatar-reaction' : undefined}>
               <path d={`M ${x - 10} ${y + 13} Q ${x} ${y + 1} ${x + 10} ${y + 13} Z`} fill={traits.shirt} />
               <path d={`M ${x - 3.2} ${y + 6} v 5 h 6 v -5`} fill={traits.skin} />
