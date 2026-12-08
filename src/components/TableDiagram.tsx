@@ -230,7 +230,7 @@ return (
             cx={x}
             cy={y}
             r={17}
-            fill="#141519"
+            fill={seatName ? `hsl(${(seatName.charCodeAt(0) * 37) % 360} 32% 22%)` : '#141519'}
             stroke={isVillain ? 'var(--villain)' : isHero ? 'var(--accent)' : '#3a3b41'}
             strokeWidth={isHero || isVillain ? 2.5 : 1.5}
           />
@@ -243,8 +243,10 @@ return (
             fontWeight={700}
             fill="var(--text)"
           >
-            {POSITION_LABELS[position]}
+            {seatName ? seatName.slice(0, 1).toUpperCase() : POSITION_LABELS[position]}
           </text>
+
+          {seatName && <text x={x} y={y + 14} textAnchor="middle" fontSize={6.5} fontWeight={700} fill="var(--muted)">{POSITION_LABELS[position]}</text>}
 
           {seatName && <text x={x} y={labelBelow ? y - 25 : y + 28} textAnchor="middle" fontSize={8.5} fontWeight={700} fill="var(--muted)">{seatName}</text>}
 

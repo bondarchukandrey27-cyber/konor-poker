@@ -1,0 +1,5 @@
+.gain { display: inline-flex; align-items: baseline; gap: 5px; padding: 6px 12px; border: 1px solid rgba(242,201,76,.55); border-radius: 999px; color: #f2c94c; background: rgba(45,36,10,.7); box-shadow: 0 0 18px rgba(242,201,76,.22); animation: xp-pop 600ms cubic-bezier(.2,.8,.2,1) both; }
+.gain span { font-size: 1.2rem; font-weight: 800; }
+.gain small { font-weight: 700; letter-spacing: .08em; }
+@keyframes xp-pop { from { opacity: 0; transform: translateY(8px) scale(.82); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .gain { animation: none; } }

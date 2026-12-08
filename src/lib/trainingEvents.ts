@@ -1,0 +1,17 @@
+export type TrainingEventKind = 'bb-defense' | 'short-stack' | 'aggressor' | 'final-table'
+export interface TrainingEvent { id: TrainingEventKind; title: string; description: string; focus: string; active: boolean }
+
+const EVENTS: Omit<TrainingEvent, 'active'>[] = [
+  { id: 'bb-defense', title: 'BB Defense Week', description: 'Practice disciplined defence against late-position opens.', focus: 'BB' },
+  { id: 'short-stack', title: 'Short Stack Sprint', description: 'Sharpen push/fold decisions at 5–10 BB.', focus: 'Push/Fold' },
+  { id: 'aggressor', title: 'Against Aggression', description: 'Train responses to raises and 3-bets.', focus: '3-Bet' },
+  { id: 'final-table', title: 'Final Table Focus', description: 'Review high-pressure tournament decisions.', focus: 'Tournament' },
+]
+
+export function trainingEvents(now = new Date()): TrainingEvent[] {
+  const week = Math.floor(now.getTime() / (7 * 24 * 60 * 60 * 1000))
+  const active = week % EVENTS.length
+  return EVENTS.map((event, index) => ({ ...event, active: index === active }))
+}
+
+export const trainingEventCatalog = EVENTS

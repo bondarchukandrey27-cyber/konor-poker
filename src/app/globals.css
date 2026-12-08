@@ -775,6 +775,11 @@ button {
 .tournament-strip strong { color: #f2c94c; font-size: 1rem; letter-spacing: 0.02em; }
 .tournament-strip span { color: var(--muted); font-size: 0.75rem; }
 
+.event-strip { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px 12px; margin: 8px 0 12px; padding: 8px 11px; border: 1px solid rgba(242,201,76,.35); border-radius: 9px; background: linear-gradient(100deg, rgba(64,49,14,.72), var(--control)); }
+.event-strip strong { color: #f2c94c; font-size: .82rem; }
+.event-strip span { color: var(--muted); font-size: .75rem; }
+.xp-row { display: flex; justify-content: center; margin: 8px 0 2px; }
+
 .tournament-finish { text-align: center; padding: 30px 18px; }
 .tournament-finish h2 { color: #f2c94c; font-size: clamp(1.5rem, 5vw, 2.3rem); margin: 10px 0; }
 .tournament-finish__eyebrow { color: var(--muted); font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; }
@@ -876,6 +881,15 @@ button {
   background: var(--card-2);
   font-size: 0.9rem;
   line-height: 1.4;
+}
+
+@media (max-width: 430px) {
+  .verdict { align-items: stretch; padding: 9px 10px; }
+  .verdict > span, .verdict > strong { flex: 1 1 100%; }
+  .verdict__next { width: 100%; margin: 2px 0 0; }
+  .decision-grid { gap: 7px; }
+  .decision-grid .decision-button { min-height: 48px; padding-inline: 6px; }
+  .table-wrap { margin-inline: -4px; }
 }
 
 .verdict--correct {

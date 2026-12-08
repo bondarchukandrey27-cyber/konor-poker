@@ -95,6 +95,8 @@ import { createOpponentPool, observeOpponent, opponentEffectiveSample, opponentN
 import { adaptPreflopRange, adaptiveRangeExplanation, type AdaptiveRangeMode } from '@/lib/adaptiveRanges'
 import { bossIdForTrainingMode } from '@/lib/bossOpponents'
 import { postflopRangeWeights } from '@/lib/postflopRangeData'
+import { trainingEvents } from '@/lib/trainingEvents'
+import { XpGain } from './XpGain'
 
 const STACKS: Stack[] = [5, 10, 20, 40, 100]
 
@@ -1922,6 +1924,8 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
   const dynamicCoachMessage = dynamicCoachEvLoss !== undefined && dynamicCoachDecision && solverSession?.verdict && dynamicCoachBestIndex >= 0
     ? coachEvMessage(dynamicActionLabel(dynamicCoachDecision.actions[solverSession.verdict.selected], t), dynamicActionLabel(dynamicCoachDecision.actions[dynamicCoachBestIndex], t), dynamicCoachEvLoss, dynamicCoachDecision.pot)
     : null
+  const activeTrainingEvent = useMemo(() => trainingEvents().find((event) => event.active), [])
+  const handXp = verdict ? (verdict.grade === 'correct' ? 12 : verdict.grade === 'partial' ? 7 : 3) : 0
   if (loading) {
     return <section className="card"><p>{t('Loading MTT {{type}} ranges…', { type: rangeType.toUpperCase() })}</p></section>
   }
@@ -2021,6 +2025,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
               <strong>{tournamentName(tournamentSelection.number)}</strong>
               <span>{t('Training tournament · virtual opponents')}</span>
             </div>}
+            {activeTrainingEvent && <div className="event-strip"><strong>★ {language === 'ua' ? ({ 'BB Defense Week': 'Тиждень захисту BB', 'Short Stack Sprint': 'Спринт коротких стеків', 'Against Aggression': 'Проти агресії', 'Final Table Focus': 'Фокус фінального столу' } as Record<string, string>)[activeTrainingEvent.title] : activeTrainingEvent.title}</strong><span>{language === 'ua' ? ({ 'BB Defense Week': 'Тренуй захист великого блайнда', 'Short Stack Sprint': 'Тренуй рішення push/fold', 'Against Aggression': 'Тренуй відповіді на рейзи й 3-бети', 'Final Table Focus': 'Тренуй рішення під турнірним тиском' } as Record<string, string>)[activeTrainingEvent.title] : activeTrainingEvent.description}</span></div>}
 
             <div className="score" style={{ marginBottom: 12 }}>
               <div className="score__item">
@@ -2265,6 +2270,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
 
             {verdict && (
               <>
+                {hand.ended && <div className="xp-row"><XpGain amount={handXp} /></div>}
                 {adaptivePlan && <div className="verdict" role="status"><strong>{language === 'en' ? `KONOR noticed a repeated pattern in ${adaptivePlan.patternKey.replace(':', ' from ')}. Compare these hands with the chart and play the assigned situations.` : adaptivePlan.message}</strong><span>{adaptivePlan.errors}/{adaptivePlan.opportunities} {t('confirmed opportunities')} · {t('next situations')}: {adaptivePlan.similarSituationIds.length}</span><span>{t('Focus')}: {adaptivePlan.focusHands.join(', ')}</span>{adaptiveOutcome && <span>{language === 'en' ? (adaptiveOutcome === 'improved' ? 'Corrective practice is improving: recent exact decisions meet the target.' : 'Keep practicing this pattern: the recent exact decisions still need more consistency.') : (adaptiveOutcome === 'improved' ? 'Коригувальна практика покращується: останні точні рішення відповідають цілі.' : 'Продовжуй цю тему: останнім точним рішенням ще бракує стабільності.')}</span>}</div>}
                 <KonorCoach hidden={mode === 'exam' && !hand.ended}
                   personalAdvice={personalAdvice}
