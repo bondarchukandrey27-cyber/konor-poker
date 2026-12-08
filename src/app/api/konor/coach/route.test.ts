@@ -20,4 +20,9 @@ describe('KONOR Groq route safety', () => {
     expect(answer).toContain('20.0% equity')
     expect(answer).toContain('Exact EV is unavailable')
   })
+  it('renders serialized hero cards instead of object placeholders', () => {
+    const answer = fallback('Why is this a mistake?', { language: 'en', street: 'flop', cards: ['Ah', 'Jh'], board: ['7c', 'Ad', '2s'] })
+    expect(answer).toContain('Hero cards: Ah Jh')
+    expect(answer).not.toContain('[object Object]')
+  })
 })

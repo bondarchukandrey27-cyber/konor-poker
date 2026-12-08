@@ -2027,7 +2027,11 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-telegram-init-data': initData },
       body: JSON.stringify({ question, context: {
-        language, street: coachStreet, cards: hero?.hand, board: coachBoard, position: verdict.decision.position,
+        // Serialize cards before sending the context. Passing Card objects would
+        // produce `[object Object]` in deterministic fallbacks and gives the
+        // model an ambiguous hand description. The same symbols are used by the
+        // table, so the explanation always refers to the actual visible cards.
+        language, street: coachStreet, cards: hero?.cards?.map(cardLabel) ?? [], board: coachBoard, position: verdict.decision.position,
         stack: hero?.remainingStack, pot: hand?.pot, action: verdict.action,
         scenario: verdict.decision.scenario, baseStrategy: verdict.decision.weights,
         ev: verdict.ev, evConfidence: verdict.ev ? 'exact' : 'unavailable',
