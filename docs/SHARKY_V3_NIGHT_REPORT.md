@@ -911,4 +911,5 @@ Fallback KONOR теперь формирует локализованный ко
 - Резервный exact-EV путь также опубликован после проверки: Cloudflare Version ID `3c940d2f-aecf-4b18-a9dc-d9ace9e71886`.
 - Полный quality gate после последнего изменения: 62 test files / 404 tests; localization audit — 117 файлов; preflop audit — 10 000 уникальных strategic spots, invalid 0, chart-only EV status `unavailable: 10000`. Математический архив exact terminal EV остаётся отдельным источником на 50 узлов.
 - Выбор exact-узлов вынесен в тестируемую политику `pickUnseenMttFullHandPreflopEvNode`; добавлен тест повторов/исчерпания архива. Профильные тесты Full Hands: 6/6. Опубликован Cloudflare Version ID `1d7ecdef-ed57-4238-b9af-e84c3b54b698`.
+- Статус префлоп-пака локализован и теперь явно сообщает о наличии 50 проверенных exact terminal-вузлов вместо вводящего в заблуждение «расчёты в очереди». Опубликован Cloudflare Version ID `a5524917-cba9-4333-baaf-7b4fc09db85a`.
 
