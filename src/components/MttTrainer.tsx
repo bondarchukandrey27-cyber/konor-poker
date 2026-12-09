@@ -653,7 +653,10 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
       // terminal Full Hand nodes instead of presenting an unpriced decision.
       // Each node is persisted per user so a reload cannot repeat a completed
       // mathematical spot.
-      if (mode === 'academy' && (!preflopPack || evReadyPreflopSituations(preflopPack).length === 0) && preflopEvIndex?.nodes.length) {
+      const compatibleExactIndex = preflopEvIndex
+        ? { ...preflopEvIndex, nodes: preflopEvIndex.nodes.filter((node) => node.players === players && (seat === 'random' || node.hero === seat)) }
+        : null
+      if (mode === 'academy' && (!preflopPack || evReadyPreflopSituations(preflopPack).length === 0) && compatibleExactIndex?.nodes.length) {
         let consumed = new Set<string>()
         try {
           const raw = window.localStorage.getItem(`sharky-full-hand-ev-dealt-v1:${personalUserRef.current}`)
@@ -661,9 +664,9 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
           if (Array.isArray(parsed)) consumed = new Set(parsed.filter((value): value is string => typeof value === 'string'))
         } catch { /* Continue with an in-memory archive cursor. */ }
         const skipped = new Set<string>()
-        const start = Math.floor(Math.random() * Math.max(1, preflopEvIndex.nodes.length))
-        for (let offset = 0; offset < preflopEvIndex.nodes.length; offset += 1) {
-          const node = pickUnseenMttFullHandPreflopEvNode(preflopEvIndex, new Set([...consumed, ...skipped]), start + offset)
+        const start = Math.floor(Math.random() * Math.max(1, compatibleExactIndex.nodes.length))
+        for (let offset = 0; offset < compatibleExactIndex.nodes.length; offset += 1) {
+          const node = pickUnseenMttFullHandPreflopEvNode(compatibleExactIndex, new Set([...consumed, ...skipped]), start + offset)
           if (!node) break
           const nodeKey = `${node.handId}:${node.decisionIndex}`
           try {
@@ -687,6 +690,10 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
           } catch { skipped.add(nodeKey) /* Skip a malformed archive node and try the next one. */ }
         }
         setError(language === 'en' ? 'All verified preflop EV spots have been completed.' : 'Усі перевірені префлоп-ситуації з EV вже пройдено.')
+        return
+      }
+      if (mode === 'academy' && (!preflopPack || evReadyPreflopSituations(preflopPack).length === 0) && preflopEvIndex && !compatibleExactIndex?.nodes.length) {
+        setError(language === 'en' ? 'No verified EV spot matches this table size and seat.' : 'Немає перевіреної EV-ситуації для цього столу та позиції.')
         return
       }
       // The verified 10k pack contains tournament spots for 6/8/9-max.
