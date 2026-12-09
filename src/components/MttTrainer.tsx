@@ -857,12 +857,12 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
 
   useEffect(() => {
     if (!loading && loadedRangeType === rangeType && !error && Object.keys(ranges).length === 5) {
-      const key = `${mode}:${players}:${rangeType}:${loadedRangeType}:${preflopPack ? 'pack' : 'catalog'}:${Object.keys(ranges).sort().join(',')}`
+      const key = `${mode}:${players}:${rangeType}:${loadedRangeType}:${preflopPack ? 'pack' : 'catalog'}:${preflopEvIndex?.nodes.length ?? 0}:${Object.keys(ranges).sort().join(',')}`
       if (initialDealKeyRef.current === key) return
       initialDealKeyRef.current = key
       deal(false)
     }
-  }, [loading, loadedRangeType, rangeType, error, ranges, preflopPack, deal, mode, players])
+  }, [loading, loadedRangeType, rangeType, error, ranges, preflopPack, preflopEvIndex, deal, mode, players])
 
   useEffect(() => {
     if (!botRunning || !hand || hand.ended) {
