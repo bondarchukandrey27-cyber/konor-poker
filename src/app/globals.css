@@ -1084,3 +1084,101 @@ kbd {
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* SHARKY premium training surface. Scoped to the MTT trainer so other
+   screens, range palette and alternative themes keep their existing rules. */
+.sharky-training {
+  --sharky-panel: #111b29;
+  --sharky-line: #2b3b4e;
+  --sharky-muted: #a3b4c7;
+  background: linear-gradient(155deg, #142131, #0c1420 48%);
+  border-color: var(--sharky-line);
+  border-radius: 18px;
+  padding: 16px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .22);
+}
+.sharky-training .range-card__head { align-items: flex-start; gap: 10px; }
+.sharky-training .range-card__title { min-width: 0; flex-direction: column; align-items: flex-start; gap: 4px; }
+.sharky-training .range-card__title h2 { font-size: 1.06rem; letter-spacing: -.015em; color: #eef4fb; }
+.sharky-training .range-card__title > span { color: var(--sharky-muted); font-weight: 500; line-height: 1.45; overflow-wrap: anywhere; }
+.sharky-training .pill { color: #d2deea; border-color: #34485c; background: #182839; flex-shrink: 0; padding: 5px 9px; font-variant-numeric: tabular-nums; }
+.sharky-training .score { padding: 10px 6px; background: #0d1724; border: 1px solid #26384a; border-radius: 12px; }
+.sharky-training .score__item { flex: 1; min-width: 0; }
+.sharky-training .score__item + .score__item { border-left: 1px solid #26384a; }
+.sharky-training .score__value { color: #eef4fb; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+.sharky-training .score__label { color: var(--sharky-muted); font-size: .65rem; text-align: center; }
+.sharky-training .tournament-strip { background: #142331; border-color: #2b4050; border-radius: 12px; }
+.sharky-training .tournament-strip span { color: var(--sharky-muted); }
+.sharky-training .table-wrap {
+  background: radial-gradient(ellipse at 50% 45%, #1c3340, #0b1522 76%);
+  border: 1px solid #24384a;
+  border-radius: 16px;
+  margin: 10px 0 14px;
+}
+.sharky-training .table-rail {
+  fill: #1b343b;
+  stroke: #45626b;
+  stroke-width: 5px;
+  filter: drop-shadow(0 5px 6px rgba(0, 0, 0, .45));
+}
+.sharky-training .table-felt { fill: #123d36; stroke: #296258; stroke-width: 1.5px; }
+.sharky-training .table-pot { fill: #e3f3ef; font-size: 15px; font-variant-numeric: tabular-nums; }
+.sharky-training .seat-base { fill: #152638; stroke: #617789; stroke-width: 1.4px; }
+.sharky-training .seat-base--hero { fill: #17483e; stroke: #79e1b7; stroke-width: 2.5px; }
+.sharky-training .seat-base--villain { stroke: var(--villain); stroke-width: 2.5px; }
+.sharky-training .seat--acting .seat-base { stroke: #c5ecff; stroke-width: 2.5px; }
+.sharky-training .seat--acting .seat-pulse { stroke: #a0deff; }
+.sharky-training .seat--winner .seat-base { stroke: #89e7b3; filter: drop-shadow(0 0 5px #50a981); }
+.sharky-training .seat-stack { fill: #b6dbea; font-variant-numeric: tabular-nums; }
+.sharky-training .seat-wager { paint-order: stroke; stroke: #102e2b; stroke-width: 2px; stroke-linejoin: round; }
+.sharky-training .seat--all-in .seat-wager { fill: #f0c36a; }
+.sharky-training .playing-card {
+  background: linear-gradient(155deg, #ffffff, #e5eaf0);
+  border: 1px solid #c3ceda;
+  border-radius: 9px;
+  box-shadow: 0 4px 0 #8799ac, 0 7px 14px rgba(0,0,0,.32);
+}
+.sharky-training .playing-card__rank { font-weight: 800; }
+.sharky-training .playing-card--red { color: #b52c44; }
+.sharky-training .actions { gap: 7px; }
+.sharky-training .decision-button {
+  min-height: 50px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, .22);
+  font-weight: 750;
+  line-height: 1.25;
+  padding: 8px 6px;
+  overflow-wrap: anywhere;
+  text-shadow: none;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, .24);
+}
+.sharky-training .decision-button--fold { background: linear-gradient(#783746, #5b2937); }
+.sharky-training .decision-button--call { background: linear-gradient(#19634e, #144b3e); }
+.sharky-training .decision-button--check { background: linear-gradient(#21636c, #174b55); }
+.sharky-training .decision-button--bet,
+.sharky-training .decision-button--raise { background: linear-gradient(#315e99, #244879); }
+.sharky-training .decision-button--allin { background: linear-gradient(#8f6226, #684719); }
+.sharky-training .decision-button:disabled { opacity: .48; box-shadow: none; }
+.sharky-training .btn:not(.decision-button) { border-radius: 9px; border-color: #34485c; }
+.sharky-training .btn:not(.decision-button):focus-visible { outline: 2px solid #c6e2ff; outline-offset: 2px; }
+.sharky-training .field__label, .sharky-training .editor__help { color: var(--sharky-muted); }
+.sharky-training .grid { gap: 2px; }
+.sharky-training .cell { border-radius: 3px; }
+.sharky-training .verdict { border-radius: 10px; }
+@media (max-width: 520px) {
+  .sharky-training { padding: 11px; border-radius: 15px; }
+  .sharky-training .range-card__title > span { font-size: .73rem; }
+  .sharky-training .pill { font-size: .65rem; padding: 4px 6px; }
+  .sharky-training .decision-button { min-width: 0; min-height: 48px; font-size: .82rem; }
+  .sharky-training .table-wrap { margin-inline: -3px; }
+}
+@media (max-width: 360px) {
+  .sharky-training .range-card__head { flex-wrap: wrap; }
+  .sharky-training .board__cards { gap: 4px; }
+  .sharky-training .playing-card--small { width: 40px; height: 56px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sharky-training .seat-pulse, .sharky-training .table-pot { animation: none; }
+  .sharky-training .decision-button:hover, .sharky-training .decision-button:active { transform: none; }
+}

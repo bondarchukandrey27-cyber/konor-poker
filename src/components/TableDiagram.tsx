@@ -136,7 +136,8 @@ useEffect(() => {
 return (
 <div className="table-wrap">
 <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Table with ${players} players, hero ${hero}`}>
-<ellipse        cx={CX}        cy={CY}        rx={RX}        ry={RY}        fill="none"        stroke="var(--accent)"        strokeWidth={1.5}      />
+<ellipse className="table-rail" cx={CX} cy={CY} rx={RX} ry={RY} fill="none" stroke="var(--accent)" strokeWidth={1.5} />
+    <ellipse className="table-felt" cx={CX} cy={CY} rx={RX - 9} ry={RY - 9} fill="none" stroke="none" aria-hidden="true" />
     {winner && winner !== 'split' && <ellipse className="table-winner-ring" cx={CX} cy={CY} rx={RX - 5} ry={RY - 5} fill="none" stroke="var(--ok)" strokeWidth={2} />}
 
     {pot !== undefined && (
@@ -225,6 +226,7 @@ return (
           )}
 
           <circle
+            className={`seat-base${isHero ? ' seat-base--hero' : ''}${isVillain ? ' seat-base--villain' : ''}`}
             cx={x}
             cy={y}
             r={17}
@@ -261,6 +263,7 @@ return (
 
           {stack !== undefined && (
             <text
+              className="seat-stack"
               x={x}
               y={labelBelow ? y + 49 : y - 38}
               textAnchor="middle"
