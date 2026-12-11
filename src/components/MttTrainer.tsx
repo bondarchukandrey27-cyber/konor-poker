@@ -1704,7 +1704,7 @@ export function MttTrainer() {
 
   return (
     <>
-      <section className="card">
+      <section className="card sharky-training">
         <div className="range-card__head">
           <div className="range-card__title">
             <h2>{t('MTT Trainer')}</h2>
