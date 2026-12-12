@@ -35,6 +35,12 @@ GTOpen CPU-only theoretically compatible with the laptop, but its documented ben
 `/preflight` и `/batch`, применяет timeout, сохраняет HTTP-ошибки без тела
 запроса и не отправляет batch, пока RAM admission не разрешит дерево.
 
+Добавлен `src/lib/mathEngineV1Canonical.ts`: batch-решение преобразуется в
+канонический SHARKY result только если каждая decision имеет одинаковое число
+действий и числовых action EV. Неполные или NaN-ответы отклоняются до кэша.
+Adapter получил `batchCanonical`, поэтому импорт возможен только для ровно
+одной проверенной solver hand; многорукие/неполные ответы не принимаются.
+
 Для локального worker добавлен Node-only `src/lib/mathEngineV1Persistence.ts`:
 checkpoint записывается во временный JSON и атомарно переименовывается, поэтому
 перезапись не оставляет частичный state. Модуль намеренно не импортируется
@@ -47,6 +53,7 @@ checkpoint записывается во временный JSON и атомар
 - `npm test -- --run src/lib/mathEngineV1.test.ts`: **4/4 passed**.
 - `npm test -- --run src/lib/mathEngineV1Persistence.test.ts`: **1/1 passed**.
 - `npm test -- --run src/lib/mathEngineV1Adapter.test.ts`: **3/3 passed**.
+- Combined Math Engine V1 suite after canonical adapter: **12/12 passed**.
 - `npm run typecheck`: **passed**.
 - `cargo test --manifest-path solver-service/Cargo.toml`: **9 tests passed**.
 - `cargo build --release --locked --manifest-path solver-service/Cargo.toml`: **passed** in 1.99s using the existing CPU-compatible Rust service.

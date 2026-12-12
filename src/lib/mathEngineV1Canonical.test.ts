@@ -1,0 +1,28 @@
+import { describe, expect, it } from "vitest";
+import { canonicalizeBatchHand } from "./mathEngineV1Canonical";
+
+const metadata = {
+  treeKey: "v1-control",
+  solverName: "konor-mtt-solver-service",
+  solverVersion: "local-test",
+  model: "dcfr-action-ev",
+  kind: "solver" as const,
+  simulations: null,
+  errorBoundBb: null,
+  assumptions: ["fixed tree", "solver action EVs only"],
+};
+
+describe("canonicalizeBatchHand", () => {
+  it("keeps every numeric legal alternative with provenance", () => {
+    const result = canonicalizeBatchHand({
+      events: [{ type: "decision", street: "river", player: 0, combo: "AsAc", actions: [{ kind: "check" }, { kind: "bet", amount_to: 3 }], action_evs: [1, 2.5] }],
+    }, metadata);
+    expect(result.actions.map((action) => action.evBb)).toEqual([1, 2.5]);
+    expect(result.actions.every((action) => action.kind === "solver")).toBe(true);
+  });
+
+  it("rejects missing or mismatched action EVs", () => {
+    expect(() => canonicalizeBatchHand({ events: [{ type: "decision", actions: [{ kind: "check" }], action_evs: null }] }, metadata)).toThrow();
+    expect(() => canonicalizeBatchHand({ events: [{ type: "decision", actions: [{ kind: "check" }], action_evs: [Number.NaN] }] }, metadata)).toThrow();
+  });
+});

@@ -27,4 +27,13 @@ describe("SolverHttpAdapter", () => {
     const adapter = new SolverHttpAdapter({ fetchImpl });
     await expect(adapter.preflight("secret-like config")).rejects.toEqual(expect.objectContaining({ status: 400 } satisfies Partial<SolverHttpError>));
   });
+
+  it("canonicalizes one returned solver hand", async () => {
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(response({ hands: [{ events: [{ type: "decision", street: "river", player: 0, combo: "AsAc", actions: [{ kind: "check" }], action_evs: [1.5] }], error: null }] }));
+    const adapter = new SolverHttpAdapter({ fetchImpl });
+    const result = await adapter.batchCanonical({ config_toml: "[tree]", samples: [] }, {
+      treeKey: "v1-control", solverName: "test", solverVersion: "1", model: "dcfr", kind: "solver", simulations: null, errorBoundBb: null, assumptions: [],
+    });
+    expect(result.actions[0].evBb).toBe(1.5);
+  });
 });

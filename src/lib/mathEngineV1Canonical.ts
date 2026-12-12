@@ -1,0 +1,70 @@
+import { validateMathResult, type MathResult } from "./mathEngineV1";
+
+interface SolverAction {
+  kind: string;
+  amount_to?: number | null;
+}
+
+interface SolverEvent {
+  type: "decision" | string;
+  street?: string;
+  player?: number;
+  combo?: string;
+  actions?: SolverAction[];
+  action_evs?: number[] | null;
+}
+
+interface SolverBatchHand {
+  events?: SolverEvent[];
+  error?: string | null;
+}
+
+export interface CanonicalBatchMetadata {
+  treeKey: string;
+  solverName: string;
+  solverVersion: string;
+  model: string;
+  kind: "exact" | "solver" | "model";
+  simulations: number | null;
+  errorBoundBb: number | null;
+  assumptions: string[];
+}
+
+/** Convert only numeric action EVs from the Rust batch contract. */
+export function canonicalizeBatchHand(batch: SolverBatchHand, metadata: CanonicalBatchMetadata): MathResult {
+  if (batch.error) throw new Error(`Solver batch failed: ${batch.error}`);
+  const decisions = (batch.events ?? []).filter((event) => event.type === "decision");
+  if (decisions.length === 0) throw new Error("Solver batch has no decision EV events");
+
+  const actions: MathResult["actions"] = [];
+  decisions.forEach((decision, decisionIndex) => {
+    if (!decision.actions || !decision.action_evs || decision.actions.length !== decision.action_evs.length) {
+      throw new Error(`Decision ${decisionIndex} has incomplete action EVs`);
+    }
+    decision.actions.forEach((action, actionIndex) => {
+      const evBb = decision.action_evs![actionIndex];
+      if (!Number.isFinite(evBb)) throw new Error(`Decision ${decisionIndex} has non-finite action EV`);
+      const sizing = action.amount_to == null ? "" : `:${action.amount_to}`;
+      actions.push({
+        action: `${decision.street ?? "unknown"}:${decision.player ?? "?"}:${decision.combo ?? "?"}:${action.kind}${sizing}:${actionIndex}`,
+        evBb,
+        kind: metadata.kind,
+      });
+    });
+  });
+
+  const result: MathResult = {
+    schemaVersion: "sharky-math-v1",
+    treeKey: metadata.treeKey,
+    solver: { name: metadata.solverName, version: metadata.solverVersion },
+    kind: metadata.kind,
+    model: metadata.model,
+    simulations: metadata.simulations,
+    errorBoundBb: metadata.errorBoundBb,
+    assumptions: [...metadata.assumptions],
+    actions,
+    completedAt: new Date().toISOString(),
+  };
+  validateMathResult(result);
+  return result;
+}
