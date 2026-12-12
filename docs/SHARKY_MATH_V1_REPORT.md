@@ -134,7 +134,7 @@ checkpoint записывается во временный JSON и атомар
 2. Сопоставить новые узлы с независимым перебором и обновлять manifest/audit после каждого пакета.
 3. После математической проверки — отдельным review импортировать результаты в архив exact/solver/model; пользовательский training pack не изменять автоматически.
 
-Последний коммит ветки: `e0f4791` (`docs: document required import provenance fields`).
+Последний коммит ветки: `40225e1` (`docs: record full-tree memory preflight limit`).
 
 ## Сводный статус передачи
 
