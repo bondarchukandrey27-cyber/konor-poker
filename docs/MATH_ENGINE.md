@@ -39,6 +39,10 @@ locally at 1,315,254 nodes / 1,226 boards / 10,033 MiB estimated peak. It was
 not solved on the 8-GB laptop; all large trees must pass preflight and be
 reduced or scheduled on a larger machine.
 
+Repeat the bounded measurement with `npm run math:v1:benchmark`. It prints the
+resource estimate and exits with code `2` when the estimate exceeds
+`MATH_MAX_PREFLIGHT_MIB` (default `512`); it never starts a solve.
+
 ## Источники
 
 - Исходный префлоп-пак: 10,000 уникальных strategic spots; на последнем аудите все строки имели `evStatus: unavailable`. Это не числовой EV-источник.

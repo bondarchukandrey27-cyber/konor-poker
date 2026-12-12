@@ -36,6 +36,7 @@
     "check:konor-quota": "node scripts/check-konor-quota-rpc.mjs"
     ,"math:v1:control": "vite-node --config vitest.config.ts scripts/run-math-v1-control.ts"
     ,"math:v1:range-control": "vite-node --config vitest.config.ts scripts/run-math-v1-range-control.ts"
+    ,"math:v1:benchmark": "vite-node --config vitest.config.ts scripts/benchmark-math-v1.ts"
     ,"math:v1:weighted-control": "vite-node --config vitest.config.ts scripts/run-math-v1-weighted-control.ts"
     ,"math:v1:strategy-control": "vite-node --config vitest.config.ts scripts/run-math-v1-strategy-control.ts"
     ,"math:v1:mixed-control": "vite-node --config vitest.config.ts scripts/run-math-v1-mixed-control.ts"
