@@ -40,5 +40,8 @@ describe("Math Engine V1 manifest", () => {
     expect(() => assertMathImportCompatible([result("v1-solver")], {
       kind: "solver", unit: "bb",
     })).toThrow("Incompatible EV unit");
+    expect(() => assertMathImportCompatible([result("v1-solver")], {
+      kind: "solver", unit: "chips", model: "different-model",
+    })).toThrow("Incompatible math model");
   });
 });

@@ -15,6 +15,7 @@ export interface MathImportCompatibility {
   kind: MathResultKind;
   unit: "bb" | "chips";
   solver?: { name: string; version: string };
+  model?: string;
 }
 
 /** Build a provenance summary for a reviewed batch without recalculating EV. */
@@ -55,5 +56,6 @@ export function assertMathImportCompatible(results: MathResult[], expected: Math
     if (expected.solver && (result.solver.name !== expected.solver.name || result.solver.version !== expected.solver.version)) {
       throw new Error("Incompatible solver provenance");
     }
+    if (expected.model && result.model !== expected.model) throw new Error(`Incompatible math model: expected ${expected.model}`);
   });
 }
