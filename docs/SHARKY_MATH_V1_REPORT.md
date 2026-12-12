@@ -107,3 +107,5 @@ checkpoint записывается во временный JSON и атомар
 2. Реализовать file-backed checkpoint и bounded worker с RAM preflight.
 3. Рассчитать минимальные контрольные trees и сверить их независимым перебором.
 4. Только после review импортировать результаты в отдельный архив exact/solver/model.
+
+Последний коммит ветки: `cec2cb6` (`test: enforce normalized mixes in archive audit`).
