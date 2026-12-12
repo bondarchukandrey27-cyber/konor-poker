@@ -12,6 +12,7 @@ export interface ActionEv {
   action: string;
   ev: number;
   kind: MathResultKind;
+  frequency: number | null;
 }
 
 export interface MathResult {
@@ -107,6 +108,7 @@ export function validateMathResult(result: MathResult): void {
   for (const action of result.actions) {
     if (!action.action || actions.has(action.action)) throw new Error("Duplicate or empty action");
     if (!Number.isFinite(action.ev)) throw new Error("Non-finite EV");
+    if (action.frequency !== null && (!Number.isFinite(action.frequency) || action.frequency < 0 || action.frequency > 1)) throw new Error("Invalid action frequency");
     if (action.kind !== result.kind) throw new Error("Action provenance differs from result");
     actions.add(action.action);
   }

@@ -12,9 +12,9 @@ const result = (treeKey: string) => ({
   errorBoundBb: 0,
   assumptions: ["fixed public state", "all legal alternatives enumerated"],
   actions: [
-    { action: "fold", ev: 0, kind: "exact" as const },
-    { action: "call", ev: 1.25, kind: "exact" as const },
-    { action: "raise", ev: 2.5, kind: "exact" as const },
+    { action: "fold", ev: 0, kind: "exact" as const, frequency: 0.1 },
+    { action: "call", ev: 1.25, kind: "exact" as const, frequency: 0.4 },
+    { action: "raise", ev: 2.5, kind: "exact" as const, frequency: 0.5 },
   ],
   completedAt: new Date(0).toISOString(),
 });
@@ -28,7 +28,7 @@ describe("SHARKY Math Engine V1", () => {
   it("validates provenance and every action EV", () => {
     expect(() => validateMathResult(result("v1-test"))).not.toThrow();
     expect(() => validateMathResult({ ...result("v1-test"), actions: [] })).toThrow();
-    expect(() => validateMathResult({ ...result("v1-test"), actions: [{ action: "fold", ev: Number.NaN, kind: "exact" }] })).toThrow();
+    expect(() => validateMathResult({ ...result("v1-test"), actions: [{ action: "fold", ev: Number.NaN, kind: "exact", frequency: null }] })).toThrow();
   });
 
   it("deduplicates queued trees and resumes from a checkpoint", () => {
@@ -46,7 +46,7 @@ describe("SHARKY Math Engine V1", () => {
   });
 
   it("rejects a result whose action provenance does not match", () => {
-    expect(() => validateMathResult({ ...result("v1-test"), actions: [{ action: "fold", ev: 0, kind: "model" }] })).toThrow();
+    expect(() => validateMathResult({ ...result("v1-test"), actions: [{ action: "fold", ev: 0, kind: "model", frequency: null }] })).toThrow();
   });
 
   it("requeues a failed job without duplicating completed work", () => {

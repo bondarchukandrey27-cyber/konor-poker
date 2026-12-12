@@ -16,6 +16,7 @@ for (const file of files) {
   const keys = new Set();
   for (const action of result.actions) {
     if (!action.action || keys.has(action.action) || !Number.isFinite(action.ev)) throw new Error(`${file}: invalid action`);
+    if (action.frequency !== null && (!Number.isFinite(action.frequency) || action.frequency < 0 || action.frequency > 1)) throw new Error(`${file}: invalid frequency`);
     if (action.kind !== result.kind) throw new Error(`${file}: mixed provenance`);
     keys.add(action.action);
     actions += 1;

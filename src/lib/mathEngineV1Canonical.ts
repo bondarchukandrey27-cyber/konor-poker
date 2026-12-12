@@ -12,6 +12,7 @@ interface SolverEvent {
   combo?: string;
   actions?: SolverAction[];
   action_evs?: number[] | null;
+  frequencies?: number[] | null;
 }
 
 interface SolverBatchHand {
@@ -52,6 +53,7 @@ export function canonicalizeBatchHand(batch: SolverBatchHand, metadata: Canonica
         action: `${decision.street ?? "unknown"}:${decision.player ?? "?"}:${decision.combo ?? "?"}:${action.kind}${sizing}:${actionIndex}`,
         ev,
         kind: metadata.kind,
+        frequency: decision.frequencies?.[actionIndex] ?? null,
       });
     });
   });

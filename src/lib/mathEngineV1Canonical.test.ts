@@ -17,10 +17,11 @@ const metadata = {
 describe("canonicalizeBatchHand", () => {
   it("keeps every numeric legal alternative with provenance", () => {
     const result = canonicalizeBatchHand({
-      events: [{ type: "decision", street: "river", player: 0, combo: "AsAc", actions: [{ kind: "check" }, { kind: "bet", amount_to: 3 }], action_evs: [1, 2.5] }],
+      events: [{ type: "decision", street: "river", player: 0, combo: "AsAc", actions: [{ kind: "check" }, { kind: "bet", amount_to: 3 }], action_evs: [1, 2.5], frequencies: [0.25, 0.75] }],
     }, metadata);
     expect(result.actions.map((action) => action.ev)).toEqual([1, 2.5]);
     expect(result.actions.every((action) => action.kind === "solver")).toBe(true);
+    expect(result.actions.map((action) => action.frequency)).toEqual([0.25, 0.75]);
   });
 
   it("rejects missing or mismatched action EVs", () => {

@@ -14,7 +14,7 @@ const result = {
   simulations: null,
   errorBoundBb: null,
   assumptions: ["fixed tree"],
-  actions: [{ action: "river:0:AsAc:check:0", ev: 1.5, kind: "solver" as const }],
+  actions: [{ action: "river:0:AsAc:check:0", ev: 1.5, kind: "solver" as const, frequency: null }],
   completedAt: new Date(0).toISOString(),
 };
 

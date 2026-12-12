@@ -33,6 +33,7 @@ GTOpen CPU-only theoretically compatible with the laptop, but its documented ben
 - bounded retry for failed jobs, without retrying completed trees.
 - one-job worker operation that checkpoints success or failure around a solver executor.
 - MathResult теперь требует явную единицу EV (`bb` или `chips`) и отклоняет невалидные или смешанные результаты.
+- Action results сохраняют frequency из solver batch или `null`, если источник её не предоставляет; значения вне диапазона 0–1 отклоняются.
 - После перехода на поле `ev` повторный control→archive→audit цикл завершился `status: ok`: 1 result и 2 actions.
 - Batch control-run расширен до 2 synthetic hands: архив содержит 2 independent tree keys и 4 actions; audit завершился `status: ok`. Предыдущая попытка с hand вне configured range была корректно отклонена.
 
