@@ -113,6 +113,7 @@ checkpoint записывается во временный JSON и атомар
 - CLI reviewed import теперь принимает необязательные `solver-name solver-version model`; при их указании несовпадение provenance отклоняется. Проверен импорт 4 результатов с контрактом `konor-mtt-solver-service/local-release/dcfr-action-ev`.
 - Негативный CLI-тест с неверной моделью завершился exit code `1`; destination не создан и файлов результата `0`, то есть provenance mismatch не оставляет частичный архив.
 - CLI дополнительно требует solver name/version для `kind=solver`; негативный запуск без них завершился exit code `1`, destination отсутствует.
+- CLI требует явное имя модели для `kind=model`; негативный запуск без model name завершился exit code `1`, destination отсутствует.
 - Для `kind=model` добавлена обязательная проверка `simulations` и `errorBoundBb`; приближённый EV без размера выборки и погрешности не может попасть в архив.
 - Добавлена проверка `completedAt`: архив принимает только результаты с корректным ISO timestamp расчёта.
 - `MathQueue.metrics()` добавляет диагностические counts jobs/results/actions по status, provenance kind и EV unit; это read-only сводка для bounded worker и аудита.

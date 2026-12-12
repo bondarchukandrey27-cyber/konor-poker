@@ -9,6 +9,7 @@ if (!sourceArg || !destinationArg || !kindArg || !unitArg) {
 }
 if (!["exact", "solver", "model"].includes(kindArg) || !["bb", "chips"].includes(unitArg)) throw new Error("Invalid compatibility contract");
 if (kindArg === "solver" && (!solverNameArg || !solverVersionArg)) throw new Error("Solver imports require solver-name and solver-version");
+if (kindArg === "model" && !modelArg) throw new Error("Model imports require model name");
 const source = resolve(sourceArg);
 const destination = resolve(destinationArg);
 const files = readdirSync(source).filter((file) => /^v1-[a-z0-9-]+\.json$/i.test(file));
