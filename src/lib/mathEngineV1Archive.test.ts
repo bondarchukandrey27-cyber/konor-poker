@@ -58,4 +58,21 @@ describe("MathResultArchive", () => {
       rmSync(directory, { recursive: true, force: true });
     }
   });
+
+  it("validates a whole reviewed batch before importing it", () => {
+    const directory = mkdtempSync(join(tmpdir(), "sharky-math-archive-"));
+    try {
+      const archive = new MathResultArchive(directory);
+      const batch = archive.saveBatch([
+        { ...result, treeKey: "v1-batch-a" },
+        { ...result, treeKey: "v1-batch-b" },
+      ]);
+      expect(batch.manifest.results).toBe(2);
+      expect(batch.manifest.actions).toBe(2);
+      expect(archive.keys()).toEqual(["v1-batch-a", "v1-batch-b"]);
+      expect(() => archive.saveBatch([{ ...result, treeKey: "v1-batch-a" }])).toThrow("conflicts");
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
 });

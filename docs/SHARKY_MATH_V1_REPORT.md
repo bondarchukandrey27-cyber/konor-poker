@@ -100,6 +100,7 @@ checkpoint записывается во временный JSON и атомар
 - Добавлен mixed weighted control (`scripts/run-math-v1-mixed-control.ts`): `AKs:0.25,AKo:0.5` против `QQ+:0.75`. Два samples (`AsKs`, `AhKd`) дали 2 независимых дерева и 4 действия; архивный аудит `status: ok`, EV `check=-0.25`, `bet=0.10000000149011612` chips, frequencies `0.1/0.9`.
 - Добавлен `buildMathArchiveManifest` (`src/lib/mathEngineV1Manifest.ts`): пакет агрегируется только после `validateMathResult`, проверяет уникальность `treeKey` и отдельно считает results/actions по `kind`, unit и solver version.
 - Добавлен CLI `npm run math:v1:manifest -- <archive-dir>`; на свежем AA/KK архиве он сформировал manifest с 4 solver results, 8 actions, `byUnit.chips=4`, `byKind.solver=4` и одним solver version.
+- `MathResultArchive.saveBatch` теперь выполняет reviewed import: сначала валидирует весь batch и manifest, затем проверяет конфликты tree keys и только после этого пишет результаты; частичный/повторный импорт отклоняется.
 - Existing Rust tests include analytic checkdown EV, exhaustive runout comparisons, cache isolation and batch tree reuse.
 
 Полный `npm run check`, OpenNext build, Cloudflare deploy и массовый GTOpen solve намеренно не запускались на этом этапе: ветка ограничена математической инфраструктурой, а запуск широких деревьев на 8 ГБ RAM небезопасен.

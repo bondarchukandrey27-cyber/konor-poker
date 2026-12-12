@@ -2,6 +2,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { validateMathResult, type MathResult } from "./mathEngineV1";
+import { buildMathArchiveManifest, type MathArchiveManifest } from "./mathEngineV1Manifest";
 
 function safeName(treeKey: string): string {
   if (!/^v1-[a-z0-9-]+$/i.test(treeKey)) throw new Error("Invalid tree key for archive");
@@ -20,6 +21,17 @@ export class MathResultArchive {
     writeFileSync(temporary, `${JSON.stringify(result, null, 2)}\n`, "utf8");
     renameSync(temporary, file);
     return file;
+  }
+
+  /** Validate an entire reviewed batch before writing any result files. */
+  saveBatch(results: MathResult[]): { manifest: MathArchiveManifest; files: string[] } {
+    const manifest = buildMathArchiveManifest(results);
+    const existing = new Set(this.keys());
+    if (manifest.treeKeys.some((treeKey) => existing.has(treeKey))) {
+      throw new Error("Reviewed batch conflicts with existing archive tree key");
+    }
+    const files = results.map((result) => this.save(result));
+    return { manifest, files };
   }
 
   load(treeKey: string): MathResult | null {
