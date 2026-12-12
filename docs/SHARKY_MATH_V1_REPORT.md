@@ -135,7 +135,7 @@ checkpoint записывается во временный JSON и атомар
 2. Сопоставить новые узлы с независимым перебором и обновлять manifest/audit после каждого пакета.
 3. После математической проверки — отдельным review импортировать результаты в архив exact/solver/model; пользовательский training pack не изменять автоматически.
 
-Последний коммит ветки: `30983c7` (`docs: record archive regression quality gate`).
+Последний коммит ветки: `b286b71` (`fix: rollback partial reviewed archive writes`).
 
 ## Сводный статус передачи
 
