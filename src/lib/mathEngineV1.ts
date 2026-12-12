@@ -97,6 +97,7 @@ export function validateMathResult(result: MathResult): void {
   if (result.schemaVersion !== "sharky-math-v1") throw new Error("Unsupported math result schema");
   if (!result.treeKey || !result.solver.name || !result.solver.version) throw new Error("Missing result provenance");
   if (!result.model || result.actions.length === 0) throw new Error("Math result has no model or actions");
+  if (!result.completedAt || !Number.isFinite(Date.parse(result.completedAt))) throw new Error("Invalid completion timestamp");
   if (!Array.isArray(result.assumptions) || result.assumptions.length === 0 || result.assumptions.some((assumption) => typeof assumption !== "string" || assumption.trim() === "")) {
     throw new Error("Math result has no documented assumptions");
   }

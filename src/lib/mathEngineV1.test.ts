@@ -77,6 +77,10 @@ describe("SHARKY Math Engine V1", () => {
     })).toThrow("requires simulations");
   });
 
+  it("requires a valid completion timestamp", () => {
+    expect(() => validateMathResult({ ...result("v1-time"), completedAt: "not-a-date" })).toThrow("completion timestamp");
+  });
+
   it("requeues a failed job without duplicating completed work", () => {
     const queue = new MathQueue(new MemoryCheckpointStore());
     const job = queue.enqueue("v1-retry", 1);

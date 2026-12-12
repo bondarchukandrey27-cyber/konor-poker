@@ -112,6 +112,7 @@ checkpoint записывается во временный JSON и атомар
 - CLI reviewed import теперь принимает необязательные `solver-name solver-version model`; при их указании несовпадение provenance отклоняется. Проверен импорт 4 результатов с контрактом `konor-mtt-solver-service/local-release/dcfr-action-ev`.
 - Негативный CLI-тест с неверной моделью завершился exit code `1`; destination не создан и файлов результата `0`, то есть provenance mismatch не оставляет частичный архив.
 - Для `kind=model` добавлена обязательная проверка `simulations` и `errorBoundBb`; приближённый EV без размера выборки и погрешности не может попасть в архив.
+- Добавлена проверка `completedAt`: архив принимает только результаты с корректным ISO timestamp расчёта.
 - Повторная проверка Rust после завершения adapter/import workflow: `cargo test --manifest-path solver-service/Cargo.toml` — 9 solver tests passed; `cargo build --release --locked` — успешно.
 - Existing Rust tests include analytic checkdown EV, exhaustive runout comparisons, cache isolation and batch tree reuse.
 
