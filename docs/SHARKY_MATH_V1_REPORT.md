@@ -31,11 +31,17 @@ GTOpen CPU-only theoretically compatible with the laptop, but its documented ben
 - action-level provenance consistency;
 - cache replacement by tree key and restart resume.
 
+Для локального worker добавлен Node-only `src/lib/mathEngineV1Persistence.ts`:
+checkpoint записывается во временный JSON и атомарно переименовывается, поэтому
+перезапись не оставляет частичный state. Модуль намеренно не импортируется
+клиентом или Cloudflare browser bundle.
+
 Игровые файлы `MttTrainer.tsx`, `mttFullHands.ts`, `mttPreflopEvGate.ts` не изменялись. UI, Cloudflare, Supabase и production data не изменялись.
 
 ## Проверки
 
 - `npm test -- --run src/lib/mathEngineV1.test.ts`: **4/4 passed**.
+- `npm test -- --run src/lib/mathEngineV1Persistence.test.ts`: **1/1 passed**.
 - `npm run typecheck`: **passed**.
 - `cargo test --manifest-path solver-service/Cargo.toml`: **9 tests passed**.
 - Existing Rust tests include analytic checkdown EV, exhaustive runout comparisons, cache isolation and batch tree reuse.
