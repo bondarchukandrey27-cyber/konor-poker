@@ -119,6 +119,7 @@ checkpoint записывается во временный JSON и атомар
 - `MathQueue.metrics()` добавляет диагностические counts jobs/results/actions по status, provenance kind и EV unit; это read-only сводка для bounded worker и аудита.
 - Повторная проверка Rust после завершения adapter/import workflow: `cargo test --manifest-path solver-service/Cargo.toml` — 9 solver tests passed; `cargo build --release --locked` — успешно.
 - Свежий изолированный CPU-only smoke на текущей ветке: release service поднят только на `127.0.0.1:8787`, `math:v1:range-control` создал 4 независимых solver tree keys/8 действий; `math:v1:manifest` подтвердил `results=4`, `actions=8`, `byKind.solver=4`, `byUnit.chips=4`. Процесс после прогона остановлен.
+- Ограниченный preflight первого полного MTT-дерева (`mtt-20-6-hj-46eedbc16033748f`) показал `1,315,254` nodes, `1,226` boards и оценку пика **10,033 MiB** (solver storage `4,884 MiB`). Это объективно выше 8-ГБ ноутбука; дерево не запускалось, а результат подтверждает необходимость обязательного preflight и дробления/упрощения деревьев.
 - Existing Rust tests include analytic checkdown EV, exhaustive runout comparisons, cache isolation and batch tree reuse.
 
 Полный `npm run check` повторно выполнен после последних изменений: **68 test files / 435 tests passed**, TypeScript без ошибок, localization audit и аудит 10,000 preflop spots прошли. OpenNext build, Cloudflare deploy и массовый GTOpen solve намеренно не запускались на этом этапе: ветка ограничена математической инфраструктурой, а запуск широких деревьев на 8 ГБ RAM небезопасен.

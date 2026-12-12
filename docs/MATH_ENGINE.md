@@ -34,6 +34,11 @@ training pack, UI, Supabase or Cloudflare.
 counts and result/action totals split by provenance kind and EV unit. It does
 not expose private cards or send data to external services.
 
+Resource gate: a representative 20bb/6-max MTT postflop tree was preflighted
+locally at 1,315,254 nodes / 1,226 boards / 10,033 MiB estimated peak. It was
+not solved on the 8-GB laptop; all large trees must pass preflight and be
+reduced or scheduled on a larger machine.
+
 ## Источники
 
 - Исходный префлоп-пак: 10,000 уникальных strategic spots; на последнем аудите все строки имели `evStatus: unavailable`. Это не числовой EV-источник.
