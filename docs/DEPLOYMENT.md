@@ -36,3 +36,10 @@ Cloudflare keeps previous Worker versions. Before a release, record the current 
 ## Telegram settings
 
 The Telegram Worker uses the same permanent URL above for `/start`, `/app`, and its menu button. BotFather must also point Main Mini App and Menu Button to that exact URL. Existing Telegram messages cannot be rewritten; send `/start` again after a URL change.
+# Обязательные правила передачи
+
+Перед публикацией проверь точный Git SHA и убедись, что рабочая ветка не является `main`/production. Production-хостинг — Cloudflare Worker `sharky-mini-app`; постоянный URL: `https://sharky-mini-app.bondarchukandrey27.workers.dev/play`. Netlify не используется для новых выпусков.
+
+Не коммить `.env.local`, `.dev.vars`, токены, дампы Supabase, пользовательские данные и большие локальные архивы. Перед deploy должны пройти typecheck, тесты, localization/preflop audits и проверка сборки. Для Windows/OpenNext при ошибке временной директории задайте `TEMP` и `TMP` на writable `.open-next-tmp`, затем повторите `npm run cf:build`/`npm run cf:deploy`.
+
+Каждый выпуск должен содержать rollback Cloudflare Version ID и проверку, что опубликованный build stamp соответствует reviewed commit. Изменения Supabase, Telegram Mini App URL и production secrets требуют отдельного подтверждения владельца.
