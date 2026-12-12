@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+import type { MttFullHandScript } from './mttFullHands'
+import { replayRecordedMttBotAction, rewindMttHandBeforeRecordedActions } from './mttHandSim'
 import { exactMttFullHandPreflopEv, followsRecordedMttAction, nextMttFullHandSolverStep, pickUnseenMttFullHandPreflopEvNode } from './mttFullHands'
 
 describe('precomputed MTT solver lines', () => {
@@ -75,13 +78,39 @@ describe('precomputed MTT solver lines', () => {
     expect(result.nextIndex).toBe(1)
   })
 
-  it('reuses terminal EV only for the exact archived cards and action-history depth', () => {
-    const ev = { source: 'terminal-all-in-equity', unit: 'bb', convention: 'incremental-from-decision', actions: ['call', 'fold'], frequencies: [1, 0], action_evs: [0.5, 0], best_ev: 0.5, action_ev_losses: [0, 0.5], pot: 8, call_cost: 2, uncalled_return: 0, showdown_pot: 10, equity: 0.25, rounding_error_bound_bb: 0.001, node_key: 'exact', range_type: 'gto', includesICM: false, includesFoldedCardBunching: false } as const
-    const state = { hero: 'BB', toAct: 1, actionHistory: [{ position: 'UTG' }], seats: [{ position: 'BB', cards: [{ rank: 'A', suit: 'h' }, { rank: 'J', suit: 'h' }] }] }
-    const script = { preflop: { decisions: [{ state, ev } as any] } } as any
-    const exact = { ...state, seats: [{ position: 'BB', cards: [{ rank: 'J', suit: 'h' }, { rank: 'A', suit: 'h' }] }] }
-    expect(exactMttFullHandPreflopEv(script, exact as any)?.node_key).toBe('exact')
-    expect(exactMttFullHandPreflopEv(script, { ...exact, actionHistory: [] } as any)).toBeUndefined()
+  it('reuses archived EV only for the same public decision and hero cards', () => {
+    const script = JSON.parse(readFileSync('public/mtt-full-hands/mtt-10-8-bb-9a1e5886f8399146.json', 'utf8')) as MttFullHandScript
+    const target = script.preflop.decisions[0]
+    const exact = structuredClone(target.state)
+    expect(exactMttFullHandPreflopEv(script, exact)).toEqual(target.ev)
+    exact.seats[exact.toAct!].cards.reverse()
+    expect(exactMttFullHandPreflopEv(script, exact)).toEqual(target.ev)
+
+    const altered = [
+      (s: typeof exact) => { s.actionHistory[0].amount += 1 },
+      (s: typeof exact) => { s.actionHistory[0].action = 'call' },
+      (s: typeof exact) => { s.actionHistory.pop() },
+      (s: typeof exact) => { s.pot += 1 },
+      (s: typeof exact) => { s.seats[0].remainingStack += 1 },
+      (s: typeof exact) => { s.seats[0].folded = true },
+      (s: typeof exact) => { s.seats[exact.toAct!].cards[0] = { rank: '2', suit: 'c' } },
+      (s: typeof exact) => { s.ended = true },
+    ]
+    for (const mutate of altered) {
+      const state = structuredClone(exact)
+      mutate(state)
+      expect(exactMttFullHandPreflopEv(script, state)).toBeUndefined()
+    }
+    // The evaluator must not depend on private opponent cards.
+    const hidden = structuredClone(exact)
+    hidden.seats[0].cards = [{ rank: '2', suit: 'c' }, { rank: '3', suit: 'd' }]
+    expect(exactMttFullHandPreflopEv(script, hidden)).toEqual(target.ev)
+
+    let replay = rewindMttHandBeforeRecordedActions(target.state)
+    for (const [i, record] of target.state.actionHistory.entries()) {
+      replay = replayRecordedMttBotAction(replay, record, target.state.actionHistory[i + 1]?.position ?? target.state.hero)
+    }
+    expect(exactMttFullHandPreflopEv(script, replay)).toEqual(target.ev)
   })
 
   it('selects an unseen exact node deterministically and reports archive exhaustion', () => {
