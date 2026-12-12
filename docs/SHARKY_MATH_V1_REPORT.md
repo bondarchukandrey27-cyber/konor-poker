@@ -49,6 +49,10 @@ path traversal. Архив не подключён к пользовательс
 локально запущенный solver-service, ограничивает RAM через environment variables
 и пишет результат только в `work/math-v1-archive` (этот каталог не коммитится).
 
+`npm run math:v1:audit -- <archive-dir>` выполняет read-only проверку архива:
+schema, provenance, уникальность действий и конечность EV. Он не пересчитывает
+EV и не заменяет независимые solver/equity тесты.
+
 Control-run выполнен с архивом в системном Temp: создан `v1-19a84551.json`,
 сохранены 2 EV-действия hero seat, provenance `kind=solver`. Событие
 оппонента без action EV намеренно исключено; оно не объявляется рассчитанным.
