@@ -15,7 +15,7 @@ for (const file of files) {
   if (!Array.isArray(result.actions) || result.actions.length === 0) throw new Error(`${file}: no actions`);
   const keys = new Set();
   for (const action of result.actions) {
-    if (!action.action || keys.has(action.action) || !Number.isFinite(action.evBb)) throw new Error(`${file}: invalid action`);
+    if (!action.action || keys.has(action.action) || !Number.isFinite(action.ev)) throw new Error(`${file}: invalid action`);
     if (action.kind !== result.kind) throw new Error(`${file}: mixed provenance`);
     keys.add(action.action);
     actions += 1;

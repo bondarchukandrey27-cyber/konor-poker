@@ -10,7 +10,7 @@ export type MathResultKind = "exact" | "solver" | "model";
 
 export interface ActionEv {
   action: string;
-  evBb: number;
+  ev: number;
   kind: MathResultKind;
 }
 
@@ -102,7 +102,7 @@ export function validateMathResult(result: MathResult): void {
   const actions = new Set<string>();
   for (const action of result.actions) {
     if (!action.action || actions.has(action.action)) throw new Error("Duplicate or empty action");
-    if (!Number.isFinite(action.evBb)) throw new Error("Non-finite EV");
+    if (!Number.isFinite(action.ev)) throw new Error("Non-finite EV");
     if (action.kind !== result.kind) throw new Error("Action provenance differs from result");
     actions.add(action.action);
   }

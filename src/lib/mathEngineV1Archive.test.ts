@@ -14,7 +14,7 @@ const result = {
   simulations: null,
   errorBoundBb: null,
   assumptions: ["fixed tree"],
-  actions: [{ action: "river:0:AsAc:check:0", evBb: 1.5, kind: "solver" as const }],
+  actions: [{ action: "river:0:AsAc:check:0", ev: 1.5, kind: "solver" as const }],
   completedAt: new Date(0).toISOString(),
 };
 
@@ -25,7 +25,7 @@ describe("MathResultArchive", () => {
       const archive = new MathResultArchive(directory);
       expect(archive.save(result)).toContain("v1-control.json");
       expect(archive.keys()).toEqual(["v1-control"]);
-      expect(archive.load("v1-control")?.actions[0].evBb).toBe(1.5);
+      expect(archive.load("v1-control")?.actions[0].ev).toBe(1.5);
     } finally {
       rmSync(directory, { recursive: true, force: true });
     }

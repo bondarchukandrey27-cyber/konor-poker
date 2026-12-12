@@ -45,12 +45,12 @@ export function canonicalizeBatchHand(batch: SolverBatchHand, metadata: Canonica
       throw new Error(`Decision ${decisionIndex} has incomplete action EVs`);
     }
     decision.actions.forEach((action, actionIndex) => {
-      const evBb = decision.action_evs![actionIndex];
-      if (!Number.isFinite(evBb)) throw new Error(`Decision ${decisionIndex} has non-finite action EV`);
+      const ev = decision.action_evs![actionIndex];
+      if (!Number.isFinite(ev)) throw new Error(`Decision ${decisionIndex} has non-finite action EV`);
       const sizing = action.amount_to == null ? "" : `:${action.amount_to}`;
       actions.push({
         action: `${decision.street ?? "unknown"}:${decision.player ?? "?"}:${decision.combo ?? "?"}:${action.kind}${sizing}:${actionIndex}`,
-        evBb,
+        ev,
         kind: metadata.kind,
       });
     });

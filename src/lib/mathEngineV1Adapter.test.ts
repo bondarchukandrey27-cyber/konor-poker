@@ -34,7 +34,7 @@ describe("SolverHttpAdapter", () => {
     const result = await adapter.batchCanonical({ config_toml: "[tree]", samples: [] }, {
       treeKey: "v1-control", solverName: "test", solverVersion: "1", model: "dcfr", kind: "solver", unit: "chips", simulations: null, errorBoundBb: null, assumptions: [],
     });
-    expect(result.actions[0].evBb).toBe(1.5);
+    expect(result.actions[0].ev).toBe(1.5);
   });
 
   it("canonicalizes a multi-hand batch independently", async () => {
