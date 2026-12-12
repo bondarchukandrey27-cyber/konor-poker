@@ -108,6 +108,7 @@ checkpoint записывается во временный JSON и атомар
 - `MathResultArchive.saveBatch` теперь выполняет reviewed import: сначала валидирует весь batch и manifest, затем проверяет конфликты tree keys и только после этого пишет результаты; частичный/повторный импорт отклоняется.
 - Добавлен `assertMathImportCompatible`: reviewed import может явно требовать один `kind`, одну EV-единицу и при необходимости конкретную версию solver; смешение Exact/Solver/Model, `bb/chips` или solver provenance отклоняется до записи.
 - Добавлен CLI `npm run math:v1:import-reviewed -- <source> <destination> <kind> <unit>`. Полный локальный прогон перенёс 4 solver results/8 actions в отдельный архив, исходник не изменился, destination прошёл `math:v1:audit` со статусом `ok`.
+- Reviewed batch import теперь атомарно сохраняет `manifest.json` рядом с результатами; тест подтверждает наличие и schema version манифеста в destination archive.
 - CLI reviewed import теперь принимает необязательные `solver-name solver-version model`; при их указании несовпадение provenance отклоняется. Проверен импорт 4 результатов с контрактом `konor-mtt-solver-service/local-release/dcfr-action-ev`.
 - Негативный CLI-тест с неверной моделью завершился exit code `1`; destination не создан и файлов результата `0`, то есть provenance mismatch не оставляет частичный архив.
 - Для `kind=model` добавлена обязательная проверка `simulations` и `errorBoundBb`; приближённый EV без размера выборки и погрешности не может попасть в архив.

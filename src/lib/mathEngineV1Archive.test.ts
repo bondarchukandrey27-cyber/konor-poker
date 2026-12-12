@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -70,6 +70,8 @@ describe("MathResultArchive", () => {
       expect(batch.manifest.results).toBe(2);
       expect(batch.manifest.actions).toBe(2);
       expect(archive.keys()).toEqual(["v1-batch-a", "v1-batch-b"]);
+      expect(existsSync(join(directory, "manifest.json"))).toBe(true);
+      expect(JSON.parse(readFileSync(join(directory, "manifest.json"), "utf8")).schemaVersion).toBe("sharky-math-v1-manifest");
       expect(() => archive.saveBatch([{ ...result, treeKey: "v1-batch-a" }])).toThrow("conflicts");
     } finally {
       rmSync(directory, { recursive: true, force: true });

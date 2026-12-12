@@ -32,6 +32,9 @@ export class MathResultArchive {
       throw new Error("Reviewed batch conflicts with existing archive tree key");
     }
     const files = results.map((result) => this.save(result));
+    const manifestTemp = join(this.directory, ".manifest.tmp");
+    writeFileSync(manifestTemp, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
+    renameSync(manifestTemp, join(this.directory, "manifest.json"));
     return { manifest, files };
   }
 
