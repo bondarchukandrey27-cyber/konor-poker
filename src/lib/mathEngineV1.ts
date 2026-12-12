@@ -175,6 +175,18 @@ export class MathQueue {
     return { ...job };
   }
 
+  async processNext(executor: (job: MathJob) => Promise<MathResult>): Promise<MathJob | null> {
+    const job = this.next();
+    if (!job) return null;
+    try {
+      const result = await executor(job);
+      this.complete(job.id, result);
+    } catch (error) {
+      this.fail(job.id, error instanceof Error ? error.message : String(error));
+    }
+    return this.jobs.find((item) => item.id === job.id) ?? null;
+  }
+
   getResult(treeKey: string): MathResult | null {
     return this.results.find((result) => result.treeKey === treeKey) ?? null;
   }
