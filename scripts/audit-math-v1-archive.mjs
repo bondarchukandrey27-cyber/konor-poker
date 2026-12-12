@@ -14,6 +14,12 @@ for (const file of files) {
   if (!['bb', 'chips'].includes(result.unit)) throw new Error(`${file}: invalid EV unit`);
   if (!Array.isArray(result.actions) || result.actions.length === 0) throw new Error(`${file}: no actions`);
   const keys = new Set();
+  const frequencies = result.actions.map((action) => action.frequency ?? null);
+  const hasFrequency = frequencies.some((frequency) => frequency !== null);
+  if (hasFrequency && frequencies.some((frequency) => frequency === null)) throw new Error(`${file}: partial frequency mix`);
+  if (hasFrequency && Math.abs(frequencies.reduce((sum, frequency) => sum + frequency, 0) - 1) > 0.0001) {
+    throw new Error(`${file}: frequencies do not sum to one`);
+  }
   for (const action of result.actions) {
     if (!action.action || keys.has(action.action) || !Number.isFinite(action.ev)) throw new Error(`${file}: invalid action`);
     if (action.frequency !== null && (!Number.isFinite(action.frequency) || action.frequency < 0 || action.frequency > 1)) throw new Error(`${file}: invalid frequency`);
