@@ -33,6 +33,7 @@ GTOpen CPU-only theoretically compatible with the laptop, but its documented ben
 - bounded retry for failed jobs, without retrying completed trees.
 - one-job worker operation that checkpoints success or failure around a solver executor.
 - MathResult теперь требует явную единицу EV (`bb` или `chips`) и отклоняет невалидные или смешанные результаты.
+- После перехода на поле `ev` повторный control→archive→audit цикл завершился `status: ok`: 1 result и 2 actions.
 
 Добавлен Node-only `src/lib/mathEngineV1Adapter.ts`: он вызывает существующие
 `/preflight` и `/batch`, применяет timeout, сохраняет HTTP-ошибки без тела
