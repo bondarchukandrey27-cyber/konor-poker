@@ -50,6 +50,7 @@ checkpoint записывается во временный JSON и атомар
 - `npm run typecheck`: **passed**.
 - `cargo test --manifest-path solver-service/Cargo.toml`: **9 tests passed**.
 - `cargo build --release --locked --manifest-path solver-service/Cargo.toml`: **passed** in 1.99s using the existing CPU-compatible Rust service.
+- Local HTTP smoke: `/health` returned `ok`/`postflop-dcfr-rust`; a minimal river preflight returned 9 nodes, 1 board and estimated peak `268435584` bytes under a 512 MiB service limit. The process was stopped after the check.
 - Existing Rust tests include analytic checkdown EV, exhaustive runout comparisons, cache isolation and batch tree reuse.
 
 Полный `npm run check`, OpenNext build, Cloudflare deploy и массовый GTOpen solve намеренно не запускались на этом этапе: ветка ограничена математической инфраструктурой, а запуск широких деревьев на 8 ГБ RAM небезопасен.
