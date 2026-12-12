@@ -49,6 +49,19 @@ describe("SHARKY Math Engine V1", () => {
     expect(() => validateMathResult({ ...result("v1-test"), actions: [{ action: "fold", ev: 0, kind: "model", frequency: null }] })).toThrow();
   });
 
+  it("requires complete frequencies to sum to one", () => {
+    expect(() => validateMathResult({ ...result("v1-frequency"), actions: [
+      { action: "fold", ev: 0, kind: "exact", frequency: 0.2 },
+      { action: "call", ev: 1, kind: "exact", frequency: 0.2 },
+      { action: "raise", ev: 2, kind: "exact", frequency: 0.2 },
+    ] })).toThrow("sum to one");
+    expect(() => validateMathResult({ ...result("v1-frequency-ok"), actions: [
+      { action: "fold", ev: 0, kind: "exact", frequency: 0.2 },
+      { action: "call", ev: 1, kind: "exact", frequency: 0.3 },
+      { action: "raise", ev: 2, kind: "exact", frequency: 0.5 },
+    ] })).not.toThrow();
+  });
+
   it("requeues a failed job without duplicating completed work", () => {
     const queue = new MathQueue(new MemoryCheckpointStore());
     const job = queue.enqueue("v1-retry", 1);

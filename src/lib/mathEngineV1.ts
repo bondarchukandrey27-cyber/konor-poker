@@ -105,6 +105,12 @@ export function validateMathResult(result: MathResult): void {
     throw new Error("Invalid error bound");
   }
   const actions = new Set<string>();
+  const frequencies = result.actions.map((action) => action.frequency);
+  const hasFrequency = frequencies.some((frequency) => frequency !== null);
+  if (hasFrequency && frequencies.some((frequency) => frequency === null)) throw new Error("Partial action frequencies");
+  if (hasFrequency && Math.abs(frequencies.reduce<number>((sum, frequency) => sum + (frequency ?? 0), 0) - 1) > 0.0001) {
+    throw new Error("Action frequencies must sum to one");
+  }
   for (const action of result.actions) {
     if (!action.action || actions.has(action.action)) throw new Error("Duplicate or empty action");
     if (!Number.isFinite(action.ev)) throw new Error("Non-finite EV");
