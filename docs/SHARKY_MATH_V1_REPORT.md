@@ -31,6 +31,10 @@ GTOpen CPU-only theoretically compatible with the laptop, but its documented ben
 - action-level provenance consistency;
 - cache replacement by tree key and restart resume.
 
+Добавлен Node-only `src/lib/mathEngineV1Adapter.ts`: он вызывает существующие
+`/preflight` и `/batch`, применяет timeout, сохраняет HTTP-ошибки без тела
+запроса и не отправляет batch, пока RAM admission не разрешит дерево.
+
 Для локального worker добавлен Node-only `src/lib/mathEngineV1Persistence.ts`:
 checkpoint записывается во временный JSON и атомарно переименовывается, поэтому
 перезапись не оставляет частичный state. Модуль намеренно не импортируется
@@ -42,6 +46,7 @@ checkpoint записывается во временный JSON и атомар
 
 - `npm test -- --run src/lib/mathEngineV1.test.ts`: **4/4 passed**.
 - `npm test -- --run src/lib/mathEngineV1Persistence.test.ts`: **1/1 passed**.
+- `npm test -- --run src/lib/mathEngineV1Adapter.test.ts`: **3/3 passed**.
 - `npm run typecheck`: **passed**.
 - `cargo test --manifest-path solver-service/Cargo.toml`: **9 tests passed**.
 - `cargo build --release --locked --manifest-path solver-service/Cargo.toml`: **passed** in 1.99s using the existing CPU-compatible Rust service.
