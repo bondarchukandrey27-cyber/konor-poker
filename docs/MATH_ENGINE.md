@@ -1,5 +1,18 @@
 # Математический движок и ограничения
 
+## Math Engine V1 boundary
+
+`src/lib/mathEngineV1.ts` is the provenance-first orchestration boundary. It
+creates stable tree keys, deduplicates jobs, persists a checkpoint, resumes
+after restart, caches one validated result per tree and requires every legal
+action in a result to carry the same provenance. It intentionally does not
+claim to be a solver and is not connected to the UI in this branch.
+
+The result schema stores solver name/version, exact/solver/model kind,
+simulation count, error bound, assumptions and all action EVs. A result with a
+missing action, non-finite number, duplicate action or mixed provenance is
+rejected before it can enter the cache.
+
 ## Источники
 
 - Исходный префлоп-пак: 10,000 уникальных strategic spots; на последнем аудите все строки имели `evStatus: unavailable`. Это не числовой EV-источник.

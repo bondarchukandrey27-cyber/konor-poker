@@ -1,0 +1,54 @@
+# SHARKY Math Engine V1 — отчёт
+
+Дата: 2026-12-13  
+База: `fc42a9e`  
+Ветка: `codex/sharky-math-v1`
+
+## Исследование
+
+### Текущий Rust-сервис
+
+`solver-service` — локальный Axum HTTP-сервис над MIT-движком `ucsandman/postflop`, закреплённым на commit `5fc7ee3d...`. Он поддерживает preflight оценки дерева, DCFR-сессии, batch hand processing, action EV cache, ограничение параллельных расчётов и оценку пикового потребления памяти. Existing tests cover exhaustive river/flop/turn checkdown controls and action-EV consistency.
+
+### GTOpen
+
+Публичный репозиторий MatthewPDingle/GTOpen распространяется под Apache-2.0. Он предлагает CPU/CUDA heads-up postflop CFR, multiway preflop lab для 2–9 игроков, ICM, side pots и экспорт результатов через локальный web UI/сохранения. Community training dataset публикуется отдельно под CC BY 4.0. Код и данные GTOpen в SHARKY не копировались.
+
+GTOpen CPU-only theoretically compatible with the laptop, but its documented benchmark is for a much stronger RTX 3090. With i7-8550U, 8 GB RAM and MX150, only minimal trees and one foreground job are safe. Large flop trees or broad batch solves must be rejected by a memory preflight rather than started blindly.
+
+### Архитектурное решение
+
+Не заменять текущий Rust engine и не подключать GTOpen напрямую к Telegram/Cloudflare. Рекомендуемый путь: локальный worker/CLI adapter → canonical `MathResult` → durable queue/checkpoint/cache → reviewed import into the existing archive. Every imported result must retain solver, version, method, simulation count, error bound and assumptions. Chart frequencies remain separate from EV.
+
+## Реализовано
+
+Добавлен независимый `src/lib/mathEngineV1.ts`:
+
+- stable deterministic tree keys;
+- `MathQueue` with priority, deduplication, running/completed/failed states;
+- checkpoint abstraction and in-memory implementation for tests;
+- validated exact/solver/model result schema;
+- action-level provenance consistency;
+- cache replacement by tree key and restart resume.
+
+Игровые файлы `MttTrainer.tsx`, `mttFullHands.ts`, `mttPreflopEvGate.ts` не изменялись. UI, Cloudflare, Supabase и production data не изменялись.
+
+## Проверки
+
+- `npm test -- --run src/lib/mathEngineV1.test.ts`: **4/4 passed**.
+- `npm run typecheck`: **passed**.
+- `cargo test --manifest-path solver-service/Cargo.toml`: **9 tests passed**.
+- Existing Rust tests include analytic checkdown EV, exhaustive runout comparisons, cache isolation and batch tree reuse.
+
+Полный `npm run check`, OpenNext build, Cloudflare deploy и массовый GTOpen solve намеренно не запускались на этом этапе: ветка ограничена математической инфраструктурой, а запуск широких деревьев на 8 ГБ RAM небезопасен.
+
+## Результаты и ограничения
+
+Числовые новые EV не выдумывались и не добавлялись в тренировочные данные. Exact archive SHARKY по-прежнему содержит 50 terminal nodes; исходный пакет 10,000 строк остаётся chart-only там, где нет provenance EV. GTOpen не клонировался и не собирался в репозитории, поэтому совместимость подтверждена аудитом документации, а не локальным build.
+
+## Следующий этап
+
+1. Добавить отдельный CLI adapter к выбранному solver, не меняя UI.
+2. Реализовать file-backed checkpoint и bounded worker с RAM preflight.
+3. Рассчитать минимальные контрольные trees и сверить их независимым перебором.
+4. Только после review импортировать результаты в отдельный архив exact/solver/model.

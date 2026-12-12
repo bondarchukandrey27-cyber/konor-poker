@@ -1,0 +1,161 @@
+/**
+ * SHARKY Math Engine V1 boundary.
+ *
+ * This module deliberately does not solve poker trees. It provides the
+ * durable, provenance-first contract around an external solver or a
+ * documented model so chart frequencies can never be mistaken for EV.
+ */
+
+export type MathResultKind = "exact" | "solver" | "model";
+
+export interface ActionEv {
+  action: string;
+  evBb: number;
+  kind: MathResultKind;
+}
+
+export interface MathResult {
+  schemaVersion: "sharky-math-v1";
+  treeKey: string;
+  solver: { name: string; version: string };
+  kind: MathResultKind;
+  model: string;
+  simulations: number | null;
+  errorBoundBb: number | null;
+  assumptions: string[];
+  actions: ActionEv[];
+  completedAt: string;
+}
+
+export interface MathJob {
+  id: string;
+  treeKey: string;
+  priority: number;
+  status: "queued" | "running" | "completed" | "failed";
+  attempts: number;
+  updatedAt: string;
+  error?: string;
+}
+
+export interface CheckpointStore {
+  load(): { jobs: MathJob[]; results: MathResult[] } | null;
+  save(state: { jobs: MathJob[]; results: MathResult[] }): void;
+}
+
+export class MemoryCheckpointStore implements CheckpointStore {
+  private state: { jobs: MathJob[]; results: MathResult[] } | null = null;
+
+  load() {
+    return this.state;
+  }
+
+  save(state: { jobs: MathJob[]; results: MathResult[] }) {
+    this.state = structuredClone(state);
+  }
+}
+
+function stableKey(value: unknown): string {
+  return JSON.stringify(value, Object.keys((value ?? {}) as object).sort());
+}
+
+function hash(value: string): string {
+  let result = 2166136261;
+  for (let i = 0; i < value.length; i += 1) {
+    result ^= value.charCodeAt(i);
+    result = Math.imul(result, 16777619);
+  }
+  return (result >>> 0).toString(16).padStart(8, "0");
+}
+
+export function makeTreeKey(input: Record<string, unknown>): string {
+  return `v1-${hash(stableKey(input))}`;
+}
+
+export function validateMathResult(result: MathResult): void {
+  if (result.schemaVersion !== "sharky-math-v1") throw new Error("Unsupported math result schema");
+  if (!result.treeKey || !result.solver.name || !result.solver.version) throw new Error("Missing result provenance");
+  if (!result.model || result.actions.length === 0) throw new Error("Math result has no model or actions");
+  if (result.simulations !== null && (!Number.isInteger(result.simulations) || result.simulations < 0)) {
+    throw new Error("Invalid simulation count");
+  }
+  if (result.errorBoundBb !== null && (!Number.isFinite(result.errorBoundBb) || result.errorBoundBb < 0)) {
+    throw new Error("Invalid error bound");
+  }
+  const actions = new Set<string>();
+  for (const action of result.actions) {
+    if (!action.action || actions.has(action.action)) throw new Error("Duplicate or empty action");
+    if (!Number.isFinite(action.evBb)) throw new Error("Non-finite EV");
+    if (action.kind !== result.kind) throw new Error("Action provenance differs from result");
+    actions.add(action.action);
+  }
+}
+
+export class MathQueue {
+  private jobs: MathJob[];
+  private results: MathResult[];
+
+  constructor(private readonly store: CheckpointStore = new MemoryCheckpointStore()) {
+    const saved = store.load();
+    this.jobs = saved?.jobs ?? [];
+    this.results = saved?.results ?? [];
+  }
+
+  enqueue(treeKey: string, priority = 0): MathJob {
+    const existing = this.jobs.find((job) => job.treeKey === treeKey && job.status !== "failed");
+    if (existing) return { ...existing };
+    const job: MathJob = {
+      id: `job-${hash(`${treeKey}:${this.jobs.length}`)}`,
+      treeKey,
+      priority,
+      status: "queued",
+      attempts: 0,
+      updatedAt: new Date().toISOString(),
+    };
+    this.jobs.push(job);
+    this.persist();
+    return { ...job };
+  }
+
+  next(): MathJob | null {
+    const job = [...this.jobs]
+      .filter((item) => item.status === "queued")
+      .sort((a, b) => b.priority - a.priority || a.updatedAt.localeCompare(b.updatedAt))[0];
+    if (!job) return null;
+    job.status = "running";
+    job.attempts += 1;
+    job.updatedAt = new Date().toISOString();
+    this.persist();
+    return { ...job };
+  }
+
+  complete(jobId: string, result: MathResult): void {
+    validateMathResult(result);
+    const job = this.jobs.find((item) => item.id === jobId);
+    if (!job || job.treeKey !== result.treeKey) throw new Error("Unknown or mismatched math job");
+    job.status = "completed";
+    job.updatedAt = new Date().toISOString();
+    this.results = [...this.results.filter((item) => item.treeKey !== result.treeKey), result];
+    this.persist();
+  }
+
+  fail(jobId: string, error: string): void {
+    const job = this.jobs.find((item) => item.id === jobId);
+    if (!job) throw new Error("Unknown math job");
+    job.status = "failed";
+    job.error = error;
+    job.updatedAt = new Date().toISOString();
+    this.persist();
+  }
+
+  getResult(treeKey: string): MathResult | null {
+    return this.results.find((result) => result.treeKey === treeKey) ?? null;
+  }
+
+  snapshot() {
+    return { jobs: this.jobs.map((job) => ({ ...job })), results: [...this.results] };
+  }
+
+  private persist() {
+    this.store.save(this.snapshot());
+  }
+}
