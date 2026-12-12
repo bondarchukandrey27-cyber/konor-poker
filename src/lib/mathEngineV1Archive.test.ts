@@ -1,0 +1,43 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { MathResultArchive } from "./mathEngineV1Archive";
+
+const result = {
+  schemaVersion: "sharky-math-v1" as const,
+  treeKey: "v1-control" as const,
+  solver: { name: "test", version: "1" },
+  kind: "solver" as const,
+  model: "dcfr",
+  simulations: null,
+  errorBoundBb: null,
+  assumptions: ["fixed tree"],
+  actions: [{ action: "river:0:AsAc:check:0", evBb: 1.5, kind: "solver" as const }],
+  completedAt: new Date(0).toISOString(),
+};
+
+describe("MathResultArchive", () => {
+  it("writes, validates and reloads a result", () => {
+    const directory = mkdtempSync(join(tmpdir(), "sharky-math-archive-"));
+    try {
+      const archive = new MathResultArchive(directory);
+      expect(archive.save(result)).toContain("v1-control.json");
+      expect(archive.keys()).toEqual(["v1-control"]);
+      expect(archive.load("v1-control")?.actions[0].evBb).toBe(1.5);
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  it("rejects path traversal and invalid archive data", () => {
+    const directory = mkdtempSync(join(tmpdir(), "sharky-math-archive-"));
+    try {
+      const archive = new MathResultArchive(directory);
+      expect(() => archive.load("../../secrets")).toThrow();
+      expect(() => archive.save({ ...result, actions: [] })).toThrow();
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+});
