@@ -41,4 +41,21 @@ describe("MathResultArchive", () => {
       rmSync(directory, { recursive: true, force: true });
     }
   });
+
+  it("does not archive partial or non-normalized action mixes", () => {
+    const directory = mkdtempSync(join(tmpdir(), "sharky-math-archive-"));
+    try {
+      const archive = new MathResultArchive(directory);
+      expect(() => archive.save({ ...result, treeKey: "v1-partial", actions: [
+        { action: "river:0:AsAc:check:0", ev: 1, kind: "solver", frequency: 0.5 },
+        { action: "river:0:AsAc:bet:1", ev: 2, kind: "solver", frequency: null },
+      ] })).toThrow("Partial action frequencies");
+      expect(() => archive.save({ ...result, treeKey: "v1-unnormalized", actions: [
+        { action: "river:0:AsAc:check:0", ev: 1, kind: "solver", frequency: 0.2 },
+        { action: "river:0:AsAc:bet:1", ev: 2, kind: "solver", frequency: 0.2 },
+      ] })).toThrow("sum to one");
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
 });
