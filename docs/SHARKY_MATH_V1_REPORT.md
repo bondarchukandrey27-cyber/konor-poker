@@ -103,6 +103,7 @@ checkpoint записывается во временный JSON и атомар
 - Добавлен CLI `npm run math:v1:manifest -- <archive-dir>`; на свежем AA/KK архиве он сформировал manifest с 4 solver results, 8 actions, `byUnit.chips=4`, `byKind.solver=4` и одним solver version.
 - `MathResultArchive.saveBatch` теперь выполняет reviewed import: сначала валидирует весь batch и manifest, затем проверяет конфликты tree keys и только после этого пишет результаты; частичный/повторный импорт отклоняется.
 - Добавлен `assertMathImportCompatible`: reviewed import может явно требовать один `kind`, одну EV-единицу и при необходимости конкретную версию solver; смешение Exact/Solver/Model, `bb/chips` или solver provenance отклоняется до записи.
+- Добавлен CLI `npm run math:v1:import-reviewed -- <source> <destination> <kind> <unit>`. Полный локальный прогон перенёс 4 solver results/8 actions в отдельный архив, исходник не изменился, destination прошёл `math:v1:audit` со статусом `ok`.
 - Existing Rust tests include analytic checkdown EV, exhaustive runout comparisons, cache isolation and batch tree reuse.
 
 Полный `npm run check`, OpenNext build, Cloudflare deploy и массовый GTOpen solve намеренно не запускались на этом этапе: ветка ограничена математической инфраструктурой, а запуск широких деревьев на 8 ГБ RAM небезопасен.

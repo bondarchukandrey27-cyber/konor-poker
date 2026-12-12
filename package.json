@@ -40,6 +40,7 @@
     ,"math:v1:strategy-control": "vite-node --config vitest.config.ts scripts/run-math-v1-strategy-control.ts"
     ,"math:v1:mixed-control": "vite-node --config vitest.config.ts scripts/run-math-v1-mixed-control.ts"
     ,"math:v1:manifest": "vite-node --config vitest.config.ts scripts/build-math-v1-manifest.ts"
+    ,"math:v1:import-reviewed": "vite-node --config vitest.config.ts scripts/import-math-v1-reviewed.ts"
     ,"math:v1:audit": "node scripts/audit-math-v1-archive.mjs"
   },
   "dependencies": {
