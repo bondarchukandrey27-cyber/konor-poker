@@ -37,6 +37,7 @@
     ,"math:v1:control": "vite-node --config vitest.config.ts scripts/run-math-v1-control.ts"
     ,"math:v1:range-control": "vite-node --config vitest.config.ts scripts/run-math-v1-range-control.ts"
     ,"math:v1:weighted-control": "vite-node --config vitest.config.ts scripts/run-math-v1-weighted-control.ts"
+    ,"math:v1:strategy-control": "vite-node --config vitest.config.ts scripts/run-math-v1-strategy-control.ts"
     ,"math:v1:audit": "node scripts/audit-math-v1-archive.mjs"
   },
   "dependencies": {
