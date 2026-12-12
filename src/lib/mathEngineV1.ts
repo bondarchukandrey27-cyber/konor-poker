@@ -42,6 +42,22 @@ export interface CheckpointStore {
   save(state: { jobs: MathJob[]; results: MathResult[] }): void;
 }
 
+export interface MathBudget {
+  availableRamBytes: number;
+  reserveBytes: number;
+  estimatedPeakBytes: number;
+}
+
+/** Admission control for a local solver worker; never starts an unsafe tree. */
+export function canStartSolve(budget: MathBudget): boolean {
+  if (![budget.availableRamBytes, budget.reserveBytes, budget.estimatedPeakBytes].every(Number.isFinite)) {
+    return false;
+  }
+  return budget.estimatedPeakBytes >= 0
+    && budget.reserveBytes >= 0
+    && budget.estimatedPeakBytes + budget.reserveBytes <= budget.availableRamBytes;
+}
+
 export class MemoryCheckpointStore implements CheckpointStore {
   private state: { jobs: MathJob[]; results: MathResult[] } | null = null;
 

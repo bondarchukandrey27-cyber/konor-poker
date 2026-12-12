@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MathQueue, MemoryCheckpointStore, makeTreeKey, validateMathResult } from "./mathEngineV1";
+import { canStartSolve, MathQueue, MemoryCheckpointStore, makeTreeKey, validateMathResult } from "./mathEngineV1";
 
 const result = (treeKey: string) => ({
   schemaVersion: "sharky-math-v1" as const,
@@ -45,5 +45,11 @@ describe("SHARKY Math Engine V1", () => {
 
   it("rejects a result whose action provenance does not match", () => {
     expect(() => validateMathResult({ ...result("v1-test"), actions: [{ action: "fold", evBb: 0, kind: "model" }] })).toThrow();
+  });
+
+  it("blocks a tree that would exceed the local RAM budget", () => {
+    expect(canStartSolve({ availableRamBytes: 8_000, reserveBytes: 2_000, estimatedPeakBytes: 5_000 })).toBe(true);
+    expect(canStartSolve({ availableRamBytes: 8_000, reserveBytes: 2_000, estimatedPeakBytes: 6_001 })).toBe(false);
+    expect(canStartSolve({ availableRamBytes: 8_000, reserveBytes: 2_000, estimatedPeakBytes: Number.NaN })).toBe(false);
   });
 });
