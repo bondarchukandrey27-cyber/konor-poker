@@ -22,6 +22,7 @@ const result = (treeKey: string) => ({
 describe("SHARKY Math Engine V1", () => {
   it("creates a stable key independent of object key order", () => {
     expect(makeTreeKey({ board: ["Ah"], pot: 4 })).toBe(makeTreeKey({ pot: 4, board: ["Ah"] }));
+    expect(makeTreeKey({ config: { stack: 20, pot: 4 } })).toBe(makeTreeKey({ config: { pot: 4, stack: 20 } }));
   });
 
   it("validates provenance and every action EV", () => {
