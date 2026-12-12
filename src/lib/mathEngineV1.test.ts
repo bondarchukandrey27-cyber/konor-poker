@@ -101,6 +101,32 @@ describe("SHARKY Math Engine V1", () => {
     expect(queue.getResult(failed.treeKey)).toBeNull();
   });
 
+  it("keeps queue metrics separated by provenance kind and EV unit", () => {
+    const queue = new MathQueue(new MemoryCheckpointStore());
+    const solverTree = "v1-metrics-solver";
+    const modelTree = "v1-metrics-model";
+    queue.complete(queue.enqueue(solverTree).id, {
+      ...result(solverTree),
+      solver: { name: "rust", version: "test" },
+      kind: "solver",
+      unit: "chips",
+      model: "dcfr-action-ev",
+      actions: result(solverTree).actions.map((action) => ({ ...action, kind: "solver" as const })),
+    });
+    queue.complete(queue.enqueue(modelTree).id, {
+      ...result(modelTree),
+      kind: "model",
+      unit: "bb",
+      model: "single-node-chip-ev",
+      simulations: 1000,
+      errorBoundBb: 0.05,
+      actions: result(modelTree).actions.map((action) => ({ ...action, kind: "model" as const })),
+    });
+    expect(queue.metrics()).toMatchObject({
+      results: { total: 2, actions: 6, exact: 0, solver: 1, model: 1, bb: 1, chips: 1 },
+    });
+  });
+
   it("blocks a tree that would exceed the local RAM budget", () => {
     expect(canStartSolve({ availableRamBytes: 8_000, reserveBytes: 2_000, estimatedPeakBytes: 5_000 })).toBe(true);
     expect(canStartSolve({ availableRamBytes: 8_000, reserveBytes: 2_000, estimatedPeakBytes: 6_001 })).toBe(false);
