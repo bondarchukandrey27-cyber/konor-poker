@@ -34,6 +34,7 @@
     "cf:deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "test:konor-integration": "node scripts/konor-integration.mjs",
     "check:konor-quota": "node scripts/check-konor-quota-rpc.mjs"
+    ,"math:v1:control": "vite-node --config vitest.config.ts scripts/run-math-v1-control.ts"
   },
   "dependencies": {
     "@opennextjs/cloudflare": "^1.20.20",

@@ -45,6 +45,14 @@ Adapter получил `batchCanonical`, поэтому импорт возмо�
 каталог `v1-*.json` атомарно, перечитываются после перезапуска и защищены от
 path traversal. Архив не подключён к пользовательскому тренировочному пакету.
 
+Для воспроизводимого control-run создан `npm run math:v1:control`. Он требует
+локально запущенный solver-service, ограничивает RAM через environment variables
+и пишет результат только в `work/math-v1-archive` (этот каталог не коммитится).
+
+Control-run выполнен с архивом в системном Temp: создан `v1-19a84551.json`,
+сохранены 2 EV-действия hero seat, provenance `kind=solver`. Событие
+оппонента без action EV намеренно исключено; оно не объявляется рассчитанным.
+
 Для локального worker добавлен Node-only `src/lib/mathEngineV1Persistence.ts`:
 checkpoint записывается во временный JSON и атомарно переименовывается, поэтому
 перезапись не оставляет частичный state. Модуль намеренно не импортируется
@@ -59,6 +67,7 @@ checkpoint записывается во временный JSON и атомар
 - `npm test -- --run src/lib/mathEngineV1Adapter.test.ts`: **3/3 passed**.
 - Combined Math Engine V1 suite after canonical adapter: **12/12 passed**.
 - Archive validation/persistence: **2/2 passed**.
+- Canonical control-run: **1 archived solver result**, 2 complete hero actions; no UI/data-pack import.
 - `npm run typecheck`: **passed**.
 - `cargo test --manifest-path solver-service/Cargo.toml`: **9 tests passed**.
 - `cargo build --release --locked --manifest-path solver-service/Cargo.toml`: **passed** in 1.99s using the existing CPU-compatible Rust service.

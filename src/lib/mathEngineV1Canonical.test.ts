@@ -10,6 +10,7 @@ const metadata = {
   simulations: null,
   errorBoundBb: null,
   assumptions: ["fixed tree", "solver action EVs only"],
+  player: 0,
 };
 
 describe("canonicalizeBatchHand", () => {
@@ -24,5 +25,13 @@ describe("canonicalizeBatchHand", () => {
   it("rejects missing or mismatched action EVs", () => {
     expect(() => canonicalizeBatchHand({ events: [{ type: "decision", actions: [{ kind: "check" }], action_evs: null }] }, metadata)).toThrow();
     expect(() => canonicalizeBatchHand({ events: [{ type: "decision", actions: [{ kind: "check" }], action_evs: [Number.NaN] }] }, metadata)).toThrow();
+  });
+
+  it("can isolate a complete hero seat from an opponent event without EV", () => {
+    const result = canonicalizeBatchHand({ events: [
+      { type: "decision", player: 0, actions: [{ kind: "check" }], action_evs: [1] },
+      { type: "decision", player: 1, actions: [{ kind: "call" }], action_evs: null },
+    ] }, metadata);
+    expect(result.actions).toHaveLength(1);
   });
 });

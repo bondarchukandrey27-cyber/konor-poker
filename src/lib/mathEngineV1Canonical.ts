@@ -28,12 +28,14 @@ export interface CanonicalBatchMetadata {
   simulations: number | null;
   errorBoundBb: number | null;
   assumptions: string[];
+  /** Import only the seat whose complete action EVs are being studied. */
+  player?: number;
 }
 
 /** Convert only numeric action EVs from the Rust batch contract. */
 export function canonicalizeBatchHand(batch: SolverBatchHand, metadata: CanonicalBatchMetadata): MathResult {
   if (batch.error) throw new Error(`Solver batch failed: ${batch.error}`);
-  const decisions = (batch.events ?? []).filter((event) => event.type === "decision");
+  const decisions = (batch.events ?? []).filter((event) => event.type === "decision" && (metadata.player === undefined || event.player === metadata.player));
   if (decisions.length === 0) throw new Error("Solver batch has no decision EV events");
 
   const actions: MathResult["actions"] = [];
