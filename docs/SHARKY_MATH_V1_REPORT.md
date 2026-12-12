@@ -123,7 +123,7 @@ checkpoint записывается во временный JSON и атомар
 - Добавлен воспроизводимый `npm run math:v1:benchmark`: он измеряет тот же preflight, печатает `withinBudget` и завершается кодом `2` при превышении `MATH_MAX_PREFLIGHT_MIB` (по умолчанию 512 MiB), не начиная solver. На контрольном дереве получено `10033.27 MiB`, `withinBudget=false`.
 - Existing Rust tests include analytic checkdown EV, exhaustive runout comparisons, cache isolation and batch tree reuse.
 
-Полный `npm run check` повторно выполнен после последних изменений: **68 test files / 436 tests passed**, TypeScript без ошибок, localization audit и аудит 10,000 preflop spots прошли. OpenNext build, Cloudflare deploy и массовый GTOpen solve намеренно не запускались на этом этапе: ветка ограничена математической инфраструктурой, а запуск широких деревьев на 8 ГБ RAM небезопасен.
+Полный `npm run check` повторно выполнен после последних изменений: **68 test files / 437 tests passed**, TypeScript без ошибок, localization audit и аудит 10,000 preflop spots прошли. OpenNext build, Cloudflare deploy и массовый GTOpen solve намеренно не запускались на этом этапе: ветка ограничена математической инфраструктурой, а запуск широких деревьев на 8 ГБ RAM небезопасен.
 
 ## Результаты и ограничения
 
@@ -135,7 +135,7 @@ checkpoint записывается во временный JSON и атомар
 2. Сопоставить новые узлы с независимым перебором и обновлять manifest/audit после каждого пакета.
 3. После математической проверки — отдельным review импортировать результаты в архив exact/solver/model; пользовательский training pack не изменять автоматически.
 
-Последний коммит ветки: `49d3c11` (`fix: preserve archive manifest on batch append`).
+Последний коммит ветки: `e114074` (`docs: record archive append fix`).
 
 ## Сводный статус передачи
 
