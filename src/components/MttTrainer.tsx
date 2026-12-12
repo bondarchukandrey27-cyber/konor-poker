@@ -24,7 +24,7 @@ import {
 import { loadMttRanges, type MttRangeType } from '@/lib/mttRanges'
 import { PLAYER_COUNTS, POSITION_LABELS, positionsFor, type PlayerCount, type Position } from '@/lib/positions'
 import { resolveActions, type Action } from '@/lib/range'
-import { gradeIndex, type Grade } from '@/lib/trainer'
+import type { Grade } from '@/lib/trainer'
 import type { Stack } from '@/lib/scenarios'
 import { cardLabel, type Card } from '@/lib/cards'
 import { actionLabel } from '@/lib/fullHands'
@@ -56,7 +56,6 @@ import {
   followsRecordedMttAction,
   nextMttFullHandSolverStep,
   pickMttFullHand,
-  exactMttFullHandPreflopEv,
   pickUnseenMttFullHandPreflopEvNode,
   type MttFullHandScript,
   type MttFullHandPreflopEvIndex,
@@ -95,7 +94,8 @@ import { resolvePostflopChoice, PRIMARY_POSTFLOP_ACTIONS, type PrimaryPostflopAc
 import { buildSidePots, callAmount, settleSidePotsAtShowdown } from '@/lib/postflopBetting'
 import { chooseFallbackBotAction, completeFallbackBoard, fallbackActionFromSolver, fallbackBoard, playFallbackPostflop, postflopBehaviorScore, startFallbackPostflop, type FallbackPostflopHand } from '@/lib/mttPostflopFallback'
 import { assessActionEv, assessStrategyFrequency, evHistoryFields, type EvHistoryFields } from '@/lib/strategyAssessment'
-import { loadPreflopEquityTable, terminalMttPreflopEv, type PreflopEquityTable, type MttTerminalEv } from '@/lib/mttPreflopEv'
+import { loadPreflopEquityTable, type PreflopEquityTable, type MttTerminalEv } from '@/lib/mttPreflopEv'
+import { resolvePricedPreflopEv } from '@/lib/mttPreflopEvGate'
 import { botDelayMs, readBotSpeed, saveBotSpeed, type BotSpeed } from '@/lib/botPacing'
 import { mergePersonalEvents, personalDecisionFromAction, personalEventsFromHands, readPersonalStore, selectPersonalTip, writePersonalStore, type PersonalCoachStore } from '@/lib/personalCoach'
 import { evReadyPreflopSituations, loadPreflopTrainingPack, type PreflopTrainingPack } from '@/lib/preflopTrainingLibrary'
@@ -1385,18 +1385,18 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
   }, [hand, hero, rangeType, players, solverSession, fullHandScript, tournamentSelection])
 
   const answer = useCallback((action: Action, raiseTarget?: number) => {
+    if (!hand || !decision || verdict) return
+    const ev = resolvePricedPreflopEv(fullHandScript, hand, setup, ranges, decision, equityTable)
+    if (!ev || !ev.actions.includes(action)) return
+    const evAssessment = assessActionEv(ev.action_evs, ev.frequencies, ev.actions.indexOf(action), ev.pot)
+    if (!evAssessment) return
     triggerHaptic(action === 'fold' ? 'warning' : 'light')
     playPokerSound(action === 'fold' ? 'warning' : 'action')
-    if (!hand || !decision || verdict) return
     if (action === 'fold') setBotRunning(false)
 
     const strategyAvailable = decision.strategyAvailable !== false
     const weights = decision.weights
-    const ev = strategyAvailable
-      ? exactMttFullHandPreflopEv(fullHandScript, hand) ?? (equityTable ? terminalMttPreflopEv(hand, setup, ranges, decision, equityTable) ?? undefined : undefined)
-      : undefined
-    const evAssessment = ev ? assessActionEv(ev.action_evs, ev.frequencies, ev.actions.indexOf(action), ev.pot) : null
-    const grade = !strategyAvailable ? null : evAssessment?.grade ?? gradeIndex([weights.raise * 100, weights.call * 100, weights.fold * 100], action === 'raise' ? 0 : action === 'call' ? 1 : 2)
+    const grade = evAssessment.grade
     if (strategyAvailable && preflopPack && preflopSituation) {
       const progress = recordAdaptiveEvent(adaptiveProgressRef.current, { situationId: preflopSituation.id, scenario: decision.scenario, position: decision.position, hand: hero?.hand ?? preflopSituation.hand, action, frequency: weights[action], exact: true }, preflopPack.situations)
       adaptiveProgressRef.current = progress
@@ -2138,21 +2138,13 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
   const dynamicFrequencies = dynamicDecision?.frequencies ?? []
   const staticFrequencies = staticDecision?.probabilities.map((frequency) => frequency / 100) ?? []
   const preflopEv = verdict?.ev
-  const recordedPreflopEv = useMemo(() => exactMttFullHandPreflopEv(fullHandScript, hand), [fullHandScript, hand])
-  // P0 correction: a preflop action is selectable only after the terminal
-  // model has produced EV rows for this exact hand/state.  The fallback
-  // chart alone is not sufficient evidence for a numeric decision.
-  const preflopActionEvReady = useMemo(() => {
-    if (!hand || !decision || decision.strategyAvailable === false) return false
-    if (recordedPreflopEv) return true
-    if (!equityTable) return false
-    return terminalMttPreflopEv(hand, setup, ranges, decision, equityTable) !== undefined
-  }, [hand, decision, equityTable, setup, ranges, recordedPreflopEv])
-  const preflopEvActions = useMemo(() => {
-    if (!hand || !decision || decision.strategyAvailable === false) return new Set<Action>()
-    const ev = recordedPreflopEv ?? (equityTable ? terminalMttPreflopEv(hand, setup, ranges, decision, equityTable) : null)
-    return new Set(ev?.actions ?? [])
-  }, [hand, decision, equityTable, setup, ranges, recordedPreflopEv])
+  // Use the same validated result for readiness, buttons and the action handler.
+  const pricedPreflopEv = useMemo(
+    () => resolvePricedPreflopEv(fullHandScript, hand, setup, ranges, decision, equityTable),
+    [fullHandScript, hand, setup, ranges, decision, equityTable],
+  )
+  const preflopEvActions = useMemo(() => new Set<Action>(pricedPreflopEv?.actions ?? []), [pricedPreflopEv])
+  const preflopActionEvReady = preflopEvActions.size > 0
   const preflopAggressiveLabel = useMemo(() => {
     if (!hand || !decision) return t('Raise')
     const target = mttAggressiveTarget(hand, setup, decision)
@@ -2682,7 +2674,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
                 </div> : <div className="verdict" role="status"><span>{language === 'ua' ? 'Розрахунок EV для цієї ситуації ще не готовий. Дії приховано, щоб не оцінювати рішення без математики.' : 'EV for this situation is not ready yet. Actions are hidden so an unpriced decision is never graded.'}</span><button className="btn btn--primary verdict__next" onClick={finalizeCurrentHand}>{language === 'ua' ? 'Пропустити ситуацію' : 'Skip situation'}</button></div>}
                 <p className="editor__help">
                   {decision.strategyAvailable === false
-                    ? (language === 'ua' ? 'Легальні дії доступні, але перевіреного multiway-чарту для оцінки немає. Це рішення не оцінюється як помилка.' : 'Legal actions are available, but no verified multiway chart is available. This decision is not graded.')
+                    ? (language === 'ua' ? 'Перевіреного EV для цієї гілки немає. Це рішення не оцінюється як помилка.' : 'Verified EV is unavailable for this branch. This decision is not graded.')
                     : t('Choose the action that best matches the {{type}} chart.', { type: rangeType.toUpperCase() })}
                 </p>
               </>

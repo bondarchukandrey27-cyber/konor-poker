@@ -88,15 +88,31 @@ export function exactMttFullHandPreflopEv(
   script: MttFullHandScript | null | undefined,
   hand: MttHandState | null | undefined,
 ): MttTerminalEv | undefined {
-  if (!script || !hand) return undefined
-  const currentHero = hand.seats.find((seat) => seat.position === hand.hero)
-  if (!currentHero) return undefined
+  if (!script || !hand || hand.ended || hand.toAct === null) return undefined
+  const currentHero = hand.seats[hand.toAct]
+  if (!currentHero || currentHero.position !== hand.hero || currentHero.folded || currentHero.allIn) return undefined
+
+  // Match the public decision, not merely its history depth. Opponent hole cards,
+  // sampled outcomes and display-only/replay bookkeeping are deliberately excluded.
+  // Replay sums the same chips in a different order; normalize only negligible
+  // floating point noise (well below the game's smallest wager increment).
+  const chips = (value: number) => Number.isFinite(value) ? value.toFixed(8) : 'invalid'
+  const publicNode = (state: MttHandState) => JSON.stringify({
+    hero: state.hero,
+    toAct: state.toAct,
+    pot: chips(state.pot),
+    seats: state.seats.map(s => [s.position, chips(s.startingStack), chips(s.remainingStack),
+      chips(s.streetCommitted), chips(s.committed), s.folded, s.allIn]),
+    history: state.actionHistory.map(a => [a.position, a.action, chips(a.amount),
+      chips(a.stack_before), chips(a.stack_after), a.scenario, a.villain, a.effective_stack]),
+  })
+  const currentNode = publicNode(hand)
   const currentCards = currentHero.cards.map(cardLabel).sort().join('|')
   return script.preflop.decisions.find((candidate) => {
     const state = candidate.state
-    if (!candidate.ev || state.hero !== hand.hero || state.toAct !== hand.toAct || state.actionHistory.length !== hand.actionHistory.length) return false
-    const hero = state.seats.find((seat) => seat.position === state.hero)
-    return hero?.cards.map(cardLabel).sort().join('|') === currentCards
+    if (!candidate.ev || state.ended || publicNode(state) !== currentNode) return false
+    const hero = state.seats[state.toAct ?? -1]
+    return hero?.position === state.hero && hero.cards.map(cardLabel).sort().join('|') === currentCards
   })?.ev
 }
 
