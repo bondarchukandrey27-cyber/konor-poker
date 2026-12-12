@@ -8,6 +8,7 @@ if (!sourceArg || !destinationArg || !kindArg || !unitArg) {
   throw new Error("Usage: import-math-v1-reviewed <source-dir> <destination-dir> <exact|solver|model> <bb|chips> [solver-name solver-version model]");
 }
 if (!["exact", "solver", "model"].includes(kindArg) || !["bb", "chips"].includes(unitArg)) throw new Error("Invalid compatibility contract");
+if (kindArg === "solver" && (!solverNameArg || !solverVersionArg)) throw new Error("Solver imports require solver-name and solver-version");
 const source = resolve(sourceArg);
 const destination = resolve(destinationArg);
 const files = readdirSync(source).filter((file) => /^v1-[a-z0-9-]+\.json$/i.test(file));
