@@ -1,6 +1,6 @@
 /** Node-only adapter for the existing local Rust solver-service. */
 import { canStartSolve, type MathBudget } from "./mathEngineV1";
-import { canonicalizeBatchHand, type CanonicalBatchMetadata } from "./mathEngineV1Canonical";
+import { canonicalizeBatchHand, canonicalizeBatchMany, type CanonicalBatchMetadata } from "./mathEngineV1Canonical";
 
 export interface SolverPreflight {
   estimated_peak_bytes: number;
@@ -57,6 +57,13 @@ export class SolverHttpAdapter {
     const hands = Array.isArray(response.hands) ? response.hands : [];
     if (hands.length !== 1) throw new Error("Canonical import requires exactly one solver hand");
     return canonicalizeBatchHand(hands[0] as Parameters<typeof canonicalizeBatchHand>[0], metadata);
+  }
+
+  async batchCanonicalMany(payload: Record<string, unknown>, metadata: CanonicalBatchMetadata, budget?: MathBudget) {
+    const response = await this.batch(payload, budget);
+    const hands = Array.isArray(response.hands) ? response.hands : [];
+    if (hands.length === 0) throw new Error("Canonical import requires solver hands");
+    return canonicalizeBatchMany(hands as Parameters<typeof canonicalizeBatchMany>[0], metadata);
   }
 
   private async post<T>(path: string, body: unknown): Promise<T> {

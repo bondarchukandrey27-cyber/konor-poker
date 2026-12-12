@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canonicalizeBatchHand } from "./mathEngineV1Canonical";
+import { canonicalizeBatchHand, canonicalizeBatchMany } from "./mathEngineV1Canonical";
 
 const metadata = {
   treeKey: "v1-control",
@@ -33,5 +33,13 @@ describe("canonicalizeBatchHand", () => {
       { type: "decision", player: 1, actions: [{ kind: "call" }], action_evs: null },
     ] }, metadata);
     expect(result.actions).toHaveLength(1);
+  });
+
+  it("canonicalizes several complete hands without sharing tree keys", () => {
+    const results = canonicalizeBatchMany([
+      { events: [{ type: "decision", player: 0, actions: [{ kind: "check" }], action_evs: [1] }] },
+      { events: [{ type: "decision", player: 0, actions: [{ kind: "bet" }], action_evs: [2] }] },
+    ], metadata);
+    expect(results.map((item) => item.treeKey)).toEqual(["v1-control-0", "v1-control-1"]);
   });
 });

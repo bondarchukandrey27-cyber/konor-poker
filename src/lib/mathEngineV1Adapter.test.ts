@@ -36,4 +36,16 @@ describe("SolverHttpAdapter", () => {
     });
     expect(result.actions[0].evBb).toBe(1.5);
   });
+
+  it("canonicalizes a multi-hand batch independently", async () => {
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(response({ hands: [
+      { events: [{ type: "decision", player: 0, actions: [{ kind: "check" }], action_evs: [1] }] },
+      { events: [{ type: "decision", player: 0, actions: [{ kind: "bet" }], action_evs: [2] }] },
+    ] }));
+    const adapter = new SolverHttpAdapter({ fetchImpl });
+    const results = await adapter.batchCanonicalMany({ config_toml: "[tree]", samples: [] }, { ...{
+      treeKey: "v1-batch", solverName: "test", solverVersion: "1", model: "dcfr", kind: "solver", simulations: null, errorBoundBb: null, assumptions: [],
+    }});
+    expect(results).toHaveLength(2);
+  });
 });

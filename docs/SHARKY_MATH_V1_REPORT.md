@@ -42,6 +42,8 @@ GTOpen CPU-only theoretically compatible with the laptop, but its documented ben
 действий и числовых action EV. Неполные или NaN-ответы отклоняются до кэша.
 Adapter получил `batchCanonical`, поэтому импорт возможен только для ровно
 одной проверенной solver hand; многорукие/неполные ответы не принимаются.
+Для batch-пакетов добавлен `batchCanonicalMany`: каждая hand получает отдельный
+tree key и валидируется независимо.
 
 Добавлен Node-only `MathResultArchive`: validated results сохраняются в отдельный
 каталог `v1-*.json` атомарно, перечитываются после перезапуска и защищены от

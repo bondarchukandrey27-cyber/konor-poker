@@ -70,3 +70,10 @@ export function canonicalizeBatchHand(batch: SolverBatchHand, metadata: Canonica
   validateMathResult(result);
   return result;
 }
+
+export function canonicalizeBatchMany(batches: SolverBatchHand[], metadata: CanonicalBatchMetadata): MathResult[] {
+  return batches.map((batch, index) => canonicalizeBatchHand(batch, {
+    ...metadata,
+    treeKey: `${metadata.treeKey}-${index}`,
+  }));
+}
