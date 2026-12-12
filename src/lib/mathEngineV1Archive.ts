@@ -1,5 +1,5 @@
 /** Node-only archive for reviewed Math Engine V1 results. */
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { validateMathResult, type MathResult } from "./mathEngineV1";
 import { assertMathImportCompatible, buildMathArchiveManifest, type MathArchiveManifest, type MathImportCompatibility } from "./mathEngineV1Manifest";
@@ -34,11 +34,18 @@ export class MathResultArchive {
     }
     const existingResults = existingKeys.map((treeKey) => this.load(treeKey)!);
     const manifest = buildMathArchiveManifest([...existingResults, ...results]);
-    const files = results.map((result) => this.save(result));
+    const files: string[] = [];
     const manifestTemp = join(this.directory, ".manifest.tmp");
-    writeFileSync(manifestTemp, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
-    renameSync(manifestTemp, join(this.directory, "manifest.json"));
-    return { manifest, files };
+    try {
+      results.forEach((result) => files.push(this.save(result)));
+      writeFileSync(manifestTemp, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
+      renameSync(manifestTemp, join(this.directory, "manifest.json"));
+      return { manifest, files };
+    } catch (error) {
+      files.forEach((file) => { try { unlinkSync(file); } catch { /* best-effort rollback */ } });
+      try { unlinkSync(manifestTemp); } catch { /* no temporary manifest */ }
+      throw error;
+    }
   }
 
   load(treeKey: string): MathResult | null {
