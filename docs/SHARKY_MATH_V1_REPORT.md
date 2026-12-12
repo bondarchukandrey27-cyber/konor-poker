@@ -120,4 +120,12 @@ checkpoint записывается во временный JSON и атомар
 3. Рассчитать минимальные контрольные trees и сверить их независимым перебором.
 4. Только после review импортировать результаты в отдельный архив exact/solver/model.
 
-Последний коммит ветки: `cec2cb6` (`test: enforce normalized mixes in archive audit`).
+Последний коммит ветки: `5e9fcd4` (`feat: enforce solver model provenance on import`).
+
+## Сводный статус передачи
+
+- Реализовано: provenance-first `MathResult`, очередь/checkpoint, bounded solver adapter, canonical batch import, атомарный архив, frequency validation, archive manifest, reviewed import CLI и solver/model compatibility checks.
+- Проверено фактически: Rust CPU solver, exact/standard/weighted/suited/plus/mixed range controls, независимый archive audit и полный project quality gate.
+- Не выполнено: импорт EV в пользовательские 10,000 ситуаций, массовый GTOpen solve, Cloudflare/Production deployment и изменения UI. Это намеренно исключено из ветки Math Engine V1.
+- Оборудование: i7-8550U, 8 GB RAM, MX150. Безопасный профиль — минимальные деревья и один foreground worker; широкие деревья должны проходить RAM preflight и выполняться пакетно после отдельного resource review.
+- Рекомендуемый следующий шаг: запуск `npm run math:v1:range-control`, затем `npm run math:v1:manifest -- <archive>`, затем reviewed import с обязательными `kind/unit/solver/version/model` в отдельный архив.
