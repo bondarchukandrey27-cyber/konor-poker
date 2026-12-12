@@ -27,6 +27,10 @@ npm run math:v1:import-reviewed -- <source> <destination> <kind> <unit> [solver-
 These commands operate on local archives only and do not import data into the
 training pack, UI, Supabase or Cloudflare.
 
+`MathQueue.metrics()` is a read-only worker diagnostic: it reports job status
+counts and result/action totals split by provenance kind and EV unit. It does
+not expose private cards or send data to external services.
+
 ## Источники
 
 - Исходный префлоп-пак: 10,000 уникальных strategic spots; на последнем аудите все строки имели `evStatus: unavailable`. Это не числовой EV-источник.
