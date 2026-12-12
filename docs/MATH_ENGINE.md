@@ -24,6 +24,9 @@ npm run math:v1:manifest -- <archive-dir>
 npm run math:v1:import-reviewed -- <source> <destination> <kind> <unit> [solver-name solver-version model]
 ```
 
+For `kind=solver`, `solver-name` and `solver-version` are required; for
+`kind=model`, `model` is required. Exact imports may omit those fields.
+
 These commands operate on local archives only and do not import data into the
 training pack, UI, Supabase or Cloudflare.
 
