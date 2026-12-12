@@ -93,6 +93,7 @@ checkpoint записывается во временный JSON и атомар
 - Full project quality gate after reviewed provenance import: **68 test files / 432 tests passed**, localization audit scanned 123 user-facing files, and the 10,000-pack audit remained unique with 0 invalid rows.
 - Full project quality gate after assumptions validation: **68 test files / 433 tests passed**, localization audit scanned 123 user-facing files, and the 10,000-pack audit remained unique with 0 invalid rows.
 - Full project quality gate after model-EV provenance validation: **68 test files / 434 tests passed**, localization audit scanned 123 user-facing files, and the 10,000-pack audit remained unique with 0 invalid rows.
+- Boundary audit `git diff --name-only fc42a9e..HEAD` содержит только Math Engine V1, scripts, package metadata и документацию; запрещённые `MttTrainer.tsx`, `mttFullHands.ts`, `mttPreflopEvGate.ts`, Supabase, Wrangler/Cloudflare и app entry files отсутствуют.
 - `cargo build --release --locked --manifest-path solver-service/Cargo.toml`: **passed** in 1.99s using the existing CPU-compatible Rust service.
 - Local HTTP smoke: `/health` returned `ok`/`postflop-dcfr-rust`; a minimal river preflight returned 9 nodes, 1 board and estimated peak `268435584` bytes under a 512 MiB service limit. The process was stopped after the check.
 - Local HTTP batch: one synthetic hand on the same minimal tree returned 2 iterations, 1 hand, 3 events and no error (`payoff_unit=chips`). This is a service integration smoke result, not a new SHARKY training EV import.
