@@ -120,7 +120,7 @@ checkpoint записывается во временный JSON и атомар
 - Повторная проверка Rust после завершения adapter/import workflow: `cargo test --manifest-path solver-service/Cargo.toml` — 9 solver tests passed; `cargo build --release --locked` — успешно.
 - Existing Rust tests include analytic checkdown EV, exhaustive runout comparisons, cache isolation and batch tree reuse.
 
-Полный `npm run check`, OpenNext build, Cloudflare deploy и массовый GTOpen solve намеренно не запускались на этом этапе: ветка ограничена математической инфраструктурой, а запуск широких деревьев на 8 ГБ RAM небезопасен.
+Полный `npm run check` повторно выполнен после последних изменений: **68 test files / 435 tests passed**, TypeScript без ошибок, localization audit и аудит 10,000 preflop spots прошли. OpenNext build, Cloudflare deploy и массовый GTOpen solve намеренно не запускались на этом этапе: ветка ограничена математической инфраструктурой, а запуск широких деревьев на 8 ГБ RAM небезопасен.
 
 ## Результаты и ограничения
 
@@ -133,7 +133,7 @@ checkpoint записывается во временный JSON и атомар
 3. Рассчитать минимальные контрольные trees и сверить их независимым перебором.
 4. Только после review импортировать результаты в отдельный архив exact/solver/model.
 
-Последний коммит ветки: `5e9fcd4` (`feat: enforce solver model provenance on import`).
+Последний коммит ветки: `e0f4791` (`docs: document required import provenance fields`).
 
 ## Сводный статус передачи
 
