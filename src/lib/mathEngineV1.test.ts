@@ -67,6 +67,16 @@ describe("SHARKY Math Engine V1", () => {
     expect(() => validateMathResult({ ...result("v1-assumptions-blank"), assumptions: [" "] })).toThrow("documented assumptions");
   });
 
+  it("requires model EV to expose simulations and an error bound", () => {
+    expect(() => validateMathResult({
+      ...result("v1-model-missing"),
+      kind: "model",
+      simulations: null,
+      errorBoundBb: null,
+      actions: result("v1-model-missing").actions.map((action) => ({ ...action, kind: "model" as const })),
+    })).toThrow("requires simulations");
+  });
+
   it("requeues a failed job without duplicating completed work", () => {
     const queue = new MathQueue(new MemoryCheckpointStore());
     const job = queue.enqueue("v1-retry", 1);

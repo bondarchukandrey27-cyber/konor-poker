@@ -107,6 +107,9 @@ export function validateMathResult(result: MathResult): void {
   if (result.errorBoundBb !== null && (!Number.isFinite(result.errorBoundBb) || result.errorBoundBb < 0)) {
     throw new Error("Invalid error bound");
   }
+  if (result.kind === "model" && (result.simulations === null || result.errorBoundBb === null)) {
+    throw new Error("Model EV requires simulations and error bound");
+  }
   const actions = new Set<string>();
   const frequencies = result.actions.map((action) => action.frequency);
   const hasFrequency = frequencies.some((frequency) => frequency !== null);
