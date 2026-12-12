@@ -13,6 +13,20 @@ simulation count, error bound, assumptions and all action EVs. A result with a
 missing action, non-finite number, duplicate action or mixed provenance is
 rejected before it can enter the cache.
 
+`MathResultArchive.saveBatch` is the reviewed-import boundary. It validates the
+whole batch, rejects duplicate tree keys and can require one kind, EV unit,
+solver name/version and model. `MathResult` values with `kind=model` must carry
+both a simulation count and an error bound. Useful local commands are:
+
+```text
+npm run math:v1:range-control
+npm run math:v1:manifest -- <archive-dir>
+npm run math:v1:import-reviewed -- <source> <destination> <kind> <unit> [solver-name solver-version model]
+```
+
+These commands operate on local archives only and do not import data into the
+training pack, UI, Supabase or Cloudflare.
+
 ## Источники
 
 - Исходный префлоп-пак: 10,000 уникальных strategic spots; на последнем аудите все строки имели `evStatus: unavailable`. Это не числовой EV-источник.
