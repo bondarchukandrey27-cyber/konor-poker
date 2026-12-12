@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildMathArchiveManifest } from "./mathEngineV1Manifest";
+import { assertMathImportCompatible, buildMathArchiveManifest } from "./mathEngineV1Manifest";
 
 const result = (treeKey: string, kind: "solver" | "model" = "solver") => ({
   schemaVersion: "sharky-math-v1" as const,
@@ -31,5 +31,14 @@ describe("Math Engine V1 manifest", () => {
 
   it("rejects duplicate tree keys", () => {
     expect(() => buildMathArchiveManifest([result("v1-duplicate"), result("v1-duplicate")])).toThrow("Duplicate tree key");
+  });
+
+  it("rejects mixed provenance classes for a reviewed import", () => {
+    expect(() => assertMathImportCompatible([result("v1-solver"), result("v1-model", "model")], {
+      kind: "solver", unit: "chips",
+    })).toThrow("Incompatible result kind");
+    expect(() => assertMathImportCompatible([result("v1-solver")], {
+      kind: "solver", unit: "bb",
+    })).toThrow("Incompatible EV unit");
   });
 });

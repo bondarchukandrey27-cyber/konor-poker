@@ -66,7 +66,7 @@ describe("MathResultArchive", () => {
       const batch = archive.saveBatch([
         { ...result, treeKey: "v1-batch-a" },
         { ...result, treeKey: "v1-batch-b" },
-      ]);
+      ], { kind: "solver", unit: "chips" });
       expect(batch.manifest.results).toBe(2);
       expect(batch.manifest.actions).toBe(2);
       expect(archive.keys()).toEqual(["v1-batch-a", "v1-batch-b"]);

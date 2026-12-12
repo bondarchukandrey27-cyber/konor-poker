@@ -2,7 +2,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { validateMathResult, type MathResult } from "./mathEngineV1";
-import { buildMathArchiveManifest, type MathArchiveManifest } from "./mathEngineV1Manifest";
+import { assertMathImportCompatible, buildMathArchiveManifest, type MathArchiveManifest, type MathImportCompatibility } from "./mathEngineV1Manifest";
 
 function safeName(treeKey: string): string {
   if (!/^v1-[a-z0-9-]+$/i.test(treeKey)) throw new Error("Invalid tree key for archive");
@@ -24,7 +24,8 @@ export class MathResultArchive {
   }
 
   /** Validate an entire reviewed batch before writing any result files. */
-  saveBatch(results: MathResult[]): { manifest: MathArchiveManifest; files: string[] } {
+  saveBatch(results: MathResult[], compatibility?: MathImportCompatibility): { manifest: MathArchiveManifest; files: string[] } {
+    if (compatibility) assertMathImportCompatible(results, compatibility);
     const manifest = buildMathArchiveManifest(results);
     const existing = new Set(this.keys());
     if (manifest.treeKeys.some((treeKey) => existing.has(treeKey))) {

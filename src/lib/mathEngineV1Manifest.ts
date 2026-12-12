@@ -11,6 +11,12 @@ export interface MathArchiveManifest {
   solvers: Array<{ name: string; version: string }>;
 }
 
+export interface MathImportCompatibility {
+  kind: MathResultKind;
+  unit: "bb" | "chips";
+  solver?: { name: string; version: string };
+}
+
 /** Build a provenance summary for a reviewed batch without recalculating EV. */
 export function buildMathArchiveManifest(results: MathResult[], generatedAt = new Date().toISOString()): MathArchiveManifest {
   const treeKeys = new Set<string>();
@@ -38,4 +44,16 @@ export function buildMathArchiveManifest(results: MathResult[], generatedAt = ne
     byUnit,
     solvers: [...solvers.values()].sort((a, b) => `${a.name}@${a.version}`.localeCompare(`${b.name}@${b.version}`)),
   };
+}
+
+/** Require a reviewed batch to have one explicitly declared provenance class. */
+export function assertMathImportCompatible(results: MathResult[], expected: MathImportCompatibility): void {
+  results.forEach((result) => {
+    validateMathResult(result);
+    if (result.kind !== expected.kind) throw new Error(`Incompatible result kind: expected ${expected.kind}`);
+    if (result.unit !== expected.unit) throw new Error(`Incompatible EV unit: expected ${expected.unit}`);
+    if (expected.solver && (result.solver.name !== expected.solver.name || result.solver.version !== expected.solver.version)) {
+      throw new Error("Incompatible solver provenance");
+    }
+  });
 }
