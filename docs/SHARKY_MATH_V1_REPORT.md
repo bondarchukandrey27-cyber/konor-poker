@@ -34,6 +34,7 @@ GTOpen CPU-only theoretically compatible with the laptop, but its documented ben
 - one-job worker operation that checkpoints success or failure around a solver executor.
 - MathResult теперь требует явную единицу EV (`bb` или `chips`) и отклоняет невалидные или смешанные результаты.
 - После перехода на поле `ev` повторный control→archive→audit цикл завершился `status: ok`: 1 result и 2 actions.
+- Batch control-run расширен до 2 synthetic hands: архив содержит 2 independent tree keys и 4 actions; audit завершился `status: ok`. Предыдущая попытка с hand вне configured range была корректно отклонена.
 
 Добавлен Node-only `src/lib/mathEngineV1Adapter.ts`: он вызывает существующие
 `/preflight` и `/batch`, применяет timeout, сохраняет HTTP-ошибки без тела

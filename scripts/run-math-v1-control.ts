@@ -4,8 +4,8 @@ import { makeTreeKey } from "../src/lib/mathEngineV1";
 
 const configToml = `
 board = "Qs Jh 2h 3c 4d"
-oop_range = "AsAc"
-ip_range = "KsKc"
+oop_range = "AsAc,AhAd"
+ip_range = "KsKc,KhKc"
 effective_stack = 10.0
 starting_pot = 2.0
 allin_threshold = 67.0
@@ -19,9 +19,12 @@ percents = [50.0]
 
 const treeKey = makeTreeKey({ board: ["Qs", "Jh", "2h", "3c", "4d"], ranges: ["AsAc", "KsKc"], stack: 10, pot: 2 });
 const adapter = new SolverHttpAdapter({ baseUrl: process.env.MATH_SOLVER_URL ?? "http://127.0.0.1:8787" });
-const result = await adapter.batchCanonical({
+const results = await adapter.batchCanonicalMany({
   config_toml: configToml,
-  samples: [{ hero_player: 0, oop_cards: ["As", "Ac"], ip_cards: ["Ks", "Kc"], seed: 7 }],
+  samples: [
+    { hero_player: 0, oop_cards: ["As", "Ac"], ip_cards: ["Ks", "Kc"], seed: 7 },
+    { hero_player: 0, oop_cards: ["Ah", "Ad"], ip_cards: ["Kh", "Kc"], seed: 8 },
+  ],
 }, {
   treeKey,
   solverName: "konor-mtt-solver-service",
@@ -40,5 +43,5 @@ const result = await adapter.batchCanonical({
 });
 
 const archive = new MathResultArchive(process.env.MATH_ARCHIVE_DIR ?? "./work/math-v1-archive");
-const file = archive.save(result);
-console.log(JSON.stringify({ treeKey, file, actions: result.actions.length, kind: result.kind }, null, 2));
+const files = results.map((result) => archive.save(result));
+console.log(JSON.stringify({ treeKeys: results.map((result) => result.treeKey), files, actions: results.map((result) => result.actions.length), kind: results.map((result) => result.kind) }, null, 2));
