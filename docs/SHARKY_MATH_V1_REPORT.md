@@ -93,6 +93,7 @@ checkpoint записывается во временный JSON и атомар
 - `cargo build --release --locked --manifest-path solver-service/Cargo.toml`: **passed** in 1.99s using the existing CPU-compatible Rust service.
 - Local HTTP smoke: `/health` returned `ok`/`postflop-dcfr-rust`; a minimal river preflight returned 9 nodes, 1 board and estimated peak `268435584` bytes under a 512 MiB service limit. The process was stopped after the check.
 - Local HTTP batch: one synthetic hand on the same minimal tree returned 2 iterations, 1 hand, 3 events and no error (`payoff_unit=chips`). This is a service integration smoke result, not a new SHARKY training EV import.
+- Повторный локальный control-run на release-бинарнике: 2 synthetic river hands (`AsAc` и `AhAd`), 2 независимых tree keys, 4 действия; архивный аудит `status: ok`. Для обеих симметричных рук solver вернул `check=0.75` и `bet=1.100000023841858` chips с частотами `0.1/0.9`. Это воспроизводимый результат минимального фиксированного дерева, а не обобщённый GTO-результат.
 - Existing Rust tests include analytic checkdown EV, exhaustive runout comparisons, cache isolation and batch tree reuse.
 
 Полный `npm run check`, OpenNext build, Cloudflare deploy и массовый GTOpen solve намеренно не запускались на этом этапе: ветка ограничена математической инфраструктурой, а запуск широких деревьев на 8 ГБ RAM небезопасен.
