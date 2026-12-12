@@ -128,10 +128,9 @@ checkpoint записывается во временный JSON и атомар
 
 ## Следующий этап
 
-1. Добавить отдельный CLI adapter к выбранному solver, не меняя UI.
-2. Реализовать file-backed checkpoint и bounded worker с RAM preflight.
-3. Рассчитать минимальные контрольные trees и сверить их независимым перебором.
-4. Только после review импортировать результаты в отдельный архив exact/solver/model.
+1. Расширять пакет воспроизводимых solver-деревьев только после resource review и bounded batch-планирования.
+2. Сопоставить новые узлы с независимым перебором и обновлять manifest/audit после каждого пакета.
+3. После математической проверки — отдельным review импортировать результаты в архив exact/solver/model; пользовательский training pack не изменять автоматически.
 
 Последний коммит ветки: `e0f4791` (`docs: document required import provenance fields`).
 
