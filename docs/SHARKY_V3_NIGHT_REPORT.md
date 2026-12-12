@@ -928,3 +928,8 @@ Fallback KONOR теперь формирует локализованный ко
 
 Следующий этап через два дня: сначала опубликовать и проверить `d50a36d` (фильтрация exact-узлов), затем расширять EV-покрытие только документированными расчётами и отдельно вести очередь оставшихся 10 000 chart-only ситуаций. Не начинать с повторного аудита.
 
+## 2026-12-12 — оценка передачи SHARKY V3
+
+По запросу владельца масштабная разработка не возобновлялась: оставшийся объём существенно превышает четыре часа. Создана отдельная ветка `codex/sharky-v3-handoff-20261212` и коммит `2961985` только с документацией для следующего AI-разработчика: `AGENTS.md`, `docs/ARCHITECTURE.md`, `docs/CODE_MAP.md`, `docs/MATH_ENGINE.md`, `docs/DESIGN_SYSTEM.md`, `docs/KNOWN_ISSUES.md`, `docs/ROADMAP.md`, `docs/AI_HANDOFF.md`; `docs/DEPLOYMENT.md` дополнен правилами безопасной публикации.
+
+Актуальный доказанный статус: 43 задачи Completed, 56 Partial, 1 Not started (подробно в `docs/SHARKY_V3_TASK_AUDIT.md`). Exact EV покрывает 50 terminal Full Hand узлов из 10,000 исходных префлоп-строк; остальные chart-only строки не выдаются как numeric EV. Последний подтверждённый опубликованный runtime: Cloudflare Version ID `282e2295-8dc5-4c55-9f53-49e682adfdf9`, URL `https://sharky-mini-app.bondarchukandrey27.workers.dev/play`, Git-основа `e0cd957`. Push в GitHub и production deploy в этом цикле не выполнялись.
