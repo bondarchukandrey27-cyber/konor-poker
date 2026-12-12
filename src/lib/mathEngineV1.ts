@@ -163,6 +163,18 @@ export class MathQueue {
     this.persist();
   }
 
+  retry(jobId: string, maxAttempts = 3): MathJob {
+    const job = this.jobs.find((item) => item.id === jobId);
+    if (!job) throw new Error("Unknown math job");
+    if (job.status !== "failed") throw new Error("Only failed math jobs can be retried");
+    if (job.attempts >= maxAttempts) throw new Error("Math job retry limit reached");
+    job.status = "queued";
+    job.error = undefined;
+    job.updatedAt = new Date().toISOString();
+    this.persist();
+    return { ...job };
+  }
+
   getResult(treeKey: string): MathResult | null {
     return this.results.find((result) => result.treeKey === treeKey) ?? null;
   }

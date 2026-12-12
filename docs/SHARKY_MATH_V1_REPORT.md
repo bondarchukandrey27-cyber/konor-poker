@@ -30,6 +30,7 @@ GTOpen CPU-only theoretically compatible with the laptop, but its documented ben
 - validated exact/solver/model result schema;
 - action-level provenance consistency;
 - cache replacement by tree key and restart resume.
+- bounded retry for failed jobs, without retrying completed trees.
 
 Добавлен Node-only `src/lib/mathEngineV1Adapter.ts`: он вызывает существующие
 `/preflight` и `/batch`, применяет timeout, сохраняет HTTP-ошибки без тела

@@ -47,6 +47,14 @@ describe("SHARKY Math Engine V1", () => {
     expect(() => validateMathResult({ ...result("v1-test"), actions: [{ action: "fold", evBb: 0, kind: "model" }] })).toThrow();
   });
 
+  it("requeues a failed job without duplicating completed work", () => {
+    const queue = new MathQueue(new MemoryCheckpointStore());
+    const job = queue.enqueue("v1-retry", 1);
+    queue.fail(job.id, "temporary solver failure");
+    expect(queue.retry(job.id).status).toBe("queued");
+    expect(queue.next()?.id).toBe(job.id);
+  });
+
   it("blocks a tree that would exceed the local RAM budget", () => {
     expect(canStartSolve({ availableRamBytes: 8_000, reserveBytes: 2_000, estimatedPeakBytes: 5_000 })).toBe(true);
     expect(canStartSolve({ availableRamBytes: 8_000, reserveBytes: 2_000, estimatedPeakBytes: 6_001 })).toBe(false);
