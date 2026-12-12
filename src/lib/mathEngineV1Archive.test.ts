@@ -77,4 +77,18 @@ describe("MathResultArchive", () => {
       rmSync(directory, { recursive: true, force: true });
     }
   });
+
+  it("retains prior results when appending a reviewed batch", () => {
+    const directory = mkdtempSync(join(tmpdir(), "sharky-math-archive-"));
+    try {
+      const archive = new MathResultArchive(directory);
+      archive.saveBatch([{ ...result, treeKey: "v1-first" }], { kind: "solver", unit: "chips" });
+      const appended = archive.saveBatch([{ ...result, treeKey: "v1-second" }], { kind: "solver", unit: "chips" });
+      expect(appended.manifest.results).toBe(2);
+      expect(appended.manifest.treeKeys).toEqual(["v1-first", "v1-second"]);
+      expect(JSON.parse(readFileSync(join(directory, "manifest.json"), "utf8")).results).toBe(2);
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
 });
