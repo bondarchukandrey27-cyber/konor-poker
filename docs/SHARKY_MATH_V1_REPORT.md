@@ -86,7 +86,7 @@ checkpoint записывается во временный JSON и атомар
 - Independent preflop equity checker: **4/4 control pairs passed**. Each pair enumerated 10,273,824 boards; maximum table error was 0.00000595 (AA/KK), below the 0.0000101 tolerance.
 - Full source-pack audit: **10,000/10,000 unique strategic spots**, 0 invalid; 153 unique hand labels, 9 hero seats, 6/8/9-player tables, and `evStatus: unavailable` for all 10,000 rows. This confirms the source pack is structurally healthy but not a numeric EV archive.
 - Full Hands audit: 1,100 indexed hands; preflop 50/1,100 decisions covered (100 actions), flop 1,306/1,306, turn 638/638, river 435/435; 1,000 complete postflop hands, no audit errors, maximum exploitability `0.49512017%` of pot.
-- Full project quality gate after queue worker: **67 test files / 422 tests passed**, localization audit scanned 122 user-facing files, and the 10,000-pack audit remained unique with 0 invalid rows.
+- Full project quality gate after batch/unit changes: **67 test files / 424 tests passed**, localization audit scanned 122 user-facing files, and the 10,000-pack audit remained unique with 0 invalid rows.
 - `cargo build --release --locked --manifest-path solver-service/Cargo.toml`: **passed** in 1.99s using the existing CPU-compatible Rust service.
 - Local HTTP smoke: `/health` returned `ok`/`postflop-dcfr-rust`; a minimal river preflight returned 9 nodes, 1 board and estimated peak `268435584` bytes under a 512 MiB service limit. The process was stopped after the check.
 - Local HTTP batch: one synthetic hand on the same minimal tree returned 2 iterations, 1 hand, 3 events and no error (`payoff_unit=chips`). This is a service integration smoke result, not a new SHARKY training EV import.
