@@ -62,6 +62,11 @@ describe("SHARKY Math Engine V1", () => {
     ] })).not.toThrow();
   });
 
+  it("requires documented non-empty assumptions", () => {
+    expect(() => validateMathResult({ ...result("v1-assumptions"), assumptions: [] })).toThrow("documented assumptions");
+    expect(() => validateMathResult({ ...result("v1-assumptions-blank"), assumptions: [" "] })).toThrow("documented assumptions");
+  });
+
   it("requeues a failed job without duplicating completed work", () => {
     const queue = new MathQueue(new MemoryCheckpointStore());
     const job = queue.enqueue("v1-retry", 1);

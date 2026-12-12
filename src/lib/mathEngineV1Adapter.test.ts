@@ -47,7 +47,7 @@ describe("SolverHttpAdapter", () => {
     const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(response({ hands: [{ events: [{ type: "decision", street: "river", player: 0, combo: "AsAc", actions: [{ kind: "check" }], action_evs: [1.5] }], error: null }] }));
     const adapter = new SolverHttpAdapter({ fetchImpl });
     const result = await adapter.batchCanonical({ config_toml: "[tree]", samples: [] }, {
-      treeKey: "v1-control", solverName: "test", solverVersion: "1", model: "dcfr", kind: "solver", unit: "chips", simulations: null, errorBoundBb: null, assumptions: [],
+      treeKey: "v1-control", solverName: "test", solverVersion: "1", model: "dcfr", kind: "solver", unit: "chips", simulations: null, errorBoundBb: null, assumptions: ["fixed tree"],
     });
     expect(result.actions[0].ev).toBe(1.5);
   });
@@ -59,7 +59,7 @@ describe("SolverHttpAdapter", () => {
     ] }));
     const adapter = new SolverHttpAdapter({ fetchImpl });
     const results = await adapter.batchCanonicalMany({ config_toml: "[tree]", samples: [] }, { ...{
-      treeKey: "v1-batch", solverName: "test", solverVersion: "1", model: "dcfr", kind: "solver", unit: "chips", simulations: null, errorBoundBb: null, assumptions: [],
+      treeKey: "v1-batch", solverName: "test", solverVersion: "1", model: "dcfr", kind: "solver", unit: "chips", simulations: null, errorBoundBb: null, assumptions: ["fixed tree"],
     }});
     expect(results).toHaveLength(2);
   });
