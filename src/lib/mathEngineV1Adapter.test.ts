@@ -1,11 +1,26 @@
 import { describe, expect, it, vi } from "vitest";
-import { SolverHttpAdapter, SolverHttpError } from "./mathEngineV1Adapter";
+import { SolverHttpAdapter, SolverHttpError, validateExplicitBatchSamples } from "./mathEngineV1Adapter";
 
 function response(body: unknown, init: Partial<Response> = {}) {
   return new Response(JSON.stringify(body), { status: 200, ...init });
 }
 
 describe("SolverHttpAdapter", () => {
+  it("rejects provably invalid explicit samples before HTTP", () => {
+    expect(() => validateExplicitBatchSamples('board = "Qs Jh 2h 3c 4d"\noop_range = "AsAc,AhAd"\nip_range = "KsKc,KhKc"', [
+      { oop_cards: ["As", "Ac"], ip_cards: ["Qh", "Qd"] },
+    ])).toThrow("outside explicit configured range");
+    expect(() => validateExplicitBatchSamples('board = "Qs Jh 2h 3c 4d"\noop_range = "AsAc"\nip_range = "KsKc"', [
+      { oop_cards: ["Qs", "Ac"], ip_cards: ["Ks", "Kc"] },
+    ])).toThrow("conflicts with board");
+  });
+
+  it("leaves standard range notation to the Rust parser", () => {
+    expect(() => validateExplicitBatchSamples('board = "Qs Jh 2h 3c 4d"\noop_range = "AA,AKs"\nip_range = "KK+"', [
+      { oop_cards: ["As", "Ac"], ip_cards: ["Ks", "Kc"] },
+    ])).not.toThrow();
+  });
+
   it("preflights and rejects a tree over the local RAM budget", async () => {
     const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(response({ estimated_peak_bytes: 900, solver_storage_bytes: 100, nodes: { total: 1, decision: 1, chance: 0, fold: 0, showdown: 0 } }));
     const adapter = new SolverHttpAdapter({ fetchImpl, timeoutMs: 1000 });

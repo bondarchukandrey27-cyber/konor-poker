@@ -14,6 +14,47 @@ export interface SolverHttpClientOptions {
   fetchImpl?: typeof fetch;
 }
 
+interface SolverSample {
+  oop_cards?: unknown;
+  ip_cards?: unknown;
+}
+
+function quotedConfigValue(configToml: string, key: string): string | null {
+  const match = configToml.match(new RegExp(`^\\s*${key}\\s*=\\s*"([^"]*)"\\s*$`, "m"));
+  return match?.[1] ?? null;
+}
+
+function exactRangeTokens(value: string | null): Set<string> | null {
+  if (value === null) return null;
+  const tokens = value.split(",").map((token) => token.trim()).filter(Boolean);
+  const explicit = tokens.every((token) => /^[2-9TJQKA][shdc][2-9TJQKA][shdc]$/i.test(token));
+  return explicit ? new Set(tokens.map((token) => token.toLowerCase())) : null;
+}
+
+/**
+ * Reject only inputs that can be proven invalid locally. Standard range
+ * notation is intentionally left to the Rust parser; this guard handles
+ * explicit-combo configs and board collisions without guessing semantics.
+ */
+export function validateExplicitBatchSamples(configToml: string, samples: unknown): void {
+  if (!Array.isArray(samples)) return;
+  const board = quotedConfigValue(configToml, "board")?.split(/\s+/).filter(Boolean).map((card) => card.toLowerCase()) ?? [];
+  const oop = exactRangeTokens(quotedConfigValue(configToml, "oop_range"));
+  const ip = exactRangeTokens(quotedConfigValue(configToml, "ip_range"));
+  samples.forEach((sample, index) => {
+    if (!sample || typeof sample !== "object") return;
+    const item = sample as SolverSample;
+    for (const [label, cards, range] of [["oop", item.oop_cards, oop], ["ip", item.ip_cards, ip]] as const) {
+      if (!Array.isArray(cards) || cards.length !== 2 || !cards.every((card) => typeof card === "string")) continue;
+      const normalized = cards.map((card) => card.toLowerCase());
+      if (normalized.some((card) => board.includes(card))) throw new Error(`Sample ${index} ${label} hand conflicts with board`);
+      if (range && !range.has(normalized.join("")) && !range.has([...normalized].reverse().join(""))) {
+        throw new Error(`Sample ${index} ${label} hand is outside explicit configured range`);
+      }
+    }
+  });
+}
+
 export class SolverHttpError extends Error {
   constructor(public readonly status: number, message: string) {
     super(message);
@@ -45,6 +86,7 @@ export class SolverHttpAdapter {
   }
 
   async batch(payload: Record<string, unknown>, budget?: MathBudget): Promise<Record<string, unknown>> {
+    if (typeof payload.config_toml === "string") validateExplicitBatchSamples(payload.config_toml, payload.samples);
     if (budget) {
       const configToml = typeof payload.config_toml === "string" ? payload.config_toml : "";
       await this.assertBudget(configToml, budget);
