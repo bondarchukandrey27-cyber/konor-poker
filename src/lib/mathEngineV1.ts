@@ -19,6 +19,7 @@ export interface MathResult {
   treeKey: string;
   solver: { name: string; version: string };
   kind: MathResultKind;
+  unit: "bb" | "chips";
   model: string;
   simulations: number | null;
   errorBoundBb: number | null;
@@ -91,6 +92,7 @@ export function validateMathResult(result: MathResult): void {
   if (result.schemaVersion !== "sharky-math-v1") throw new Error("Unsupported math result schema");
   if (!result.treeKey || !result.solver.name || !result.solver.version) throw new Error("Missing result provenance");
   if (!result.model || result.actions.length === 0) throw new Error("Math result has no model or actions");
+  if (result.unit !== "bb" && result.unit !== "chips") throw new Error("Invalid EV unit");
   if (result.simulations !== null && (!Number.isInteger(result.simulations) || result.simulations < 0)) {
     throw new Error("Invalid simulation count");
   }

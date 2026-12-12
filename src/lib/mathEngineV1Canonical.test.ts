@@ -7,6 +7,7 @@ const metadata = {
   solverVersion: "local-test",
   model: "dcfr-action-ev",
   kind: "solver" as const,
+  unit: "chips" as const,
   simulations: null,
   errorBoundBb: null,
   assumptions: ["fixed tree", "solver action EVs only"],

@@ -28,6 +28,7 @@ const result = await adapter.batchCanonical({
   solverVersion: process.env.MATH_SOLVER_VERSION ?? "local-release",
   model: "dcfr-action-ev",
   kind: "solver",
+  unit: "chips",
   simulations: null,
   errorBoundBb: null,
   assumptions: ["minimal fixed river tree", "solver action EVs only", "no UI import"],

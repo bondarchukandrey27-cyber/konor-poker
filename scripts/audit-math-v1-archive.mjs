@@ -11,6 +11,7 @@ for (const file of files) {
   if (result.schemaVersion !== "sharky-math-v1") throw new Error(`${file}: invalid schema`);
   if (!result.treeKey || !result.solver?.name || !result.solver?.version) throw new Error(`${file}: missing provenance`);
   if (!['exact', 'solver', 'model'].includes(result.kind)) throw new Error(`${file}: invalid result kind`);
+  if (!['bb', 'chips'].includes(result.unit)) throw new Error(`${file}: invalid EV unit`);
   if (!Array.isArray(result.actions) || result.actions.length === 0) throw new Error(`${file}: no actions`);
   const keys = new Set();
   for (const action of result.actions) {

@@ -6,6 +6,7 @@ const result = (treeKey: string) => ({
   treeKey,
   solver: { name: "test-solver", version: "0.1" },
   kind: "exact" as const,
+  unit: "bb" as const,
   model: "terminal-showdown-enumeration",
   simulations: null,
   errorBoundBb: 0,

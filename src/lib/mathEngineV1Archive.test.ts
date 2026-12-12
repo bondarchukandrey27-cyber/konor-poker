@@ -9,6 +9,7 @@ const result = {
   treeKey: "v1-control" as const,
   solver: { name: "test", version: "1" },
   kind: "solver" as const,
+  unit: "chips" as const,
   model: "dcfr",
   simulations: null,
   errorBoundBb: null,

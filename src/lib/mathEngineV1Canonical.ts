@@ -25,6 +25,7 @@ export interface CanonicalBatchMetadata {
   solverVersion: string;
   model: string;
   kind: "exact" | "solver" | "model";
+  unit: "bb" | "chips";
   simulations: number | null;
   errorBoundBb: number | null;
   assumptions: string[];
@@ -60,6 +61,7 @@ export function canonicalizeBatchHand(batch: SolverBatchHand, metadata: Canonica
     treeKey: metadata.treeKey,
     solver: { name: metadata.solverName, version: metadata.solverVersion },
     kind: metadata.kind,
+    unit: metadata.unit,
     model: metadata.model,
     simulations: metadata.simulations,
     errorBoundBb: metadata.errorBoundBb,
