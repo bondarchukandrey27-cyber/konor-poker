@@ -42,6 +42,7 @@ describe("SHARKY Math Engine V1", () => {
     first.complete(running!.id, result(tree));
     const resumed = new MathQueue(store);
     expect(resumed.getResult(tree)?.actions).toHaveLength(3);
+    expect(resumed.metrics()).toMatchObject({ jobs: { completed: 1 }, results: { total: 1, actions: 3, exact: 1, bb: 1 } });
     expect(resumed.next()).toBeNull();
   });
 

@@ -216,6 +216,18 @@ export class MathQueue {
     return { jobs: this.jobs.map((job) => ({ ...job })), results: [...this.results] };
   }
 
+  metrics() {
+    const jobs = { queued: 0, running: 0, completed: 0, failed: 0 };
+    this.jobs.forEach((job) => { jobs[job.status] += 1; });
+    const results = { total: this.results.length, actions: 0, exact: 0, solver: 0, model: 0, bb: 0, chips: 0 };
+    this.results.forEach((result) => {
+      results.actions += result.actions.length;
+      results[result.kind] += 1;
+      results[result.unit] += 1;
+    });
+    return { jobs, results };
+  }
+
   private persist() {
     this.store.save(this.snapshot());
   }
