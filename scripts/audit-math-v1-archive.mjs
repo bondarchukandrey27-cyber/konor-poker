@@ -12,6 +12,10 @@ for (const file of files) {
   if (!result.treeKey || !result.solver?.name || !result.solver?.version) throw new Error(`${file}: missing provenance`);
   if (!['exact', 'solver', 'model'].includes(result.kind)) throw new Error(`${file}: invalid result kind`);
   if (!['bb', 'chips'].includes(result.unit)) throw new Error(`${file}: invalid EV unit`);
+  if (!result.model || !result.completedAt || !Number.isFinite(Date.parse(result.completedAt))) throw new Error(`${file}: invalid model or completion timestamp`);
+  if (result.simulations !== null && (!Number.isInteger(result.simulations) || result.simulations < 0)) throw new Error(`${file}: invalid simulation count`);
+  if (result.errorBoundBb !== null && (!Number.isFinite(result.errorBoundBb) || result.errorBoundBb < 0)) throw new Error(`${file}: invalid error bound`);
+  if (result.kind === 'model' && (result.simulations === null || result.errorBoundBb === null)) throw new Error(`${file}: model result missing simulations or error bound`);
   if (!Array.isArray(result.actions) || result.actions.length === 0) throw new Error(`${file}: no actions`);
   if (result.actionErrorBounds !== undefined) {
     if (!result.actionErrorBounds || typeof result.actionErrorBounds !== "object") throw new Error(`${file}: invalid action error bounds`);
