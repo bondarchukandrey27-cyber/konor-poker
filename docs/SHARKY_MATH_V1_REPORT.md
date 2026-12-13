@@ -128,7 +128,7 @@ checkpoint записывается во временный JSON и атомар
 - Добавлен воспроизводимый `npm run math:v1:benchmark`: он измеряет тот же preflight, печатает `withinBudget` и завершается кодом `2` при превышении `MATH_MAX_PREFLIGHT_MIB` (по умолчанию 512 MiB), не начиная solver. На контрольном дереве получено `10033.27 MiB`, `withinBudget=false`.
 - Existing Rust tests include analytic checkdown EV, exhaustive runout comparisons, cache isolation and batch tree reuse.
 
-Полный `npm run check` повторно выполнен после последних изменений: **69 test files / 441 tests passed**, TypeScript без ошибок, localization audit и аудит 10,000 preflop spots прошли. Rust solver tests: **9 passed**. Тот же quality gate прошёл на чистом GitHub-hosted runner в workflow run [49046692338](https://github.com/bondarchukandrey27-cyber/konor-poker/actions/runs/49046692338): сборка solver-service, локальный health check, воспроизводимые Math Engine controls и полный `npm run check` завершились успешно. OpenNext build, Cloudflare deploy и массовый GTOpen solve намеренно не запускались на этом этапе: ветка ограничена математической инфраструктурой, а запуск широких деревьев на 8 ГБ RAM небезопасен.
+Полный `npm run check` повторно выполнен после последних изменений: **69 test files / 441 tests passed**, TypeScript без ошибок, localization audit и аудит 10,000 preflop spots прошли. Rust solver tests: **9 passed**. Тот же quality gate прошёл на чистом GitHub-hosted runner в workflow run [49047144547](https://github.com/bondarchukandrey27-cyber/konor-poker/actions/runs/49047144547): сборка solver-service, локальный health check, ресурсный preflight, воспроизводимые Math Engine controls и полный `npm run check` завершились успешно. Preflight на runner безопасно отклонил дерево `1,315,254` nodes / `1,226` boards с оценкой `10,033.27 MiB` при лимите `1,024 MiB`; само дерево не запускалось. OpenNext build, Cloudflare deploy и массовый GTOpen solve намеренно не запускались на этом этапе: ветка ограничена математической инфраструктурой, а запуск широких деревьев на 8 ГБ RAM небезопасен.
 
 ## Результаты и ограничения
 
@@ -140,7 +140,7 @@ checkpoint записывается во временный JSON и атомар
 2. Сопоставить новые узлы с независимым перебором и обновлять manifest/audit после каждого пакета.
 3. После математической проверки — отдельным review импортировать результаты в архив exact/solver/model; пользовательский training pack не изменять автоматически.
 
-Последний коммит ветки: `f4fe54a` (`test: track licensed preflop equity fixture`).
+Последний коммит ветки: `bb4e014` (`docs: record successful cloud math control`).
 
 ## Сводный статус передачи
 

@@ -63,6 +63,7 @@ jobs:
             echo '"available_memory_kib":'"$(awk '/MemAvailable/ {print $2}' /proc/meminfo)"','
             echo '"disk":'"$(df -Pk . | tail -1 | awk '{print $4}')"'}'
           } > work/math-v1-resource/runner.json
+          cat work/math-v1-resource/runner.json
           set +e
           MATH_MAX_PREFLIGHT_MIB=1024 npm run math:v1:benchmark | tee work/math-v1-resource/large-tree-preflight.json
           code=${PIPESTATUS[0]}
