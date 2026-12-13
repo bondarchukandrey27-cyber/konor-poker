@@ -89,15 +89,6 @@ function stableKey(value: unknown): string {
   return JSON.stringify(value);
 }
 
-function shortHash(value: string, seed: number): string {
-  let result = seed >>> 0;
-  for (let i = 0; i < value.length; i += 1) {
-    result ^= value.charCodeAt(i);
-    result = Math.imul(result, 16777619);
-  }
-  return (result >>> 0).toString(16).padStart(8, "0");
-}
-
 export function makeTreeKey(input: Record<string, unknown>): string {
   const canonical = stableKey(input);
   return `v3-${createHash("sha256").update(canonical, "utf8").digest("hex")}`;
