@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { MathResultArchive } from "./mathEngineV1Archive";
+import { makeTreeKey } from "./mathEngineV1";
 
 const result = {
   schemaVersion: "sharky-math-v1" as const,
@@ -98,7 +99,7 @@ describe("MathResultArchive", () => {
       const archive = new MathResultArchive(directory);
       const model = {
         ...result,
-        treeKey: "v3-model-bounds",
+        treeKey: makeTreeKey({ model: "bounds", node: "river" }),
         kind: "model" as const,
         model: "bounded-monte-carlo",
         simulations: 1000,
@@ -110,7 +111,7 @@ describe("MathResultArchive", () => {
         actionErrorBounds: { fold: 0, call: 0.2 },
       };
       archive.save(model);
-      expect(archive.load("v3-model-bounds")?.actionErrorBounds).toEqual({ fold: 0, call: 0.2 });
+      expect(archive.load(model.treeKey)?.actionErrorBounds).toEqual({ fold: 0, call: 0.2 });
     } finally {
       rmSync(directory, { recursive: true, force: true });
     }
