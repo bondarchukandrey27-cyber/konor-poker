@@ -19,6 +19,7 @@ describe("bounded Model EV", () => {
     expect(first).toEqual(second);
     expect(first.actions).toHaveLength(3);
     expect(Object.keys(first.actionErrorBounds95)).toEqual(["fold", "call", "raise"]);
+    expect(first.actionErrorBounds95.fold).toBe(0);
     expect(first.actionErrorBounds95.raise).toBeGreaterThan(0);
     expect(first.errorBoundEv95).toBe(Math.max(...Object.values(first.actionErrorBounds95)));
     expect(first.simulations).toBe(1000);
