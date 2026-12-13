@@ -33,7 +33,10 @@ jobs:
           node-version: 22
           cache: npm
       - name: Install JavaScript dependencies
-        run: npm ci
+        # The existing lockfile intentionally keeps Next 15.5.x while OpenNext
+        # declares a newer peer range. The project already validates this pair
+        # locally; do not mutate the lockfile in CI.
+        run: npm ci --legacy-peer-deps
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
       - name: Build solver service
