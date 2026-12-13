@@ -27,6 +27,22 @@ const adapter = new SolverHttpAdapter({
   baseUrl: process.env.MATH_SOLVER_URL ?? "http://127.0.0.1:8787",
   timeoutMs: Number(process.env.MATH_SOLVER_TIMEOUT_MS ?? 30_000),
 });
+const startupTimeoutMs = Number(process.env.MATH_SOLVER_STARTUP_TIMEOUT_MS ?? 30_000);
+const startupDeadline = Date.now() + startupTimeoutMs;
+let serviceReady = false;
+while (Date.now() < startupDeadline) {
+  try {
+    const health = await fetch(`${process.env.MATH_SOLVER_URL ?? "http://127.0.0.1:8787"}/health`, { signal: AbortSignal.timeout(2000) });
+    if (health.ok) {
+      serviceReady = true;
+      break;
+    }
+  } catch {
+    // Keep polling until the bounded startup deadline.
+  }
+  await new Promise((resolve) => setTimeout(resolve, 250));
+}
+if (!serviceReady) throw new Error(`Solver service did not become ready within ${startupTimeoutMs}ms`);
 const results = await adapter.batchCanonicalMany({
   config_toml: configToml,
   samples: [

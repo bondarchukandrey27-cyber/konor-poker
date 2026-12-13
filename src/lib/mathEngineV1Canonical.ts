@@ -1,4 +1,4 @@
-import { validateMathResult, type MathResult } from "./mathEngineV1";
+import { makeTreeKey, validateMathResult, type MathResult } from "./mathEngineV1";
 
 interface SolverAction {
   kind: string;
@@ -101,6 +101,8 @@ export function canonicalizeBatchHand(batch: SolverBatchHand, metadata: Canonica
 export function canonicalizeBatchMany(batches: SolverBatchHand[], metadata: CanonicalBatchMetadata): MathResult[] {
   return batches.map((batch, index) => canonicalizeBatchHand(batch, {
     ...metadata,
-    treeKey: `${metadata.treeKey}-${index}`,
+    // Derive a fresh cryptographic key per sample; string suffixes would not
+    // satisfy the v3 SHA-256 tree-key contract.
+    treeKey: makeTreeKey({ parentTreeKey: metadata.treeKey, sampleIndex: index }),
   }));
 }

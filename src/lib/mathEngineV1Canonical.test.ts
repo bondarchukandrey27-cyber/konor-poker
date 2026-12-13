@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { makeTreeKey } from "./mathEngineV1";
 import { canonicalizeBatchHand, canonicalizeBatchMany } from "./mathEngineV1Canonical";
 
 const metadata = {
@@ -44,7 +45,10 @@ describe("canonicalizeBatchHand", () => {
       { events: [{ type: "decision", player: 0, actions: [{ kind: "check" }], action_evs: [1] }] },
       { events: [{ type: "decision", player: 0, actions: [{ kind: "bet" }], action_evs: [2] }] },
     ], metadata);
-    expect(results.map((item) => item.treeKey)).toEqual(["v1-control-0", "v1-control-1"]);
+    expect(results.map((item) => item.treeKey)).toEqual([
+      makeTreeKey({ parentTreeKey: "v1-control", sampleIndex: 0 }),
+      makeTreeKey({ parentTreeKey: "v1-control", sampleIndex: 1 }),
+    ]);
   });
 
   it("normalizes node-local frequencies and keeps the compatibility view unambiguous", () => {
