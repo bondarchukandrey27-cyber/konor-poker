@@ -5,6 +5,15 @@ import { makeTreeKey } from "./mathEngineV1";
 const treeKey = makeTreeKey({ source: "gtopen-test", node: "root" });
 
 describe("GTOpen normalized import boundary", () => {
+  it("converts chip uncertainty to BB only with a known scale", () => {
+    const payload = { format: "gtopen-normalized-v1", solverVersion: "test", model: "cfr",
+      unit: "chips", errorBound: 5, nodes: [{ nodeKey: "root", actions: [{ action: "call", ev: 120 }] }] };
+    expect(() => importGTOpenExport(payload, treeKey)).toThrow("chipsPerBb");
+    const result = importGTOpenExport({ ...payload, chipsPerBb: 100 }, treeKey);
+    expect(result.errorBoundBb).toBe(0.05);
+    expect(result.actions[0].ev).toBe(120);
+    expect(result.unit).toBe("chips");
+  });
   it("preserves numeric EV and node-level frequencies", () => {
     const result = importGTOpenExport({
       format: "gtopen-normalized-v1", solverVersion: "local-test", unit: "bb", model: "cfr",

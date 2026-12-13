@@ -51,6 +51,7 @@ export function canonicalizeBatchHand(batch: SolverBatchHand, metadata: Canonica
   if (decisions.length === 0) throw new Error("Solver batch has no decision EV events");
 
   const actions: MathResult["actions"] = [];
+  const usedNames = new Set<string>();
   const decisionNodes: NonNullable<MathResult["decisionNodes"]> = [];
   decisions.forEach((decision, decisionIndex) => {
     if (!decision.actions || !decision.action_evs || decision.actions.length !== decision.action_evs.length) {
@@ -63,9 +64,16 @@ export function canonicalizeBatchHand(batch: SolverBatchHand, metadata: Canonica
     decision.actions.forEach((action, actionIndex) => {
       const ev = decision.action_evs![actionIndex];
       if (!Number.isFinite(ev)) throw new Error(`Decision ${decisionIndex} has non-finite action EV`);
+      if (typeof action.kind !== "string" || !action.kind.trim() ||
+          (action.amount_to != null && (!Number.isFinite(action.amount_to) || action.amount_to < 0))) {
+        throw new Error("Invalid solver action or sizing");
+      }
       const sizing = action.amount_to == null ? "" : `:${action.amount_to}`;
+      const legacyName = `${decision.street ?? "unknown"}:${decision.player ?? "?"}:${decision.combo ?? "?"}:${action.kind}${sizing}:${actionIndex}`;
+      const name = usedNames.has(legacyName) ? `${legacyName}:node:${decisionIndex}` : legacyName;
+      usedNames.add(name);
       actions.push({
-        action: `${decision.street ?? "unknown"}:${decision.player ?? "?"}:${decision.combo ?? "?"}:${action.kind}${sizing}:${actionIndex}`,
+        action: name,
         ev,
         kind: metadata.kind,
         // Flat actions are a compatibility view. Once a batch contains more
@@ -74,6 +82,7 @@ export function canonicalizeBatchHand(batch: SolverBatchHand, metadata: Canonica
         frequency: decisions.length === 1 ? normalizedFrequencies?.[actionIndex] ?? null : null,
       });
       const actionKey = `${action.kind}${sizing}`;
+      if (actionKey in actionEvs) throw new Error("Duplicate solver action within decision");
       actionEvs[actionKey] = ev;
       actionFrequencies[actionKey] = normalizedFrequencies?.[actionIndex] ?? null;
     });

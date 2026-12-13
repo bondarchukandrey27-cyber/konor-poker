@@ -16,6 +16,14 @@ const metadata = {
 };
 
 describe("canonicalizeBatchHand", () => {
+  it("isolates repeated river decisions and rejects duplicate sizes within one", () => {
+    const event = { type: "decision", street: "river", player: 0, combo: "AsAc",
+      actions: [{ kind: "raise", amount_to: 9 }], action_evs: [1] };
+    const result = canonicalizeBatchHand({ events: [event, { ...event, action_evs: [2] }] }, metadata);
+    expect(result.decisionNodes?.map(n => n.actionEvs["raise:9"])).toEqual([1, 2]);
+    expect(() => canonicalizeBatchHand({ events: [{ ...event,
+      actions: [...event.actions, ...event.actions], action_evs: [1, 2] }] }, metadata)).toThrow("Duplicate solver");
+  });
   it("keeps every numeric legal alternative with provenance", () => {
     const result = canonicalizeBatchHand({
       events: [{ type: "decision", street: "river", player: 0, combo: "AsAc", actions: [{ kind: "check" }, { kind: "bet", amount_to: 3 }], action_evs: [1, 2.5], frequencies: [0.25, 0.75] }],

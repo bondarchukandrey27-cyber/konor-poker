@@ -10,7 +10,9 @@ export interface GTOpenExport {
   solverVersion: string;
   unit: "bb" | "chips";
   model: string;
+  /** In the same unit as the exported action EVs. */
   errorBound?: number | null;
+  chipsPerBb?: number;
   assumptions?: string[];
   nodes: readonly {
     nodeKey: string;
@@ -26,6 +28,10 @@ export function importGTOpenExport(payload: unknown, treeKey: string): MathResul
   }
   if (!Array.isArray(source.nodes) || source.nodes.length === 0) throw new Error("GTOpen export has no decision nodes");
   if (source.errorBound !== undefined && source.errorBound !== null && (!Number.isFinite(source.errorBound) || source.errorBound < 0)) throw new Error("Invalid GTOpen error bound");
+  const scale = source.unit === "bb" ? 1 : source.chipsPerBb;
+  if (source.errorBound != null && (!scale || !Number.isFinite(scale) || scale <= 0)) {
+    throw new Error("Chip error bound requires chipsPerBb");
+  }
   const nodeKeys = new Set<string>();
   const decisionNodes: DecisionNodeValues[] = source.nodes.map((node) => {
     if (!node || typeof node.nodeKey !== "string" || !Array.isArray(node.actions) || node.actions.length === 0) {
@@ -56,7 +62,7 @@ export function importGTOpenExport(payload: unknown, treeKey: string): MathResul
     unit: source.unit,
     model: source.model,
     simulations: null,
-    errorBoundBb: source.errorBound ?? null,
+    errorBoundBb: source.errorBound == null ? null : source.errorBound / scale!,
     assumptions: ["Imported from a normalized GTOpen export", ...(source.assumptions ?? [])],
     actions: Object.keys(first.actionEvs).map((action) => ({ action, ev: first.actionEvs[action], kind: "solver" as const, frequency: first.actionFrequencies[action] })),
     decisionNodes,
