@@ -112,6 +112,10 @@ jobs:
           path: work/gtopen
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
+      - name: Cache GTOpen Cargo build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: work/gtopen -> work/gtopen/target
       - name: Build GTOpen CPU workspace
         env:
           SOLVER_GPU: "0"
