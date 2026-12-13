@@ -151,6 +151,7 @@ checkpoint записывается во временный JSON и атомар
 CPU-only smoke build официального GTOpen workspace фактически прошёл в отдельном job [workflow 49049867325](https://github.com/bondarchukandrey27-cyber/konor-poker/actions/runs/49049867325). Это подтверждает совместимость сборки на Linux runner, но не является solve/convergence benchmark и не переносит GTOpen исходники в SHARKY.
 
 В workflow добавлен следующий ограниченный контрольный solve: `solve-cli batch` на одном board (`As Kd 7c`), одной итерации, одном CPU-потоке и минимальном дереве с одной ставкой 50% pot на каждой улице. Он проверяет фактическое построение `SpotConfig`, CPU-расчёт, запись `batch_results.json` и наличие числовых `ev_oop`/`ev_ip`; это smoke-test совместимости, не доказательство сходимости GTOpen.
+Результат `batch_results.json` настроен на загрузку как non-secret Actions artifact `gtopen-cpu-spot-smoke`, чтобы числовые значения можно было проверить после запуска без коммита solver-выхода.
 
 Последний коммит ветки на момент отчёта: `b93dccc` (`docs: align latest GTOpen smoke status`). GitHub commit API подтверждает workflow-коммит `1f4fa06`, но публичный Actions API пока не вернул run для этих SHA; поэтому числовой результат GTOpen smoke не объявляется выполненным.
 

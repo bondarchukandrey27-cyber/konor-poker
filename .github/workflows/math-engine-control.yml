@@ -149,3 +149,10 @@ jobs:
           timeout 90 target/release/solve-cli batch spot-smoke.json boards.txt 1 100
           test -s batch_results.json
           node -e 'const x=require("./batch_results.json"); if(!Array.isArray(x)||x.length!==1||x[0].error) process.exit(1); console.log(JSON.stringify({boards:x.length,ev_oop:x[0].ev_oop,ev_ip:x[0].ev_ip,iterations:x[0].iterations}))'
+      - name: Upload bounded GTOpen smoke result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gtopen-cpu-spot-smoke
+          if-no-files-found: ignore
+          path: work/gtopen/batch_results.json
