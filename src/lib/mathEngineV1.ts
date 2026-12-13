@@ -16,6 +16,13 @@ export interface ActionEv {
   frequency: number | null;
 }
 
+/** Node-level storage keeps EV vectors and strategy frequencies independent. */
+export interface DecisionNodeValues {
+  nodeKey: string;
+  actionEvs: Record<string, number>;
+  actionFrequencies: Record<string, number | null>;
+}
+
 export interface MathResult {
   schemaVersion: "sharky-math-v1";
   treeKey: string;
@@ -27,6 +34,7 @@ export interface MathResult {
   errorBoundBb: number | null;
   assumptions: string[];
   actions: ActionEv[];
+  decisionNodes?: DecisionNodeValues[];
   completedAt: string;
 }
 
@@ -126,6 +134,22 @@ export function validateMathResult(result: MathResult): void {
     if (action.frequency !== null && (!Number.isFinite(action.frequency) || action.frequency < 0 || action.frequency > 1)) throw new Error("Invalid action frequency");
     if (action.kind !== result.kind) throw new Error("Action provenance differs from result");
     actions.add(action.action);
+  }
+  if (result.decisionNodes) {
+    const nodeKeys = new Set<string>();
+    for (const node of result.decisionNodes) {
+      if (!node.nodeKey || nodeKeys.has(node.nodeKey)) throw new Error("Duplicate or empty decision node");
+      nodeKeys.add(node.nodeKey);
+      const evKeys = Object.keys(node.actionEvs);
+      const frequencyKeys = Object.keys(node.actionFrequencies);
+      if (evKeys.length === 0 || evKeys.some((key) => !Number.isFinite(node.actionEvs[key]))) throw new Error("Invalid decision node EVs");
+      if (evKeys.sort().join("\u0000") !== frequencyKeys.sort().join("\u0000")) throw new Error("Decision node EV/frequency actions differ");
+      const nodeFrequencies = frequencyKeys.map((key) => node.actionFrequencies[key]);
+      const hasNodeFrequency = nodeFrequencies.some((frequency) => frequency !== null);
+      if (hasNodeFrequency && nodeFrequencies.some((frequency) => frequency === null)) throw new Error("Partial decision node frequencies");
+      if (hasNodeFrequency && Math.abs(nodeFrequencies.reduce<number>((sum, frequency) => sum + (frequency ?? 0), 0) - 1) > 0.0001) throw new Error("Decision node frequencies must sum to one");
+      if (nodeFrequencies.some((frequency) => frequency !== null && (!Number.isFinite(frequency) || frequency < 0 || frequency > 1))) throw new Error("Invalid decision node frequency");
+    }
   }
 }
 

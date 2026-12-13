@@ -20,6 +20,8 @@ describe("canonicalizeBatchHand", () => {
       events: [{ type: "decision", street: "river", player: 0, combo: "AsAc", actions: [{ kind: "check" }, { kind: "bet", amount_to: 3 }], action_evs: [1, 2.5], frequencies: [0.25, 0.75] }],
     }, metadata);
     expect(result.actions.map((action) => action.ev)).toEqual([1, 2.5]);
+    expect(result.decisionNodes?.[0].actionEvs).toEqual({ check: 1, "bet:3": 2.5 });
+    expect(result.decisionNodes?.[0].actionFrequencies).toEqual({ check: 0.25, "bet:3": 0.75 });
     expect(result.actions.every((action) => action.kind === "solver")).toBe(true);
     expect(result.actions.map((action) => action.frequency)).toEqual([0.25, 0.75]);
   });

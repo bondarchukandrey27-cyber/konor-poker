@@ -13,7 +13,8 @@ GitHub-hosted runners предоставляются бесплатно; для 
 
 ## Контрольный workflow
 
-`.github/workflows/math-engine-control.yml` запускается только вручную через
+`.github/workflows/math-engine-control.yml` запускается только для `push` и
+`pull_request`, направленных в `codex/sharky-math-v1`, либо вручную через
 `workflow_dispatch`. Он собирает локальный Rust solver-service, выполняет
 воспроизводимые control-расчёты и `npm run check`, не подключаясь к Cloudflare,
 Supabase, Groq или Production.

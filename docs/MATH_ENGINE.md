@@ -39,6 +39,17 @@ archive continues to read legacy `v1-` and `v2-` keys. A queue reconstructed fro
 checkpoint automatically moves `running` jobs back to `queued`, because an
 in-flight solver call cannot be safely resumed after process termination.
 
+`src/lib/mathModelEv.ts` provides a bounded deterministic Monte Carlo model for
+explicitly supplied legal alternatives. It returns every alternative's model
+EV, sample count, equity, standard error and 95% error bound. The assumptions
+are stored in the result and explicitly label it as educational Model EV, not
+solver/GTO EV.
+
+Canonical solver imports additionally persist `decisionNodes`: each node stores
+an independent `actionEvs` map and `actionFrequencies` map. Validation requires
+matching action keys and normalized frequencies when frequencies are present;
+the legacy flattened `actions` view remains for compatibility.
+
 Resource gate: a representative 20bb/6-max MTT postflop tree was preflighted
 locally at 1,315,254 nodes / 1,226 boards / 10,033 MiB estimated peak. It was
 not solved on the 8-GB laptop; all large trees must pass preflight and be

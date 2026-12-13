@@ -118,6 +118,8 @@ checkpoint записывается во временный JSON и атомар
 - Добавлена проверка `completedAt`: архив принимает только результаты с корректным ISO timestamp расчёта.
 - Tree keys переведены на версию `v3-` с криптографическим SHA-256 digest; чтение legacy `v1-`/`v2-` archive keys сохранено. Добавлен тест различия canonical trees.
 - При восстановлении `MathQueue` незавершённые `running` jobs переводятся обратно в `queued` с диагностикой `Recovered after worker restart`; добавлен regression test.
+- Добавлен bounded deterministic Monte Carlo модуль `src/lib/mathModelEv.ts`: для всех явно переданных легальных альтернатив возвращаются Model EV, число симуляций, equity, standard error и 95% error bound. Допущения явно помечают результат как educational Model EV, не solver/GTO.
+- Canonical solver imports теперь сохраняют отдельные `decisionNodes` с независимыми `actionEvs` и `actionFrequencies`; валидатор проверяет совпадение action keys и нормализацию частот. Старый flattened `actions` сохранён для совместимости.
 - `MathQueue.metrics()` добавляет диагностические counts jobs/results/actions по status, provenance kind и EV unit; это read-only сводка для bounded worker и аудита.
 - Повторная проверка Rust после завершения adapter/import workflow: `cargo test --manifest-path solver-service/Cargo.toml` — 9 solver tests passed; `cargo build --release --locked` — успешно.
 - Свежий изолированный CPU-only smoke на текущей ветке: release service поднят только на `127.0.0.1:8787`, `math:v1:range-control` создал 4 независимых solver tree keys/8 действий; `math:v1:manifest` подтвердил `results=4`, `actions=8`, `byKind.solver=4`, `byUnit.chips=4`. Процесс после прогона остановлен.

@@ -41,10 +41,14 @@ export function canonicalizeBatchHand(batch: SolverBatchHand, metadata: Canonica
   if (decisions.length === 0) throw new Error("Solver batch has no decision EV events");
 
   const actions: MathResult["actions"] = [];
+  const decisionNodes: NonNullable<MathResult["decisionNodes"]> = [];
   decisions.forEach((decision, decisionIndex) => {
     if (!decision.actions || !decision.action_evs || decision.actions.length !== decision.action_evs.length) {
       throw new Error(`Decision ${decisionIndex} has incomplete action EVs`);
     }
+    const nodeKey = `${decision.street ?? "unknown"}:${decision.player ?? "?"}:${decision.combo ?? "?"}:${decisionIndex}`;
+    const actionEvs: Record<string, number> = {};
+    const actionFrequencies: Record<string, number | null> = {};
     decision.actions.forEach((action, actionIndex) => {
       const ev = decision.action_evs![actionIndex];
       if (!Number.isFinite(ev)) throw new Error(`Decision ${decisionIndex} has non-finite action EV`);
@@ -55,7 +59,11 @@ export function canonicalizeBatchHand(batch: SolverBatchHand, metadata: Canonica
         kind: metadata.kind,
         frequency: decision.frequencies?.[actionIndex] ?? null,
       });
+      const actionKey = `${action.kind}${sizing}`;
+      actionEvs[actionKey] = ev;
+      actionFrequencies[actionKey] = decision.frequencies?.[actionIndex] ?? null;
     });
+    decisionNodes.push({ nodeKey, actionEvs, actionFrequencies });
   });
 
   const result: MathResult = {
@@ -69,6 +77,7 @@ export function canonicalizeBatchHand(batch: SolverBatchHand, metadata: Canonica
     errorBoundBb: metadata.errorBoundBb,
     assumptions: [...metadata.assumptions],
     actions,
+    decisionNodes,
     completedAt: new Date().toISOString(),
   };
   validateMathResult(result);
