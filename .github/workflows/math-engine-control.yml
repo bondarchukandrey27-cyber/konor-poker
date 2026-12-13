@@ -1,5 +1,7 @@
 name: SHARKY Math Engine control
 
+run-name: Math control on ${{ github.ref_name }} (${{ github.sha }})
+
 on:
   push:
     branches:
@@ -12,10 +14,14 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: sharky-math-v1-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   cpu-control:
     # Standard public GitHub-hosted Linux runner: 4 vCPU / 16 GB RAM.
-    # This workflow is manual-only and never publishes or touches production.
+    # This workflow runs only on the reviewed branch and never publishes or touches production.
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
