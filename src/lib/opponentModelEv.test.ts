@@ -13,6 +13,7 @@ describe('opponent-aware Model EV', () => {
     const alternatives = [{ action: 'call', foldProbability: 0, foldValue: 0, winValue: 1, tieValue: 0, lossValue: -1 }]
     expect(() => estimateOpponentModelEv({ ...base, alternatives, villainRange: [{ cards: ['As', 'Qh'], weight: 1 }] })).toThrow('conflicts')
     expect(() => estimateOpponentModelEv({ ...base, alternatives, villainRange: [{ cards: ['Qs', 'Qh'], weight: 1 }, { cards: ['Qs', 'Qh'], weight: 1 }] })).toThrow('duplicate')
+    expect(() => estimateOpponentModelEv({ ...base, alternatives, villainRange: [{ cards: ['Qs', 'Qh'], weight: 1 }, { cards: ['Qh', 'Qs'], weight: 1 }] })).toThrow('duplicate')
   })
   it('allows two profiles of one archetype to produce different model inputs', () => {
     const alternatives = [{ action: 'raise', foldProbability: .1, foldValue: 0, winValue: 5, tieValue: 2.5, lossValue: -3 }]
