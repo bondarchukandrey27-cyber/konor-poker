@@ -152,7 +152,7 @@ CPU-only smoke build официального GTOpen workspace фактичес�
 
 В workflow добавлен следующий ограниченный контрольный solve: `solve-cli batch` на одном board (`As Kd 7c`), одной итерации, одном CPU-потоке и минимальном дереве с одной ставкой 50% pot на каждой улице. Он проверяет фактическое построение `SpotConfig`, CPU-расчёт, запись `batch_results.json` и наличие числовых `ev_oop`/`ev_ip`; это smoke-test совместимости, не доказательство сходимости GTOpen.
 
-Последний коммит ветки на момент отчёта: `6ace7b3` (`docs: sync latest GTOpen smoke revision`).
+Последний коммит ветки на момент отчёта: `1f4fa06` (`ci: run bounded GTOpen CPU spot smoke`). GitHub commit API подтверждает commit и workflow-файл, но публичный Actions API пока не вернул run для этого SHA; поэтому числовой результат GTOpen smoke не объявляется выполненным.
 
 ## Сводный статус передачи
 
