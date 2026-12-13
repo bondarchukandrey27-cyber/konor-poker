@@ -148,7 +148,7 @@ checkpoint записывается во временный JSON и атомар
 
 CPU-only smoke build официального GTOpen workspace фактически прошёл в отдельном job [workflow 49049867325](https://github.com/bondarchukandrey27-cyber/konor-poker/actions/runs/49049867325). Это подтверждает совместимость сборки на Linux runner, но не является solve/convergence benchmark и не переносит GTOpen исходники в SHARKY.
 
-Последний коммит ветки: `4153043` (`ci: smoke build GTOpen CPU workspace`).
+Последний коммит ветки: `f136731` (`docs: record successful GTOpen CPU smoke build`).
 
 ## Сводный статус передачи
 
