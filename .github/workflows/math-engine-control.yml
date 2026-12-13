@@ -93,3 +93,22 @@ jobs:
           path: |
             work/math-v1-*/**
             solver-service.log
+
+  gtopen-cpu-smoke:
+    # Read-only compatibility check of the public Apache-2.0 GTOpen workspace.
+    # It is intentionally separate from SHARKY's solver and never publishes data.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout GTOpen
+        uses: actions/checkout@v4
+        with:
+          repository: MatthewPDingle/GTOpen
+          ref: master
+          path: work/gtopen
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Build GTOpen CPU workspace
+        env:
+          SOLVER_GPU: "0"
+        run: cargo build --release --locked --manifest-path work/gtopen/Cargo.toml
