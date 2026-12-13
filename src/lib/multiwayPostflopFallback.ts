@@ -17,6 +17,7 @@ import {
 export type MultiwayTerminal = 'uncontested' | 'showdown' | null
 
 export interface MultiwayPostflopHand {
+  publicLine?: readonly { actor: string; before: BettingState; action: PostflopAction }[]
   firstPostflopSeat?: string
   betting: BettingState
   board: string[]
@@ -122,6 +123,7 @@ export function playMultiwayPostflopAction(hand: MultiwayPostflopHand, action: P
   if (hand.terminal || !hand.nextPlayer) throw new Error('The multiway hand is not waiting for an action')
   const actor = hand.nextPlayer
   let betting = applyBettingAction(hand.betting, actor, action)
+  hand = { ...hand, publicLine: [...(hand.publicLine ?? []), { actor, before: hand.betting, action }] }
 
   if (action.kind === 'fold' && activeSeats(betting).length <= 1) {
     const result = settle(betting, hand.board, hand.holeCards)

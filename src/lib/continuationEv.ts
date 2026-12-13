@@ -1,7 +1,7 @@
 import { holdemStrength } from './holdemEvaluator'
 import type { OpponentProfile } from './intelligentOpponents'
 import { multiwayLegalActions, playMultiwayPostflopAction, type MultiwayPostflopHand } from './multiwayPostflopFallback'
-import { callAmount } from './postflopBetting'
+import { callAmount, legalPostflopActions, validateBettingState, type BettingState } from './postflopBetting'
 
 type Profiles = Partial<Record<string, OpponentProfile>>
 const deck = [...'23456789TJQKA'].flatMap(rank => [...'cdhs'].map(s => rank + s))
@@ -9,20 +9,35 @@ const visible = { preflop: 0, flop: 3, turn: 4, river: 5 }
 
 // Educational continuation policy. PFR sets aggression, call propensity sets
 // willingness to defend. Only current public cards and the actor's own cards enter.
+function policy(state: BettingState, actor: string, cards: readonly string[], runout: readonly string[], profile?: OpponentProfile) {
+  const legal = legalPostflopActions(state, actor)
+  const base = profile?.base
+  const board = runout.slice(0, visible[state.street])
+  const category = board.length ? holdemStrength(cards, board)![0] : cards[0][0] === cards[1][0] ? 1 : 0
+  const price = callAmount(state, actor)
+  const odds = price / Math.max(1, state.pot + price)
+  const sizes = legal.filter(a => 'amountTo' in a)
+  const aggression = sizes.length ? Math.min(.85, (base?.pfr ?? .18) + category * .09) * (1 - odds) : 0
+  const fold = price ? (1 - aggression) * Math.min(.99, Math.max(.01, odds + .25 - (base?.call ?? .2) - category * .13)) : 0
+  // A soft sizing prior allows bluffs and avoids excluding an observed shove.
+  const sizeWeights = sizes.map((_, i) => Math.exp(i * (Math.min(category, 4) * .35 - 1)))
+  const total = sizeWeights.reduce((a,b) => a+b, 0)
+  return legal.map(action => ({
+    action,
+    probability: 'amountTo' in action ? aggression * sizeWeights[sizes.indexOf(action)] / total
+      : action.kind === 'fold' ? fold : 1 - aggression - fold,
+  }))
+}
+
 export function continuationAction(hand: MultiwayPostflopHand, profiles: Profiles, random: () => number) {
   const actor = hand.nextPlayer!
-  const legal = multiwayLegalActions(hand)
-  const base = profiles[actor]?.base
-  const cards = hand.holeCards[actor]
-  const board = hand.board.slice(0, visible[hand.betting.street])
-  const category = board.length ? holdemStrength(cards, board)![0] : cards[0][0] === cards[1][0] ? 1 : 0
-  const price = callAmount(hand.betting, actor)
-  const odds = price / Math.max(1, hand.betting.pot + price)
-  const aggressive = legal.find(a => 'amountTo' in a)
-  if (aggressive && random() < Math.min(.85, (base?.pfr ?? .18) + category * .09) * (1 - odds)) return aggressive
-  const fold = legal.find(a => a.kind === 'fold')
-  if (fold && random() < Math.max(0, odds + .25 - (base?.call ?? .2) - category * .13)) return fold
-  return legal.find(a => a.kind === 'check' || a.kind === 'call')!
+  const options = policy(hand.betting, actor, hand.holeCards[actor], hand.board, profiles[actor])
+  let draw = random()
+  for (const option of options) {
+    draw -= option.probability
+    if (draw < 0) return option.action
+  }
+  return options[options.length - 1].action
 }
 
 /** Incremental chip EV. Uniform unseen deals, importance weighted by a soft
@@ -32,6 +47,7 @@ export function continuationEv(hand: MultiwayPostflopHand, profiles: Profiles, s
   mode: 'auto' | 'sample' = 'auto') {
   const hero = hand.nextPlayer
   if (!hero || hand.terminal || !Number.isInteger(samples) || samples < 2) throw Error('Invalid rollout')
+  if (!validateBettingState(hand.betting).ok) throw Error('Invalid chip ledger')
   const start = hand.betting.seats.find(s => s.id === hero)!.stack
   const board = hand.board.slice(0, visible[hand.betting.street])
   const known = [...board, ...hand.holeCards[hero]]
@@ -66,9 +82,18 @@ export function continuationEv(hand: MultiwayPostflopHand, profiles: Profiles, s
           Number(a[0] === b[0]) * .35 + Number(a[1] === b[1]) * .08
         weight *= 1 / (1 + Math.exp(6 * (.9 - profile.base.vpip - strength)))
       }
+      for (const step of hand.publicLine ?? []) {
+        if (step.actor !== seat.id) continue
+        const observed = step.action
+        const likelihood = policy(step.before, seat.id, [a,b], board, profile).find(({ action }) =>
+          action.kind === observed.kind && (!('amountTo' in observed) ||
+            ('amountTo' in action && Math.abs(action.amountTo - observed.amountTo) < 1e-8)))
+        if (!likelihood) throw Error('Unmodelled action in public line')
+        weight *= likelihood.probability
+      }
     }
     weights.push(weight)
-    const deal = { ...hand, holeCards, board: board.concat(Array.from({ length: 5 - board.length }, draw)) }
+    const deal: MultiwayPostflopHand = { ...hand, publicLine: [], holeCards, board: board.concat(Array.from({ length: 5 - board.length }, draw)) }
     for (const estimate of estimates) {
       let current = playMultiwayPostflopAction(deal, estimate.action)
       for (let step = 0; !current.terminal; step++) {

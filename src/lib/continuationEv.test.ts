@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { continuationEv } from './continuationEv'
-import { startMultiwayPostflop } from './multiwayPostflopFallback'
+import { startMultiwayPostflop, playMultiwayPostflopAction, multiwayLegalActions } from './multiwayPostflopFallback'
 import { createOpponentPool } from './intelligentOpponents'
 import { determineShowdownWinner } from './holdemEvaluator'
 
@@ -52,6 +52,22 @@ const hand = startMultiwayPostflop({
 it('prices an inevitable split from the decision point', () => {
   const terms = continuationEv(hand, {}, 16, 4)
   expect(terms.map(t => [t.action.kind, t.evBb])).toEqual([['fold',0],['call',2]])
+})
+
+it('conditions river calls on the visible shove without consulting the actual shover cards', () => {
+  const root = startMultiwayPostflop({
+    seats: ['BB', 'BTN'].map(id => ({ id, stack: 6, committed: 2, streetCommitted: 0 })),
+    street: 'river', board: ['Ah','9s','8d','4c','2s'], firstPlayer: 'BB',
+    holeCards: { BB: ['Ad','Jd'], BTN: ['As','Ac'] },
+  })
+  const checked = playMultiwayPostflopAction(root, { kind: 'check' })
+  const shove = multiwayLegalActions(checked).find(a => a.kind === 'allin')!
+  const facing = playMultiwayPostflopAction(checked, shove)
+  const profiles = { BTN: createOpponentPool()[0] }
+  const call = continuationEv(facing, profiles, 10, 1)[1]
+  const prior = continuationEv({ ...facing, publicLine: [] }, profiles, 10, 1)[1]
+  expect(call.evBb).toBeLessThan(prior.evBb)
+  expect(continuationEv({ ...facing, holeCards: { BB: root.holeCards.BB } }, profiles, 10, 9)[1]).toEqual(call)
 })
 
 it('reprices all flop alternatives without reading the runout or actual opponents', () => {
