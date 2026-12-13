@@ -1,8 +1,28 @@
 import { expect, it } from 'vitest'
-import { continuationEv } from './continuationEv'
+import { continuationEv, continuationPolicy } from './continuationEv'
+import { createBettingState } from './postflopBetting'
 import { startMultiwayPostflop, playMultiwayPostflopAction, multiwayLegalActions } from './multiwayPostflopFallback'
 import { createOpponentPool } from './intelligentOpponents'
 import { determineShowdownWinner, referenceHoldemStrength } from './holdemEvaluator'
+
+it('keeps 30 distinct virtual ranges, normalizes probabilities and prices a shorter shove differently', () => {
+  const pool = createOpponentPool()
+  function policy(stack: number, actor: string, profile = pool[0], raises = 1) {
+    const state = createBettingState(['SB','BB','BTN'].map((id,i) => {
+      const committed = [.5,raises,0][i]
+      return {id,committed,streetCommitted:committed,stack:stack-committed}
+    }))
+    const options = continuationPolicy(state,actor,['As','7h'],[],profile)
+    expect(options.every(a => a.probability>0)).toBe(true)
+    expect(options.reduce((s,a)=>s+a.probability,0)).toBeCloseTo(1,12)
+    return Object.fromEntries(options.map(o=>[o.action.kind,o.probability]))
+  }
+  expect(new Set(pool.map(p=>policy(15,'BTN',p).fold)).size).toBe(30)
+  expect(policy(5,'BTN').allin).toBeGreaterThan(policy(20,'BTN').allin)
+  expect(policy(15,'BTN',pool[0],3).fold).toBeGreaterThan(policy(15,'BTN').fold)
+  expect(policy(15,'BTN',{...pool[0],base:{...pool[0].base,threeBet:.2}},3).allin)
+    .toBeGreaterThan(policy(15,'BTN',pool[0],3).allin)
+})
 
 it('matches exhaustive river enumeration and analytic kicker counts', () => {
   const board = ['2c','2d','2s','2h','3s']

@@ -81,13 +81,19 @@ export function PricedTable() {
       {review && chosen?.method === 'model' && <div role="status">
         <strong>KONOR · Model EV · {streets[review.board.length]}</strong>
         <div>{en ? 'Pot before action' : 'Банк до дії'} {review.pot.toFixed(2)} BB {review.board.join(' ')}</div>
-        {review.terms.map((t,i) => t.method === 'model' && <div key={i}>{i === review.index ? '✓ ' : ''}{label(t.action)} · {t.evBb.toFixed(3)} ± {t.standardErrorBb.toFixed(3)} BB</div>)}
+        {review.terms.map((t,i) => t.method === 'model' && <div key={i}>{i === review.index ? '✓ ' : ''}{label(t.action)} · {t.exactPayoff
+          ? (en ? 'Exact EV 0 BB' : 'Точний EV 0 BB')
+          : t.evBb.toFixed(3) + (t.calculation === 'monte-carlo' ? ' ± ' + t.standardErrorBb.toFixed(3) : '') + ' BB'}</div>)}
         <small>{chosen.calculation !== 'monte-carlo'
           ? (en ? 'All opponent combinations in the model' : 'Усі комбінації суперника в моделі')
-          : (en ? 'Sampling standard error' : 'Стандартна похибка вибірки')} · n={chosen.runouts}</small>
+          : (en ? 'Sampling standard error' : 'Стандартна похибка вибірки')} · n={chosen.runouts}
+          {chosen.calculation === 'monte-carlo' && ' · ESS ' + chosen.effectiveSamples.toFixed(0)}</small>
         <p>{chosen.best === review.index ? (en ? 'Highest estimate' : 'Найвища оцінка')
-          : chosen.uncertain ? (en ? 'Too close or too few samples to rank' : 'Близькі оцінки або замала вибірка')
-          : label(review.terms[chosen.best].action) + ' · +' + chosen.gapBb.toFixed(3) + ' BB'}</p>
+          : label(review.terms[chosen.best].action) + ' · +' + chosen.gapBb.toFixed(3) +
+            (chosen.calculation === 'monte-carlo' ? ' ± ' + chosen.gapErrorBb.toFixed(3) : '') + ' BB'}
+          {(chosen.best === review.index
+            ? review.terms.some((t,i) => i !== review.index && t.method === 'model' && t.uncertain)
+            : chosen.uncertain) && (en ? ' · Too close or too few samples to rank' : ' · Близькі оцінки або замала вибірка')}</p>
       </div>}
       {view.terms.map((term,i) => <button className="btn" disabled={busy} key={i} onClick={() => send({ index:i })}>{label(term.action)}</button>)}
     </>}
