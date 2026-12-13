@@ -2,6 +2,26 @@ import { it, expect } from 'vitest'
 import river from './solverRiver.json'
 import { verifyRiver } from './verifyRiver'
 import { importGTOpenNode } from './gtopenNode'
+import { actSolverRiver, dealSolverRiver } from './solverRiver'
+
+it('settles both seats, every river line and each response with finite node EVs', () => {
+  const actions = new Set<string>()
+  for (const seat of [0, .99]) for (const opponent of [0, .9999999999]) {
+    for (const first of [0,1]) for (const second of [0,1]) {
+      let game = dealSolverRiver(() => seat)
+      for (const i of [first,second]) {
+        if (game.hand.terminal) break
+        const term = game.terms[i]
+        actions.add(term.action.kind)
+        expect(Number.isFinite(term.evBb)).toBe(true)
+        game = actSolverRiver(game,i,()=>opponent)
+      }
+      expect(game.hand.terminal).toBeTruthy()
+      expect(game.hand.betting.seats.reduce((s,p)=>s+p.stack,0)).toBe(4)
+    }
+  }
+  expect(actions).toEqual(new Set(['fold','call','check','allin']))
+})
 
 it('matches all 244 solver values by explicit conditional payoff summation', () => {
   const report = verifyRiver(river.board, river.rows)

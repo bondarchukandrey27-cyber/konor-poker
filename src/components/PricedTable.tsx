@@ -3,12 +3,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLanguage } from '@/lib/i18n'
 import type { PricedHand } from '@/lib/pricedHand'
+import type { dealSolverRiver } from '@/lib/solverRiver'
+import river from '@/lib/solverRiver.json'
 import type { BettingSeat, PostflopAction } from '@/lib/postflopBetting'
 
 interface TableView {
   revision: number
   seats: (BettingSeat & { name: string })[]
-  terms: PricedHand['terms']
+  solver: boolean
+  terms: PricedHand['terms'] | ReturnType<typeof dealSolverRiver>['terms']
   cards: string[]
   board: string[]
   hero: string
@@ -25,7 +28,7 @@ export function PricedTable() {
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   useEffect(() => () => worker.current?.terminate(), [])
-  function send(command: { players: number } | { index: number }) {
+  function send(command: { players: number } | { index: number } | { river: true }) {
     if (busy) return
     setBusy(true)
     setFailed(false)
@@ -57,7 +60,8 @@ export function PricedTable() {
     ? { 0: 'Preflop', 3: 'Flop', 4: 'Turn', 5: 'River' }
     : { 0: 'Префлоп', 3: 'Флоп', 4: 'Терн', 5: 'Рівер' }
   return <section className="panel">
-    <strong>Model EV · {en ? 'Virtual table' : 'Віртуальний стіл'}</strong>
+    <strong>{view?.solver ? 'Solver EV · GTOpen' : 'Model EV'} · {en ? 'Virtual table' : 'Віртуальний стіл'}</strong>
+    {view?.solver && <p>BB · {river.ranges[0]}<br/>SB · {river.ranges[1]}</p>}
     {failed && <p role="alert">{en ? 'Please retry' : 'Спробуй ще раз'}</p>}
     {view && <>
       <p>{view.hero} · {view.cards.join(' ')} · {view.board.join(' ')}</p>
@@ -66,10 +70,18 @@ export function PricedTable() {
       </div>)}
       {view.terminal ? <p>{en ? 'Payouts' : 'Виплати'} · {Object.entries(view.payouts ?? {}).map(([id,v]) => id + ' ' + v.toFixed(2) + ' BB').join(' · ')}</p>
         : <p>{en ? 'Pot' : 'Банк'} {view.pot.toFixed(2)} BB</p>}
-      {review && chosen && <div role="status">
+      {review && chosen?.method === 'solver' && <div role="status">
+        <strong>KONOR · Solver EV · {streets[5]}</strong>
+        <div>{en ? 'Pot before action' : 'Банк до дії'} {review.pot} BB</div>
+        {review.terms.map((t,i) => t.method === 'solver' && <div key={i}>
+          {i === review.index ? '✓ ' : ''}{label(t.action)} · {t.evBb.toFixed(4)} BB · {(100*t.frequency).toFixed(1)}%
+        </div>)}
+        <small>GTOpen · {river.iterations} {en ? 'iterations. Action error unknown. Mixed actions can be valid.' : 'ітерацій. Похибка дій невідома. Змішані дії можуть бути допустимими.'}</small>
+      </div>}
+      {review && chosen?.method === 'model' && <div role="status">
         <strong>KONOR · Model EV · {streets[review.board.length]}</strong>
         <div>{en ? 'Pot before action' : 'Банк до дії'} {review.pot.toFixed(2)} BB {review.board.join(' ')}</div>
-        {review.terms.map((t,i) => <div key={i}>{i === review.index ? '✓ ' : ''}{label(t.action)} · {t.evBb.toFixed(3)} ± {t.standardErrorBb.toFixed(3)} BB</div>)}
+        {review.terms.map((t,i) => t.method === 'model' && <div key={i}>{i === review.index ? '✓ ' : ''}{label(t.action)} · {t.evBb.toFixed(3)} ± {t.standardErrorBb.toFixed(3)} BB</div>)}
         <small>{chosen.calculation === 'exhaustive-river'
           ? (en ? 'All opponent combinations in the model' : 'Усі комбінації суперника в моделі')
           : (en ? 'Sampling standard error' : 'Стандартна похибка вибірки')} · n={chosen.samples}</small>
@@ -80,6 +92,9 @@ export function PricedTable() {
       {view.terms.map((term,i) => <button className="btn" disabled={busy} key={i} onClick={() => send({ index:i })}>{label(term.action)}</button>)}
     </>}
     {busy && <p role="status">{en ? 'Calculating…' : 'Розрахунок…'}</p>}
+    {(!view || view.terminal) && <button className="btn" disabled={busy} onClick={() => send({ river:true })}>
+      Solver EV · GTOpen · {streets[5]}
+    </button>}
     {(!view || view.terminal) && [2,3].map(players => <button key={players} className="btn" disabled={busy} onClick={() => send({ players })}>
       {en ? 'Deal' : 'Роздати'} · {players}-max
     </button>)}
