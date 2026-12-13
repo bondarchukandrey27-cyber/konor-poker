@@ -9,6 +9,7 @@ import type { Stack } from "@/lib/scenarios";
 
 const root = process.cwd();
 const service = process.env.MATH_SOLVER_URL ?? "http://127.0.0.1:8787";
+const startupTimeoutMs = Number(process.env.MATH_SOLVER_STARTUP_TIMEOUT_MS ?? "30000");
 const budgetMiB = Number(process.env.MATH_MAX_PREFLIGHT_MIB ?? "512");
 if (!Number.isFinite(budgetMiB) || budgetMiB <= 0) throw new Error("MATH_MAX_PREFLIGHT_MIB must be positive");
 
@@ -24,6 +25,25 @@ const setup: MttHandSetup = { players: script.players, rangeType: "gto", stacks:
 const board = script.board.slice(0, 3).map((text) => ({ rank: text[0] as Card["rank"], suit: text[1] as Card["suit"] }));
 const request = buildMttSolverRequest(script.preflop.completed, setup, ranges, board);
 if (!request) throw new Error(`Could not build solver request for ${entry.id}`);
+
+// Local CI runners may need a few seconds after the process prints its bind
+// message before the HTTP listener accepts requests. Poll health explicitly
+// so a startup race is not mistaken for a failed preflight calculation.
+const startupDeadline = Date.now() + startupTimeoutMs;
+let serviceReady = false;
+while (Date.now() < startupDeadline) {
+  try {
+    const health = await fetch(`${service}/health`, { signal: AbortSignal.timeout(2000) });
+    if (health.ok) {
+      serviceReady = true;
+      break;
+    }
+  } catch {
+    // Retry until the bounded startup deadline.
+  }
+  await new Promise((resolve) => setTimeout(resolve, 250));
+}
+if (!serviceReady) throw new Error(`Solver service did not become ready within ${startupTimeoutMs}ms`);
 
 const response = await fetch(`${service}/preflight`, {
   method: "POST",
