@@ -1,0 +1,24 @@
+import { describe, expect, it } from "vitest";
+import { importGTOpenExport } from "./gtopenAdapter";
+
+describe("GTOpen normalized import boundary", () => {
+  it("preserves numeric EV and node-level frequencies", () => {
+    const result = importGTOpenExport({
+      format: "gtopen-normalized-v1", solverVersion: "local-test", unit: "bb", model: "cfr",
+      nodes: [{ nodeKey: "root", actions: [
+        { action: "fold", ev: 0, frequency: 0.2 },
+        { action: "call", ev: 1.1, frequency: 0.8 },
+      ]}],
+    }, "v3-test");
+    expect(result.kind).toBe("solver");
+    expect(result.actions).toEqual(expect.arrayContaining([expect.objectContaining({ action: "call", ev: 1.1 })]));
+    expect(result.decisionNodes?.[0].actionFrequencies.call).toBe(0.8);
+  });
+
+  it("rejects incomplete or non-normalized strategy frequencies", () => {
+    expect(() => importGTOpenExport({
+      format: "gtopen-normalized-v1", solverVersion: "x", unit: "bb", model: "cfr",
+      nodes: [{ nodeKey: "root", actions: [{ action: "call", ev: 1, frequency: 0.2 }] }],
+    }, "v3-test")).toThrow("sum to one");
+  });
+});
