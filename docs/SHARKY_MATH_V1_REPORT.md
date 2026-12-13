@@ -6,6 +6,20 @@
 
 ## Исследование
 
+### GitHub Actions control environment
+
+The repository is public, so standard GitHub-hosted runners are available at no
+charge under GitHub's current Actions terms. The documented `ubuntu-latest`
+standard runner provides 4 vCPU, 16 GB RAM and 14 GB SSD; jobs run in a fresh
+isolated VM. The workflow is deliberately restricted to
+`codex/sharky-math-v1` push/PR events and `workflow_dispatch`, and it never
+targets `main` or production. The workflow uses this runner only for bounded
+preflight, solver smoke/control calculations and tests. A 10,033 MiB estimate
+is rejected before allocation when the configured safe budget is 1,024 MiB;
+this is a safety admission check, not a claim that the full tree was solved.
+Sources: [GitHub Actions billing](https://docs.github.com/en/actions/concepts/billing-and-usage),
+[runner selection and specifications](https://docs.github.com/en/actions/how-tos/write-workflows/choose-where-workflows-run/choose-the-runner-for-a-job).
+
 ### Текущий Rust-сервис
 
 `solver-service` — локальный Axum HTTP-сервис над MIT-движком `ucsandman/postflop`, закреплённым на commit `5fc7ee3d...`. Он поддерживает preflight оценки дерева, DCFR-сессии, batch hand processing, action EV cache, ограничение параллельных расчётов и оценку пикового потребления памяти. Existing tests cover exhaustive river/flop/turn checkdown controls and action-EV consistency.
