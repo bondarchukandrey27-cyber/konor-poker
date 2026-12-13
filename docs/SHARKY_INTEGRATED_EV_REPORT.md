@@ -1,0 +1,32 @@
+# SHARKY Integrated EV — checkpoint
+
+## Scope
+
+Branch `codex/sharky-integrated-ev` merges Math Engine V1 with ChatGPT PR #2. `main`, Production Cloudflare and Supabase were not changed.
+
+## Implemented
+
+- Added `opponentModelEv.ts`, a deterministic bounded Monte Carlo continuation model.
+- The model accepts an explicit weighted opponent range, per-action fold probability and terminal payoffs. It samples legal unknown cards without replacement and reports EV, simulations, per-action 95% error bounds and assumptions.
+- Results are explicitly `kind: model`; the module never labels them GTO or solver EV and never derives continuation EV from showdown equity alone.
+- Added validation for duplicate/blocked cards, empty ranges, invalid probabilities and duplicate actions.
+- Added deterministic tests for reproducibility, range privacy/legality and same-archetype profiles with different observed fold models.
+- Existing PR #2 EV gate remains active: the training UI exposes only validated terminal preflop EV actions; chart frequencies are not treated as numeric EV.
+
+## Current evidence
+
+`node scripts/audit-preflop-v1.mjs` reports 1,100 indexed Full Hands, 1,100 preflop decisions, 50 exact terminal EV decisions and 1,050 without numeric preflop EV. The 10,000-situation preflop pack remains chart-only (`ev.status=unavailable`). Therefore no fabricated 100-situation numeric batch was added. The first 100 real pack entries can be queued, but only entries with an independently validated EV source may be shown to a player.
+
+Postflop archive coverage remains 1,306 flop, 638 turn and 435 river decisions, all sourced from the existing archive contract.
+
+## Limitations / next checkpoint
+
+1. A complete 100-node preflop numerical batch requires a solver or an approved model input (pot, action costs, opponent range and continuation payoffs) for each node. The current chart-only pack does not contain those inputs.
+2. The new opponent-aware model is an offline/test integration module. It is intentionally not wired into the player UI until each situation has complete, reviewed model inputs.
+3. GTOpen convergence must be measured on a runner with the solver build available; this branch does not claim convergence from a smoke run.
+
+## Verification
+
+- `npx vitest run src/lib/opponentModelEv.test.ts` — 3 passed.
+- `npm run typecheck` — passed.
+- No secrets, production migrations, Cloudflare deploys or main-branch changes were performed.
