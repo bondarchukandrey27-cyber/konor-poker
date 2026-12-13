@@ -1,4 +1,4 @@
-import type { DecisionNodeValues, MathResult } from "./mathEngineV1";
+import { validateMathResult, type DecisionNodeValues, type MathResult } from "./mathEngineV1";
 
 /**
  * Boundary for importing a GTOpen export without embedding GTOpen or its
@@ -48,7 +48,7 @@ export function importGTOpenExport(payload: unknown, treeKey: string): MathResul
     return { nodeKey: node.nodeKey, actionEvs, actionFrequencies };
   });
   const first = decisionNodes[0];
-  return {
+  const result: MathResult = {
     schemaVersion: "sharky-math-v1",
     treeKey,
     solver: { name: "GTOpen", version: source.solverVersion },
@@ -62,4 +62,8 @@ export function importGTOpenExport(payload: unknown, treeKey: string): MathResul
     decisionNodes,
     completedAt: new Date().toISOString(),
   };
+  // Apply the same provenance/schema checks as every other import path. In
+  // particular, a v3 GTOpen import must carry a full SHA-256 tree key.
+  validateMathResult(result);
+  return result;
 }
