@@ -1,0 +1,26 @@
+import { it, expect } from 'vitest'
+import river from './solverRiver.json'
+import { verifyRiver } from './verifyRiver'
+import { importGTOpenNode } from './gtopenNode'
+
+it('matches all 244 solver values by explicit conditional payoff summation', () => {
+  const report = verifyRiver(river.board, river.rows)
+  expect(report.actions).toBe(244)
+  expect(report.maxDeviation).toBeLessThan(2e-5)
+  const wrong = structuredClone(river.rows)
+  wrong[3][0].b += 1
+  expect(() => verifyRiver(river.board, wrong)).toThrow('River mismatch')
+})
+
+it('requires complete finite action values and compatible hands', () => {
+  const hand = { combo: 'AsAc', valid: 1, reach: 1, strategy: [.5,.5], evs: [0,3], ev: 1.5 }
+  const solve = () => importGTOpenNode({ node_type: 'action', player: 0, board: river.board,
+    pot: 3, put: [1,2], history: [], players: [{ hands: [hand] },{ hands: [] }],
+    actions: [{ kind: 'fold', amount: 0 }, { kind: 'call', amount: 1 }] }, {}, 'fixture', 10)
+  expect(solve().actions[1].ev).toBe(3)
+  hand.combo = 'AsQs'
+  expect(solve).toThrow()
+  hand.combo = 'AsAc'
+  hand.evs.pop()
+  expect(solve).toThrow()
+})

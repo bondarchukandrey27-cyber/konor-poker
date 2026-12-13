@@ -3,6 +3,8 @@ import { actPricedHand, dealPricedHand } from './pricedHand'
 import { multiwayLegalActions } from './multiwayPostflopFallback'
 
 it('plays 1000 hands via the interactive table entry points', () => {
+  const full = process.env.SHARKY_FULL_PRICING === '1'
+  const samples = full ? 512 : 2
   let seed = 312
   const random = () => {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
@@ -13,7 +15,7 @@ it('plays 1000 hands via the interactive table entry points', () => {
   const streets = new Set<string>()
   for (let i = 0; i < 1000; i++) {
     const players = i % 2 ? 3 : 2
-    let game = dealPricedHand(players, random, 2)
+    let game = dealPricedHand(players, random, samples)
     Object.values(game.profiles).forEach(p => opponents.add(p.id))
     const chips = game.hand.betting.seats.reduce((sum,s) => sum + s.stack + s.committed, 0)
     expect(new Set([...game.hand.board,...Object.values(game.hand.holeCards).flat()]).size).toBe(5 + players * 2)
@@ -25,12 +27,13 @@ it('plays 1000 hands via the interactive table entry points', () => {
       decisions++
       alternatives += game.terms.length
       const passive = game.terms.findIndex(t => ['check','call'].includes(t.action.kind))
-      game = actPricedHand(game, random() < .45 ? passive : Math.floor(random() * game.terms.length), random, 2)
+      game = actPricedHand(game, random() < .45 ? passive : Math.floor(random() * game.terms.length), random, samples)
     }
     expect(game.hand.betting.seats.reduce((sum,s) => sum + s.stack, 0)).toBeCloseTo(chips, 7)
     expect(game.terms).toEqual([])
+    if (full && i % 50 === 49) console.log({ hands: i + 1, decisions, alternatives })
   }
   expect(opponents.size).toBe(30)
   expect(streets.size).toBe(4)
   console.log({ decisions, alternatives })
-}, 120000)
+}, process.env.SHARKY_FULL_PRICING === '1' ? 7200000 : 120000)
