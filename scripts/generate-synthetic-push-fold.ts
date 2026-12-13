@@ -3,14 +3,17 @@ import { readFileSync } from 'node:fs'
 type Equity = { data: { classes: string[]; matrix: number[][][] } }
 type Row = { id: string; hero: string; position: string; effectiveStackBb: number; villainRange: string[]; actions: { action: 'fold' | 'call'; evBb: number }[]; source: string; assumptions: string[] }
 const table = JSON.parse(readFileSync('data/equity/georgelipoker-preflop-equity.json', 'utf8')) as Equity
+const requested = Number(process.argv.find((arg) => /^--count=/.test(arg))?.split('=')[1] ?? 100)
+if (!Number.isInteger(requested) || requested < 1 || requested > 5000) throw new Error('--count must be between 1 and 5000')
 const positions = ['UTG', 'HJ', 'CO', 'BTN', 'SB']
 const stacks = [5, 8, 10, 12, 15, 20, 25, 30, 40, 50]
-const villainRange = ['aa', 'kk', 'qq', 'aks', 'aqs']
+const villainRanges = [['aa', 'kk', 'qq', 'aks', 'aqs'], ['aa', 'kk', 'aks', 'aqs', 'ajs'], ['kk', 'qq', 'jj', 'aks', 'kqs'], ['qq', 'jj', 'tt', 'aqs', 'kqs'], ['aa', 'aks', 'aqs', 'ajs', 'kqs'], ['jj', 'tt', '99', 'aks', 'kqs']]
 const rows: Row[] = []
-for (let index = 0; index < 100; index += 1) {
+for (let index = 0; index < requested; index += 1) {
   const hero = table.data.classes[index % table.data.classes.length]
   const position = positions[Math.floor(index / stacks.length) % positions.length]
   const effectiveStackBb = stacks[index % stacks.length]
+  const villainRange = villainRanges[Math.floor(index / (table.data.classes.length * positions.length)) % villainRanges.length]
   const heroIndex = table.data.classes.indexOf(hero)
   const equity = villainRange.reduce((sum, villain) => sum + (table.data.matrix[heroIndex]?.[table.data.classes.indexOf(villain)]?.[0] ?? 0) + (table.data.matrix[heroIndex]?.[table.data.classes.indexOf(villain)]?.[1] ?? 0) / 2, 0) / villainRange.length
   if (!Number.isFinite(equity) || equity < 0 || equity > 1) throw new Error(`Invalid equity for ${hero}`)
