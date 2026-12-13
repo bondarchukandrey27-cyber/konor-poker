@@ -152,9 +152,9 @@ CPU-only smoke build официального GTOpen workspace фактичес�
 
 В workflow добавлен следующий ограниченный контрольный solve: `solve-cli batch` на одном board (`As Kd 7c`), одной итерации, одном CPU-потоке и минимальном дереве с одной ставкой 50% pot на каждой улице. Он проверяет фактическое построение `SpotConfig`, CPU-расчёт, запись `batch_results.json` и наличие числовых `ev_oop`/`ev_ip`; это smoke-test совместимости, не доказательство сходимости GTOpen.
 Результат `batch_results.json` настроен на загрузку как non-secret Actions artifact `gtopen-cpu-spot-smoke`, чтобы числовые значения можно было проверить после запуска без коммита solver-выхода.
-Первый run `49052089618` подтвердил сборку GTOpen, но smoke-команда завершилась до solver-расчёта: файл boards был разбит по пробелам на три токена (`As`, `Kd`, `7c`). Лог зафиксирован; формат исправлен на канонический contiguous board `AsKd7c`, после чего следующий push должен повторить тот же ограниченный расчёт корректно.
+Первый run `49052089618` подтвердил сборку GTOpen, но smoke-команда завершилась до solver-расчёта: файл boards был разбит по пробелам на три токена (`As`, `Kd`, `7c`). Лог зафиксирован; формат исправлен на канонический contiguous board `AsKd7c`. Повторный run [49052443653](https://github.com/bondarchukandrey27-cyber/konor-poker/actions/runs/49052443653) завершился успешно: board `AsKd7c`, 1 iteration, CPU-only, `ev_oop=5.071355788847979`, `ev_ip=0.9286438322534748`, `exploit_pct_pot=74.27339142444089`, `seconds=0.105224768`. Это фактический bounded GTOpen smoke result, не сходимость и не GTO-решение для SHARKY training pack.
 
-Последний коммит ветки на момент отчёта: `5ba88a7` (`fix: validate persisted math checkpoints`). GitHub commit API подтверждает workflow-коммит `1f4fa06`, но публичный Actions API пока не вернул run для этих SHA; поэтому числовой результат GTOpen smoke не объявляется выполненным.
+Последний коммит ветки на момент отчёта: `5a5c1a7` (`fix: pass canonical board token to GTOpen smoke`). Run `49052443653` завершён успешно и содержит проверенный non-secret artifact `gtopen-cpu-spot-smoke` (artifact ID `16650510292`).
 
 ## Сводный статус передачи
 
