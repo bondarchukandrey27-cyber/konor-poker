@@ -147,10 +147,10 @@ jobs:
           JSON
           # batch mode tokenizes boards on whitespace; cards parser accepts the
           # canonical contiguous form and still validates all three cards.
-          printf '%s\n' 'AsKd7c' > boards.txt
-          timeout 90 target/release/solve-cli batch spot-smoke.json boards.txt 1 100
+          printf '%s\n' 'AsKd7c' 'AhKc7d' 'QsJh2c' > boards.txt
+          timeout 90 target/release/solve-cli batch spot-smoke.json boards.txt 2 100
           test -s batch_results.json
-          node -e 'const x=require("./batch_results.json"); if(!Array.isArray(x)||x.length!==1||x[0].error) process.exit(1); console.log(JSON.stringify({boards:x.length,ev_oop:x[0].ev_oop,ev_ip:x[0].ev_ip,iterations:x[0].iterations}))'
+          node -e 'const x=require("./batch_results.json"); if(!Array.isArray(x)||x.length!==3||x.some(r=>r.error||r.iterations!==2||Math.abs((r.ev_oop+r.ev_ip)-r.pot)>1e-6)) process.exit(1); console.log(JSON.stringify({boards:x.length,rows:x.map(r=>({board:r.board,ev_oop:r.ev_oop,ev_ip:r.ev_ip,iterations:r.iterations,exploit_pct_pot:r.exploit_pct_pot}))}))'
       - name: Upload bounded GTOpen smoke result
         if: always()
         uses: actions/upload-artifact@v4
