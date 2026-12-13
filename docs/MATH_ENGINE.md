@@ -71,6 +71,11 @@ resource estimate and exits with code `2` when the estimate exceeds
 отклоняются. GTOpen не встраивается в frontend, удалённый solver не запускается,
 непроверенные датасеты не импортируются.
 
+`src/lib/mathTreePartition.ts` планирует только явно независимые board-батчи.
+Каждый батч ограничен числом boards и оценкой узлов; oversized board или
+дубликат немедленно отклоняется. Это планирование не объявляет связанные CFR
+узлы независимыми и не заменяет проверку solver-модели.
+
 - Исходный префлоп-пак: 10,000 уникальных strategic spots; на последнем аудите все строки имели `evStatus: unavailable`. Это не числовой EV-источник.
 - Full Hands: 1,100 indexed hands, из них 50 покрытых префлоп-узлов с `terminal-all-in-equity`; 1,000 полных постфлоп-раздач и 4,379 покрытых postflop decisions/actions по аудиту.
 - Exact archive: `public/mtt-full-hands/preflop-ev-index.json`, политика `exact-terminal-only`.
