@@ -51,12 +51,69 @@ function compareTuple(a: readonly number[], b: readonly number[]): number {
   return 0
 }
 
-export function holdemStrength(holeCards: readonly string[], board: readonly string[]): number[] | null {
+export function referenceHoldemStrength(holeCards: readonly string[], board: readonly string[]): number[] | null {
   if (!hasUniquePhysicalCards([holeCards], board)) return null
   const cards = [...holeCards, ...board].map(parseCard)
   if (cards.some((card) => !card) || cards.length < 5) return null
   const best = combinations(cards as ParsedCard[], 5).map(rankFive).sort((a, b) => compareTuple(b, a))[0]
   return best ?? null
+}
+
+function top(mask: number) { return 31 - Math.clz32(mask) }
+
+function kickers(mask: number, count: number) {
+  const values: number[] = []
+  while (mask && values.length < count) {
+    const rank = top(mask)
+    values.push(rank)
+    mask ^= 1 << rank
+  }
+  return values
+}
+
+function straight(mask: number) {
+  if (mask & (1 << 14)) mask |= 2 // Ace also plays low.
+  const runs = mask & (mask << 1) & (mask << 2) & (mask << 3) & (mask << 4)
+  return runs ? top(runs) : 0
+}
+
+/** Direct evaluation for five to seven distinct cards. In this domain
+ * a flush cannot coexist with quads or a full house. */
+export function holdemStrength(holeCards: readonly string[], board: readonly string[]): number[] | null {
+  const n = holeCards.length + board.length
+  if (n < 5 || n > 7) return null
+  let ranks = 0, pairs = 0, trips = 0, quads = 0
+  const suits = [0,0,0,0], counts = [0,0,0,0]
+  for (let i=0; i<n; i++) {
+    const value = (i < holeCards.length ? holeCards[i] : board[i-holeCards.length]).trim().toUpperCase()
+    const r = RANKS.indexOf(value[0]), s = 'CDHS'.indexOf(value[1])
+    if (value.length !== 2 || r < 0 || s < 0) return null
+    const bit = 1 << (2+r)
+    if (suits[s] & bit) return null
+    suits[s] |= bit
+    counts[s]++
+    quads |= trips & bit
+    trips |= pairs & bit
+    pairs |= ranks & bit
+    ranks |= bit
+  }
+  for (let i=0;i<4;i++) if (counts[i] >= 5) {
+    const high = straight(suits[i])
+    return high ? [8,high] : [5,...kickers(suits[i],5)]
+  }
+  if (quads) return [7,top(quads),top(ranks ^ quads)]
+  const set = top(trips)
+  if (trips && (pairs ^ (1 << set))) return [6,set,top(pairs ^ (1 << set))]
+  const high = straight(ranks)
+  if (high) return [4,high]
+  if (trips) return [3,set,...kickers(ranks ^ trips,2)]
+  if (pairs) {
+    const first = top(pairs), rest = pairs ^ (1 << first)
+    if (!rest) return [1,first,...kickers(ranks ^ pairs,3)]
+    const second = top(rest)
+    return [2,first,second,top(ranks ^ (1 << first) ^ (1 << second))]
+  }
+  return [0,...kickers(ranks,5)]
 }
 
 export function determineShowdownWinner(heroCards: readonly string[], villainCards: readonly string[], board: readonly string[]): ShowdownResult | null {
