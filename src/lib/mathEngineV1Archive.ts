@@ -5,7 +5,7 @@ import { validateMathResult, type MathResult } from "./mathEngineV1";
 import { assertMathImportCompatible, buildMathArchiveManifest, type MathArchiveManifest, type MathImportCompatibility } from "./mathEngineV1Manifest";
 
 function safeName(treeKey: string): string {
-  if (!/^v1-[a-z0-9-]+$/i.test(treeKey)) throw new Error("Invalid tree key for archive");
+  if (!/^v(?:1|2)-[a-z0-9-]+$/i.test(treeKey)) throw new Error("Invalid tree key for archive");
   return `${treeKey}.json`;
 }
 
@@ -58,7 +58,7 @@ export class MathResultArchive {
 
   keys(): string[] {
     return readdirSync(this.directory)
-      .filter((file) => /^v1-[a-z0-9-]+\.json$/i.test(file))
+      .filter((file) => /^v(?:1|2)-[a-z0-9-]+\.json$/i.test(file))
       .map((file) => file.slice(0, -5))
       .sort();
   }

@@ -80,8 +80,8 @@ function stableKey(value: unknown): string {
   return JSON.stringify(value);
 }
 
-function hash(value: string): string {
-  let result = 2166136261;
+function hash(value: string, seed: number): string {
+  let result = seed >>> 0;
   for (let i = 0; i < value.length; i += 1) {
     result ^= value.charCodeAt(i);
     result = Math.imul(result, 16777619);
@@ -90,7 +90,12 @@ function hash(value: string): string {
 }
 
 export function makeTreeKey(input: Record<string, unknown>): string {
-  return `v1-${hash(stableKey(input))}`;
+  const canonical = stableKey(input);
+  // Four independent 32-bit lanes provide a deterministic 128-bit identifier.
+  // This is not a cryptographic digest; it is a collision-resistant archive key.
+  return `v2-${[2166136261, 2246822519, 3266489917, 668265263]
+    .map((seed) => hash(canonical, seed))
+    .join("")}`;
 }
 
 export function validateMathResult(result: MathResult): void {
@@ -135,13 +140,22 @@ export class MathQueue {
     const saved = store.load();
     this.jobs = saved?.jobs ?? [];
     this.results = saved?.results ?? [];
+    // A solver call cannot safely continue across process restart. Requeue
+    // interrupted work instead of leaving it permanently stuck in `running`.
+    let recovered = false;
+    this.jobs = this.jobs.map((job) => {
+      if (job.status !== "running") return job;
+      recovered = true;
+      return { ...job, status: "queued", error: "Recovered after worker restart", updatedAt: new Date().toISOString() };
+    });
+    if (recovered) this.persist();
   }
 
   enqueue(treeKey: string, priority = 0): MathJob {
     const existing = this.jobs.find((job) => job.treeKey === treeKey && job.status !== "failed");
     if (existing) return { ...existing };
     const job: MathJob = {
-      id: `job-${hash(`${treeKey}:${this.jobs.length}`)}`,
+      id: `job-${hash(`${treeKey}:${this.jobs.length}`, 2166136261)}`,
       treeKey,
       priority,
       status: "queued",

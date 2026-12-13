@@ -34,6 +34,11 @@ training pack, UI, Supabase or Cloudflare.
 counts and result/action totals split by provenance kind and EV unit. It does
 not expose private cards or send data to external services.
 
+Tree keys now use versioned `v2-` plus a deterministic 128-bit four-lane digest;
+the archive continues to read legacy `v1-` keys. A queue reconstructed from a
+checkpoint automatically moves `running` jobs back to `queued`, because an
+in-flight solver call cannot be safely resumed after process termination.
+
 Resource gate: a representative 20bb/6-max MTT postflop tree was preflighted
 locally at 1,315,254 nodes / 1,226 boards / 10,033 MiB estimated peak. It was
 not solved on the 8-GB laptop; all large trees must pass preflight and be

@@ -1,0 +1,54 @@
+name: SHARKY Math Engine control
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cpu-control:
+    # Standard public GitHub-hosted Linux runner: 4 vCPU / 16 GB RAM.
+    # This workflow is manual-only and never publishes or touches production.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout reviewed branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install JavaScript dependencies
+        run: npm ci
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Build solver service
+        run: cargo build --release --locked --manifest-path solver-service/Cargo.toml
+      - name: Start local solver service
+        shell: bash
+        run: |
+          ./solver-service/target/release/konor-mtt-solver-service > solver-service.log 2>&1 &
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:8787/health >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat solver-service.log
+          exit 1
+      - name: Run reproducible solver controls
+        run: |
+          npm run math:v1:control
+          npm run math:v1:range-control
+          npm run math:v1:manifest -- work/math-v1-range-archive
+      - name: Run project quality gate
+        run: npm run check
+      - name: Upload non-secret control evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sharky-math-v1-control-evidence
+          if-no-files-found: ignore
+          path: |
+            work/math-v1-*/**
+            solver-service.log

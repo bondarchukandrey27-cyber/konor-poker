@@ -25,6 +25,14 @@ describe("SHARKY Math Engine V1", () => {
     expect(makeTreeKey({ config: { stack: 20, pot: 4 } })).toBe(makeTreeKey({ config: { pot: 4, stack: 20 } }));
   });
 
+  it("uses versioned 128-bit keys for distinct canonical trees", () => {
+    const first = makeTreeKey({ board: ["Ah", "Kd"], pot: 4 });
+    const second = makeTreeKey({ board: ["Ah", "Kd"], pot: 5 });
+    expect(first).toMatch(/^v2-[0-9a-f]{32}$/);
+    expect(second).toMatch(/^v2-[0-9a-f]{32}$/);
+    expect(first).not.toBe(second);
+  });
+
   it("validates provenance and every action EV", () => {
     expect(() => validateMathResult(result("v1-test"))).not.toThrow();
     expect(() => validateMathResult({ ...result("v1-test"), actions: [] })).toThrow();
@@ -44,6 +52,16 @@ describe("SHARKY Math Engine V1", () => {
     expect(resumed.getResult(tree)?.actions).toHaveLength(3);
     expect(resumed.metrics()).toMatchObject({ jobs: { completed: 1 }, results: { total: 1, actions: 3, exact: 1, bb: 1 } });
     expect(resumed.next()).toBeNull();
+  });
+
+  it("requeues interrupted running jobs after a worker restart", () => {
+    const store = new MemoryCheckpointStore();
+    const first = new MathQueue(store);
+    const job = first.enqueue("v1-restart-recovery");
+    expect(first.next()?.status).toBe("running");
+    const resumed = new MathQueue(store);
+    expect(resumed.metrics().jobs.queued).toBe(1);
+    expect(resumed.next()?.id).toBe(job.id);
   });
 
   it("rejects a result whose action provenance does not match", () => {
