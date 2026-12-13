@@ -1,0 +1,79 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+import { useLanguage } from '@/lib/i18n'
+import type { PricedHand } from '@/lib/pricedHand'
+import type { BettingSeat, PostflopAction } from '@/lib/postflopBetting'
+
+interface TableView {
+  revision: number
+  seats: (BettingSeat & { name: string })[]
+  terms: PricedHand['terms']
+  cards: string[]
+  board: string[]
+  hero: string
+  pot: number
+  terminal: string | null
+  payouts?: Record<string, number>
+}
+
+export function PricedTable() {
+  const en = useLanguage().language === 'en'
+  const worker = useRef<Worker | null>(null)
+  const [view, setView] = useState<TableView>()
+  const [review, setReview] = useState<{ terms: TableView['terms']; index: number }>()
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => () => worker.current?.terminate(), [])
+  function send(command: { players: number } | { index: number }) {
+    if (busy) return
+    setBusy(true)
+    setFailed(false)
+    const channel = worker.current ??= new Worker(new URL('../lib/pricedHand.worker.ts', import.meta.url))
+    channel.onerror = () => {
+      channel.terminate()
+      worker.current = null
+      setView(undefined)
+      setReview(undefined)
+      setBusy(false)
+      setFailed(true)
+    }
+    channel.onmessage = ({ data }) => {
+      setBusy(false)
+      if (data.error) return setFailed(true)
+      setReview(view && 'index' in command ? { terms: view.terms, index: command.index } : undefined)
+      setView(data)
+    }
+    channel.postMessage({ ...command, revision: view?.revision ?? 0 })
+  }
+  function label(a: PostflopAction) {
+    const name = en ? a.kind : { fold: 'Фолд', check: 'Чек', call: 'Кол', bet: 'Бет', raise: 'Рейз', allin: 'Ол-ін' }[a.kind]
+    return name + ('amount' in a ? ' ' + Number(('amountTo' in a ? a.amountTo : a.amount).toFixed(2)) + ' BB' : '')
+  }
+  const chosen = review?.terms[review.index]
+  return <section className="panel">
+    <strong>Model EV · {en ? 'Virtual table' : 'Віртуальний стіл'}</strong>
+    {failed && <p role="alert">{en ? 'Please retry' : 'Спробуй ще раз'}</p>}
+    {view && <>
+      <p>{view.hero} · {view.cards.join(' ')} · {view.board.join(' ')}</p>
+      {view.seats.map(s => <div key={s.id}>{s.id === view.hero ? (en ? 'You' : 'Ти') : s.name} · {s.id} · {Number(s.stack.toFixed(2))} BB
+        {s.folded ? (en ? ' · Fold' : ' · Фолд') : s.streetCommitted > 0 ? ' · ' + Number(s.streetCommitted.toFixed(2)) + ' BB' : ''}
+      </div>)}
+      {view.terminal ? <p>{en ? 'Payouts' : 'Виплати'} · {Object.entries(view.payouts ?? {}).map(([id,v]) => id + ' ' + v.toFixed(2) + ' BB').join(' · ')}</p>
+        : <p>{en ? 'Pot' : 'Банк'} {view.pot.toFixed(2)} BB</p>}
+      {review && chosen && <div role="status">
+        <strong>KONOR · Model EV</strong>
+        {review.terms.map((t,i) => <div key={i}>{i === review.index ? '✓ ' : ''}{label(t.action)} · {t.evBb.toFixed(3)} ± {t.standardErrorBb.toFixed(3)} BB</div>)}
+        <small>{en ? 'Sampling standard error' : 'Стандартна похибка вибірки'} · n={chosen.samples}</small>
+        <p>{chosen.best === review.index ? (en ? 'Highest estimate' : 'Найвища оцінка')
+          : chosen.uncertain ? (en ? 'Too close or too few samples to rank' : 'Близькі оцінки або замала вибірка')
+          : label(review.terms[chosen.best].action) + ' · +' + chosen.gapBb.toFixed(3) + ' BB'}</p>
+      </div>}
+      {view.terms.map((term,i) => <button className="btn" disabled={busy} key={i} onClick={() => send({ index:i })}>{label(term.action)}</button>)}
+    </>}
+    {busy && <p role="status">{en ? 'Calculating…' : 'Розрахунок…'}</p>}
+    {(!view || view.terminal) && [2,3].map(players => <button key={players} className="btn" disabled={busy} onClick={() => send({ players })}>
+      {en ? 'Deal' : 'Роздати'} · {players}-max
+    </button>)}
+  </section>
+}
