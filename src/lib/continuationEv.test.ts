@@ -24,6 +24,11 @@ it('matches exhaustive river enumeration and analytic kicker counts', () => {
   const exhaustive = continuationEv(river, {}, 256, 319)[1]
   expect(exhaustive.calculation).toBe('exhaustive-river')
   expect(exhaustive.evBb).toBeCloseTo(exact, 12)
+  // Without observed actions a player's style conveys no information about
+  // their cards. At this terminal node future policies cannot affect payoff.
+  for (const BTN of createOpponentPool().slice(0, 2)) {
+    expect(continuationEv(river, { BTN }, 256, 319)[1].evBb).toBeCloseTo(exact, 12)
+  }
   expect(exhaustive.standardErrorBb).toBe(0)
   const [fold] = continuationEv(river, {}, 256, 319)
   expect(fold.gapBb).toBeCloseTo(exact, 12)
@@ -52,6 +57,23 @@ const hand = startMultiwayPostflop({
 it('prices an inevitable split from the decision point', () => {
   const terms = continuationEv(hand, {}, 16, 4)
   expect(terms.map(t => [t.action.kind, t.evBb])).toEqual([['fold',0],['call',2]])
+})
+
+it('samples folded blockers from their public line without peeking or claiming exhaustive HU', () => {
+  const root = startMultiwayPostflop({
+    street: 'river', firstPlayer: 'SB', board: ['Ah','9s','8d','4c','2s'],
+    seats: ['SB','BB','BTN'].map(id => ({ id, stack: 6, committed: 2, streetCommitted: 0 })),
+    holeCards: { BB: ['Ad','Jd'], SB: ['As','Ac'], BTN: ['Kd','Ks'] },
+  })
+  const shove = multiwayLegalActions(root).find(a => a.kind === 'allin')!
+  const facing = playMultiwayPostflopAction(playMultiwayPostflopAction(root, shove), { kind: 'fold' })
+  const [SB, BB] = createOpponentPool()
+  const result = continuationEv(facing, { SB, BB }, 256, 82)
+  expect(result[1].calculation).toBe('monte-carlo')
+  expect(result[1].effectiveSamples).toBeLessThan(256)
+  expect(continuationEv({ ...facing, holeCards: { BTN: root.holeCards.BTN } }, { SB, BB }, 256, 82)).toEqual(result)
+  const withoutFold = { ...facing, publicLine: facing.publicLine?.slice(0, 1) }
+  expect(continuationEv(withoutFold, { SB, BB }, 256, 82)[1].calculation).toBe('exhaustive-river')
 })
 
 it('conditions river calls on the visible shove without consulting the actual shover cards', () => {

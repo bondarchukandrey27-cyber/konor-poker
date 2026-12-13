@@ -13,12 +13,20 @@ function policy(state: BettingState, actor: string, cards: readonly string[], ru
   const legal = legalPostflopActions(state, actor)
   const base = profile?.base
   const board = runout.slice(0, visible[state.street])
-  const category = board.length ? holdemStrength(cards, board)![0] : cards[0][0] === cards[1][0] ? 1 : 0
+  const category = board.length ? holdemStrength(cards, board)![0] : 0
+  // Every seat is dealt uniformly. The profile affects which hands continue,
+  // never the probability of receiving those cards in the first place.
+  const [a, b] = cards
+  const ranks = '23456789TJQKA'
+  const strength = (ranks.indexOf(a[0]) + ranks.indexOf(b[0])) / 24 +
+    Number(a[0] === b[0]) * .35 + Number(a[1] === b[1]) * .08
+  const willingness = board.length ? 1 : 1 / (1 + Math.exp(6 * (.9 - (base?.vpip ?? .3) - strength)))
   const price = callAmount(state, actor)
   const odds = price / Math.max(1, state.pot + price)
   const sizes = legal.filter(a => 'amountTo' in a)
-  const aggression = sizes.length ? Math.min(.85, (base?.pfr ?? .18) + category * .09) * (1 - odds) : 0
-  const fold = price ? (1 - aggression) * Math.min(.99, Math.max(.01, odds + .25 - (base?.call ?? .2) - category * .13)) : 0
+  const aggression = sizes.length ? Math.min(.85, (base?.pfr ?? .18) * willingness + category * .09) * (1 - odds) : 0
+  const foldGivenPassive = Math.min(.99, Math.max(.01, odds + .25 - (base?.call ?? .2) - category * .13))
+  const fold = price ? (1 - aggression) * (1 - willingness * (1 - foldGivenPassive)) : 0
   // A soft sizing prior allows bluffs and avoids excluding an observed shove.
   const sizeWeights = sizes.map((_, i) => Math.exp(i * (Math.min(category, 4) * .35 - 1)))
   const total = sizeWeights.reduce((a,b) => a+b, 0)
@@ -40,8 +48,8 @@ export function continuationAction(hand: MultiwayPostflopHand, profiles: Profile
   return options[options.length - 1].action
 }
 
-/** Incremental chip EV. Uniform unseen deals, importance weighted by a soft
- * high-card/pair/suited VPIP prior. No ICM or inference from folded cards.
+/** Incremental chip EV. Uniform unseen deals weighted by observed action
+ * likelihoods, including folds. No ICM or access to actual folded cards.
  * The sampling error excludes policy bias. */
 export function continuationEv(hand: MultiwayPostflopHand, profiles: Profiles, samples: number, seed: number,
   mode: 'auto' | 'sample' = 'auto') {
@@ -58,7 +66,8 @@ export function continuationEv(hand: MultiwayPostflopHand, profiles: Profiles, s
     return seed / 4294967296
   }
   const estimates = multiwayLegalActions(hand).map(action => ({ action, values: [] as number[] }))
-  const opponents = hand.betting.seats.filter(s => !s.folded && s.id !== hero)
+  const observedActors = new Set(hand.publicLine?.map(step => step.actor))
+  const opponents = hand.betting.seats.filter(s => s.id !== hero && (!s.folded || observedActors.has(s.id)))
   const enumerate = mode === 'auto' && board.length === 5 && opponents.length === 1 &&
     estimates.length === 2 && estimates.some(e => e.action.kind === 'call') &&
     estimates.some(e => e.action.kind === 'fold')
@@ -71,17 +80,10 @@ export function continuationEv(hand: MultiwayPostflopHand, profiles: Profiles, s
     const draw = () => pool.splice(Math.floor(random() * pool.length), 1)[0]
     const holeCards = { [hero]: hand.holeCards[hero] }
     let weight = 1
-    for (const seat of hand.betting.seats) {
-      if (seat.id === hero || seat.folded) continue
+    for (const seat of opponents) {
       const [a, b] = pairs ? pairs[sample] : [draw(), draw()]
       holeCards[seat.id] = [a, b]
       const profile = profiles[seat.id]
-      if (profile) {
-        const ranks = '23456789TJQKA'
-        const strength = (ranks.indexOf(a[0]) + ranks.indexOf(b[0])) / 24 +
-          Number(a[0] === b[0]) * .35 + Number(a[1] === b[1]) * .08
-        weight *= 1 / (1 + Math.exp(6 * (.9 - profile.base.vpip - strength)))
-      }
       for (const step of hand.publicLine ?? []) {
         if (step.actor !== seat.id) continue
         const observed = step.action
