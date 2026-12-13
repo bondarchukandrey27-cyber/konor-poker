@@ -43,6 +43,7 @@
     ,"math:v1:manifest": "vite-node --config vitest.config.ts scripts/build-math-v1-manifest.ts"
     ,"math:v1:import-reviewed": "vite-node --config vitest.config.ts scripts/import-math-v1-reviewed.ts"
     ,"math:v1:audit": "node scripts/audit-math-v1-archive.mjs"
+    ,"math:v1:model-benchmark": "vite-node --config vitest.config.ts scripts/benchmark-model-ev.ts"
   },
   "dependencies": {
     "@opennextjs/cloudflare": "^1.20.20",

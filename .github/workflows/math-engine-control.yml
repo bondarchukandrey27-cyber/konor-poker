@@ -77,6 +77,9 @@ jobs:
           {
             time -p bash -c 'npm run math:v1:control && npm run math:v1:range-control && npm run math:v1:manifest -- work/math-v1-range-archive'
           } 2> work/math-v1-resource/control-time.txt
+      - name: Run bounded Model EV benchmark
+        shell: bash
+        run: npm run math:v1:model-benchmark | tee work/math-v1-resource/model-ev-benchmark.json
       - name: Run project quality gate
         shell: bash
         run: |
