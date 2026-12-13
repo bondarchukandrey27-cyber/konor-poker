@@ -78,6 +78,7 @@ describe("SHARKY Math Engine V1", () => {
     expect(jobs).toHaveLength(2);
     expect(queue.snapshot().results).toHaveLength(0);
     expect(queue.metrics().jobs.queued).toBe(2);
+    expect(() => queue.enqueuePlan([{ treeKey: makeTreeKey({ plan: "invalid" }), priority: Number.NaN }])).toThrow("Invalid math queue plan");
   });
 
   it("rejects a result whose action provenance does not match", () => {
