@@ -1,4 +1,4 @@
-import { DECK, type Card } from './cards'
+import { DECK } from './cards'
 import { determineShowdownWinner } from './holdemEvaluator'
 import type { ActionEv } from './mathEngineV1'
 
@@ -35,12 +35,6 @@ export interface OpponentModelEvEstimate {
 
 const cardCodes = new Set(DECK.map((c) => `${c.rank}${c.suit}`.toUpperCase()))
 const asCode = (value: string) => value.trim().toUpperCase()
-function card(value: string): Card {
-  const code = asCode(value)
-  const found = DECK.find((item) => `${item.rank}${item.suit}`.toUpperCase() === code)
-  if (!found) throw new Error(`Unknown card: ${value}`)
-  return found
-}
 function seeded(seed: number): () => number { let state = seed >>> 0; return () => { state = Math.imul(state ^ (state >>> 16), 0x45d9f3b); state = Math.imul(state ^ (state >>> 13), 0x45d9f3b); state ^= state >>> 16; return (state >>> 0) / 0x100000000 } }
 function sampleWeighted(range: readonly WeightedOpponentHand[], rng: () => number): WeightedOpponentHand {
   const total = range.reduce((sum, item) => sum + item.weight, 0)
