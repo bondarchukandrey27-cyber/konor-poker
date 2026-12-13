@@ -91,4 +91,28 @@ describe("MathResultArchive", () => {
       rmSync(directory, { recursive: true, force: true });
     }
   });
+
+  it("persists per-action model uncertainty through the archive", () => {
+    const directory = mkdtempSync(join(tmpdir(), "sharky-math-archive-"));
+    try {
+      const archive = new MathResultArchive(directory);
+      const model = {
+        ...result,
+        treeKey: "v3-model-bounds",
+        kind: "model" as const,
+        model: "bounded-monte-carlo",
+        simulations: 1000,
+        errorBoundBb: 0.2,
+        actions: [
+          { action: "fold", ev: 0, kind: "model" as const, frequency: null },
+          { action: "call", ev: 0.5, kind: "model" as const, frequency: null },
+        ],
+        actionErrorBounds: { fold: 0, call: 0.2 },
+      };
+      archive.save(model);
+      expect(archive.load("v3-model-bounds")?.actionErrorBounds).toEqual({ fold: 0, call: 0.2 });
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
 });
