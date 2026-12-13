@@ -34,6 +34,16 @@ export interface CanonicalBatchMetadata {
   player?: number;
 }
 
+function normalizeFrequencies(frequencies: number[] | null | undefined, actionCount: number): number[] | null {
+  if (frequencies == null) return null;
+  if (frequencies.length !== actionCount || frequencies.some((frequency) => !Number.isFinite(frequency) || frequency < 0)) {
+    throw new Error("Decision has invalid action frequencies");
+  }
+  const total = frequencies.reduce((sum, frequency) => sum + frequency, 0);
+  if (!(total > 0) || !Number.isFinite(total)) throw new Error("Decision frequencies must have a positive finite sum");
+  return frequencies.map((frequency) => frequency / total);
+}
+
 /** Convert only numeric action EVs from the Rust batch contract. */
 export function canonicalizeBatchHand(batch: SolverBatchHand, metadata: CanonicalBatchMetadata): MathResult {
   if (batch.error) throw new Error(`Solver batch failed: ${batch.error}`);
@@ -46,6 +56,7 @@ export function canonicalizeBatchHand(batch: SolverBatchHand, metadata: Canonica
     if (!decision.actions || !decision.action_evs || decision.actions.length !== decision.action_evs.length) {
       throw new Error(`Decision ${decisionIndex} has incomplete action EVs`);
     }
+    const normalizedFrequencies = normalizeFrequencies(decision.frequencies, decision.actions.length);
     const nodeKey = `${decision.street ?? "unknown"}:${decision.player ?? "?"}:${decision.combo ?? "?"}:${decisionIndex}`;
     const actionEvs: Record<string, number> = {};
     const actionFrequencies: Record<string, number | null> = {};
@@ -57,11 +68,14 @@ export function canonicalizeBatchHand(batch: SolverBatchHand, metadata: Canonica
         action: `${decision.street ?? "unknown"}:${decision.player ?? "?"}:${decision.combo ?? "?"}:${action.kind}${sizing}:${actionIndex}`,
         ev,
         kind: metadata.kind,
-        frequency: decision.frequencies?.[actionIndex] ?? null,
+        // Flat actions are a compatibility view. Once a batch contains more
+        // than one node, frequencies are node-local and must not be summed
+        // across unrelated decisions; the canonical source is decisionNodes.
+        frequency: decisions.length === 1 ? normalizedFrequencies?.[actionIndex] ?? null : null,
       });
       const actionKey = `${action.kind}${sizing}`;
       actionEvs[actionKey] = ev;
-      actionFrequencies[actionKey] = decision.frequencies?.[actionIndex] ?? null;
+      actionFrequencies[actionKey] = normalizedFrequencies?.[actionIndex] ?? null;
     });
     decisionNodes.push({ nodeKey, actionEvs, actionFrequencies });
   });

@@ -52,7 +52,10 @@ confidence interval is retained separately in the estimate.
 Canonical solver imports additionally persist `decisionNodes`: each node stores
 an independent `actionEvs` map and `actionFrequencies` map. Validation requires
 matching action keys and normalized frequencies when frequencies are present;
-the legacy flattened `actions` view remains for compatibility.
+the legacy flattened `actions` view remains for compatibility. Imports normalize
+each node's positive finite frequency sum without changing EV values; when a
+batch contains multiple nodes, flattened frequencies are left null so unrelated
+probability vectors are never summed together.
 
 Resource gate: a representative 20bb/6-max MTT postflop tree was preflighted
 locally at 1,315,254 nodes / 1,226 boards / 10,033 MiB estimated peak. It was

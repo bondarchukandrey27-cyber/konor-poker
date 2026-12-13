@@ -46,4 +46,18 @@ describe("canonicalizeBatchHand", () => {
     ], metadata);
     expect(results.map((item) => item.treeKey)).toEqual(["v1-control-0", "v1-control-1"]);
   });
+
+  it("normalizes node-local frequencies and keeps the compatibility view unambiguous", () => {
+    const result = canonicalizeBatchHand({ events: [
+      { type: "decision", player: 0, combo: "AsAc", actions: [{ kind: "check" }, { kind: "bet" }], action_evs: [1, 2], frequencies: [2, 6] },
+      { type: "decision", player: 0, combo: "KsKc", actions: [{ kind: "check" }, { kind: "bet" }], action_evs: [3, 4], frequencies: [1, 1] },
+    ] }, metadata);
+    expect(result.decisionNodes?.[0].actionFrequencies).toEqual({ check: 0.25, bet: 0.75 });
+    expect(result.decisionNodes?.[1].actionFrequencies).toEqual({ check: 0.5, bet: 0.5 });
+    expect(result.actions.every((action) => action.frequency === null)).toBe(true);
+  });
+
+  it("rejects non-positive frequency totals", () => {
+    expect(() => canonicalizeBatchHand({ events: [{ type: "decision", player: 0, actions: [{ kind: "check" }], action_evs: [1], frequencies: [0] }] }, metadata)).toThrow("positive finite sum");
+  });
 });
