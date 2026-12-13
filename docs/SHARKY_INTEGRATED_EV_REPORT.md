@@ -47,4 +47,4 @@ The same cataloger with `--limit=5000` currently finds 2,429 validated decisions
 
 New synthetic push/fold control batch: `npm run math:v1:synthetic-push-fold` deterministically generates 100 unique heads-up decisions against an all-in. Each row recalculates call EV from the verified 169×169 equity matrix, a documented five-class villain range, a 1.5 BB decision pot and the effective stack; fold EV is zero. Output confirms 100 unique IDs and two priced actions per row. These are educational Model EV controls, not GTO/ICM results, and are not silently mixed into the original archive.
 
-The generator accepts `--count=N` up to the 5,000 target. `--count=1000` was executed successfully: 1,000 unique IDs and two priced actions per row, with multiple documented villain-range variants, positions and stack depths.
+The generator accepts `--count=N` up to the 5,000 target. `--count=1000` was executed successfully. A full `--count=5000` run also passed with 5,000 unique IDs, 5,000 unique strategic keys and two priced actions per row, using multiple documented villain-range variants, positions and stack depths.
