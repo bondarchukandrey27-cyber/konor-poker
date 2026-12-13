@@ -140,7 +140,7 @@ checkpoint записывается во временный JSON и атомар
 2. Сопоставить новые узлы с независимым перебором и обновлять manifest/audit после каждого пакета.
 3. После математической проверки — отдельным review импортировать результаты в архив exact/solver/model; пользовательский training pack не изменять автоматически.
 
-Последний коммит ветки: `3ea21cc` (`docs: record model EV and PR compatibility checks`).
+Последний коммит ветки: `a092400` (`fix: record model EV error in payoff units`).
 
 ## Сводный статус передачи
 
