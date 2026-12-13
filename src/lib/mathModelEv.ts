@@ -21,6 +21,8 @@ export interface ModelEvEstimate {
   standardError: number;
   errorBound95: number;
   errorBoundEv95: number;
+  /** Conservative per-alternative 95% bound in the same payoff unit. */
+  actionErrorBounds95: Record<string, number>;
   assumptions: string[];
 }
 
@@ -83,17 +85,18 @@ export function estimateModelEv(config: ModelEvConfig): ModelEvEstimate {
   const variance = Math.max(0, equity * (1 - equity));
   const standardError = Math.sqrt(variance / config.simulations);
   const errorBound95 = 1.96 * standardError;
+  const actionErrorBounds95 = Object.fromEntries(config.alternatives.map((alternative) => {
+    const range = Math.max(alternative.winValue, alternative.tieValue, alternative.lossValue)
+      - Math.min(alternative.winValue, alternative.tieValue, alternative.lossValue);
+    return [alternative.action, 1.96 * (range / 2) / Math.sqrt(config.simulations)];
+  }));
   const actions = config.alternatives.map((alternative) => ({
     action: alternative.action,
     ev: (wins * alternative.winValue + ties * alternative.tieValue + losses * alternative.lossValue) / config.simulations,
     kind: "model" as const,
     frequency: null,
   }));
-  const errorBoundEv95 = Math.max(...config.alternatives.map((alternative) => {
-    const range = Math.max(alternative.winValue, alternative.tieValue, alternative.lossValue)
-      - Math.min(alternative.winValue, alternative.tieValue, alternative.lossValue);
-    return 1.96 * (range / 2) / Math.sqrt(config.simulations);
-  }));
+  const errorBoundEv95 = Math.max(...Object.values(actionErrorBounds95));
   return {
     actions,
     simulations: config.simulations,
@@ -104,6 +107,7 @@ export function estimateModelEv(config: ModelEvConfig): ModelEvEstimate {
     standardError,
     errorBound95,
     errorBoundEv95,
+    actionErrorBounds95,
     assumptions: ["educational model only; not solver/GTO EV", "uniform random villain cards from the remaining deck", "uniform random unknown board runout", "explicit caller-provided terminal payoffs", "95% normal approximation for sampling error"],
   };
 }
