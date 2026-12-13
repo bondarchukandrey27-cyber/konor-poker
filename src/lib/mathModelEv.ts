@@ -65,6 +65,8 @@ export function estimateModelEv(config: ModelEvConfig): ModelEvEstimate {
   if (config.alternatives.length === 0 || config.alternatives.some((item) => !item.action || [item.winValue, item.tieValue, item.lossValue].some((value) => !Number.isFinite(value)))) {
     throw new Error("Every alternative needs finite explicit payoffs");
   }
+  const actionNames = config.alternatives.map((alternative) => alternative.action);
+  if (new Set(actionNames).size !== actionNames.length) throw new Error("Alternative action names must be unique");
   const known = new Set([...config.heroCards, ...(config.board ?? [])].map((card) => card.toUpperCase()));
   if (known.size !== config.heroCards.length + (config.board?.length ?? 0)) throw new Error("Duplicate known cards");
   const available = DECK.filter((card) => !known.has(cardText(card).toUpperCase()));
