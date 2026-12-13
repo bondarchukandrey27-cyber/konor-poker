@@ -51,4 +51,6 @@ The generator accepts `--count=N` up to the 5,000 target. `--count=1000` was exe
 
 The 1,000-row package was materialized as `public/synthetic-push-fold-v1-1000.json` and protected by `loadSyntheticPushFoldBatch`/`validateSyntheticPushFoldBatch`. The loader rejects malformed, duplicate or unpriced actions before a test client can use the package. It remains explicitly Model EV and is not mixed with exact solver data.
 
+The same deterministic generator produced and committed `public/synthetic-push-fold-v1-5000.json` (5,000 unique strategic spots, 3.6 MB). The loader accepts this larger package by passing its URL explicitly; the 1,000-row URL remains the default for lightweight test runs.
+
 `pickUnseenSyntheticPushFold` provides the test trainer integration point: it consumes a persisted set of IDs, returns the next priced situation, and returns `null` after exhaustion rather than repeating silently.
