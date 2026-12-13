@@ -23,7 +23,10 @@ percents = [50.0]
 `;
 
 const treeKey = makeTreeKey({ board, ranges: ["AA", "KK"], stack: 10, pot: 2 });
-const adapter = new SolverHttpAdapter({ baseUrl: process.env.MATH_SOLVER_URL ?? "http://127.0.0.1:8787" });
+const adapter = new SolverHttpAdapter({
+  baseUrl: process.env.MATH_SOLVER_URL ?? "http://127.0.0.1:8787",
+  timeoutMs: Number(process.env.MATH_SOLVER_TIMEOUT_MS ?? 30_000),
+});
 const results = await adapter.batchCanonicalMany({
   config_toml: configToml,
   samples: [
