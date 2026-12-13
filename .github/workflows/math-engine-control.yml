@@ -41,6 +41,14 @@ jobs:
         # declares a newer peer range. The project already validates this pair
         # locally; do not mutate the lockfile in CI.
         run: npm ci --legacy-peer-deps
+      - name: Scan tracked files for secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git grep -nE 'gsk_[A-Za-z0-9]{20,}|SUPABASE_SERVICE_ROLE_KEY=[^[:space:]]{20,}' -- ':!*.example'; then
+            echo 'Potential secret found in tracked files' >&2
+            exit 1
+          fi
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
       - name: Cache SHARKY solver Cargo build
