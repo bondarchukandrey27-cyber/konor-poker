@@ -53,6 +53,22 @@ jobs:
           done
           cat solver-service.log
           exit 1
+      - name: Measure runner and gate large-tree preflight
+        shell: bash
+        run: |
+          mkdir -p work/math-v1-resource
+          {
+            echo '{"cpu_count":'"$(nproc)"','
+            echo '"memory_kib":'"$(awk '/MemTotal/ {print $2}' /proc/meminfo)"','
+            echo '"available_memory_kib":'"$(awk '/MemAvailable/ {print $2}' /proc/meminfo)"','
+            echo '"disk":'"$(df -Pk . | tail -1 | awk '{print $4}')"'}'
+          } > work/math-v1-resource/runner.json
+          set +e
+          MATH_MAX_PREFLIGHT_MIB=1024 npm run math:v1:benchmark | tee work/math-v1-resource/large-tree-preflight.json
+          code=${PIPESTATUS[0]}
+          set -e
+          # Exit code 2 is the deliberate safe rejection of the ~10 GiB tree.
+          if [ "$code" -ne 2 ]; then exit "$code"; fi
       - name: Run reproducible solver controls
         run: |
           npm run math:v1:control
