@@ -45,6 +45,7 @@
     ,"math:v1:audit": "node scripts/audit-math-v1-archive.mjs"
     ,"math:v1:model-benchmark": "vite-node --config vitest.config.ts scripts/benchmark-model-ev.ts"
      ,"math:v1:analyze-pack": "node scripts/analyze-math-v1-pack.mjs"
+     ,"math:v1:plan-pack": "node scripts/plan-math-v1-pack.mjs"
   },
   "dependencies": {
     "@opennextjs/cloudflare": "^1.20.20",
