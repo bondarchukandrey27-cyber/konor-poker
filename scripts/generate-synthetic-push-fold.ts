@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { writeFileSync } from 'node:fs'
 
 type Equity = { data: { classes: string[]; matrix: number[][][] } }
 type Row = { id: string; hero: string; position: string; effectiveStackBb: number; villainRange: string[]; actions: { action: 'fold' | 'call'; evBb: number }[]; source: string; assumptions: string[] }
@@ -25,4 +26,5 @@ for (let index = 0; index < requested; index += 1) {
 if (new Set(rows.map((row) => row.id)).size !== rows.length || rows.some((row) => row.actions.some((action) => !Number.isFinite(action.evBb)))) throw new Error('Synthetic batch invariant failed')
 const strategicKeys = new Set(rows.map((row) => `${row.hero}|${row.position}|${row.effectiveStackBb}|${row.villainRange.join(',')}`))
 if (strategicKeys.size !== rows.length) throw new Error('Synthetic strategic duplicate detected')
-console.log(JSON.stringify({ count: rows.length, uniqueIds: new Set(rows.map((row) => row.id)).size, uniqueStrategicSpots: strategicKeys.size, actionCoverage: rows.every((row) => row.actions.length === 2), source: rows[0].source, note: 'Synthetic push/fold Model EV calculated from the verified equity matrix; not solver/GTO.' }, null, 2))
+if (process.argv.includes('--write')) writeFileSync(`public/synthetic-push-fold-v1-${rows.length}.json`, JSON.stringify({ schemaVersion: 'sharky-synthetic-push-fold-v1', kind: 'model', situations: rows }, null, 2) + '\n')
+console.log(JSON.stringify({ count: rows.length, uniqueIds: new Set(rows.map((row) => row.id)).size, uniqueStrategicSpots: strategicKeys.size, actionCoverage: rows.every((row) => row.actions.length === 2), source: rows[0].source, written: process.argv.includes('--write'), note: 'Synthetic push/fold Model EV calculated from the verified equity matrix; not solver/GTO.' }, null, 2))
