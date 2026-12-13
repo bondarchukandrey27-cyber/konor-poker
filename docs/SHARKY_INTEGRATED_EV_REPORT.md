@@ -42,3 +42,5 @@ KONOR's server route now accepts sanitized `evErrorBound`, `evMethod`, `evSimula
 `npm run math:v1:verified-catalog` selects archived decisions with validated provenance. Default (`100`) returns 50 exact terminal preflop and 50 exact solver postflop decisions; `node scripts/build-verified-ev-catalog.mjs --limit=1000` returns 50 preflop and 950 postflop. It excludes the chart-only 10,000-pack and reports the split without modifying source data.
 
 The test trainer already consumes the validated subset through `pickUnseenMttFullHandPreflopEvNode` and `resolvePricedPreflopEv`; unpriced chart-only branches are rejected before player actions are exposed.
+
+The same cataloger with `--limit=5000` currently finds 2,429 validated decisions available in the archive (50 preflop and 2,379 postflop). It does not pad the target with chart-only or synthetic rows.
