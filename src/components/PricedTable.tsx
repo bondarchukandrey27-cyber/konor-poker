@@ -21,7 +21,7 @@ export function PricedTable() {
   const en = useLanguage().language === 'en'
   const worker = useRef<Worker | null>(null)
   const [view, setView] = useState<TableView>()
-  const [review, setReview] = useState<{ terms: TableView['terms']; index: number }>()
+  const [review, setReview] = useState<Pick<TableView, 'terms' | 'board' | 'pot'> & { index: number }>()
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   useEffect(() => () => worker.current?.terminate(), [])
@@ -41,7 +41,9 @@ export function PricedTable() {
     channel.onmessage = ({ data }) => {
       setBusy(false)
       if (data.error) return setFailed(true)
-      setReview(view && 'index' in command ? { terms: view.terms, index: command.index } : undefined)
+      setReview(view && 'index' in command
+        ? { terms: view.terms, index: command.index, board: view.board, pot: view.pot }
+        : undefined)
       setView(data)
     }
     channel.postMessage({ ...command, revision: view?.revision ?? 0 })
@@ -51,6 +53,9 @@ export function PricedTable() {
     return name + ('amount' in a ? ' ' + Number(('amountTo' in a ? a.amountTo : a.amount).toFixed(2)) + ' BB' : '')
   }
   const chosen = review?.terms[review.index]
+  const streets: Record<number, string> = en
+    ? { 0: 'Preflop', 3: 'Flop', 4: 'Turn', 5: 'River' }
+    : { 0: 'Префлоп', 3: 'Флоп', 4: 'Терн', 5: 'Рівер' }
   return <section className="panel">
     <strong>Model EV · {en ? 'Virtual table' : 'Віртуальний стіл'}</strong>
     {failed && <p role="alert">{en ? 'Please retry' : 'Спробуй ще раз'}</p>}
@@ -62,9 +67,12 @@ export function PricedTable() {
       {view.terminal ? <p>{en ? 'Payouts' : 'Виплати'} · {Object.entries(view.payouts ?? {}).map(([id,v]) => id + ' ' + v.toFixed(2) + ' BB').join(' · ')}</p>
         : <p>{en ? 'Pot' : 'Банк'} {view.pot.toFixed(2)} BB</p>}
       {review && chosen && <div role="status">
-        <strong>KONOR · Model EV</strong>
+        <strong>KONOR · Model EV · {streets[review.board.length]}</strong>
+        <div>{en ? 'Pot before action' : 'Банк до дії'} {review.pot.toFixed(2)} BB {review.board.join(' ')}</div>
         {review.terms.map((t,i) => <div key={i}>{i === review.index ? '✓ ' : ''}{label(t.action)} · {t.evBb.toFixed(3)} ± {t.standardErrorBb.toFixed(3)} BB</div>)}
-        <small>{en ? 'Sampling standard error' : 'Стандартна похибка вибірки'} · n={chosen.samples}</small>
+        <small>{chosen.calculation === 'exhaustive-river'
+          ? (en ? 'All opponent combinations in the model' : 'Усі комбінації суперника в моделі')
+          : (en ? 'Sampling standard error' : 'Стандартна похибка вибірки')} · n={chosen.samples}</small>
         <p>{chosen.best === review.index ? (en ? 'Highest estimate' : 'Найвища оцінка')
           : chosen.uncertain ? (en ? 'Too close or too few samples to rank' : 'Близькі оцінки або замала вибірка')
           : label(review.terms[chosen.best].action) + ' · +' + chosen.gapBb.toFixed(3) + ' BB'}</p>
