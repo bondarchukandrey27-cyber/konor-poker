@@ -34,6 +34,9 @@ for (const item of pack.situations) {
 }
 
 const jobs = [...groups.values()].sort((a, b) => b.priority - a.priority || a.treeKey.localeCompare(b.treeKey));
+if (jobs.some((job) => !/^v3-[0-9a-f]{64}$/.test(job.treeKey))) throw new Error("Queue contains an invalid cryptographic tree key");
+const plannedIds = jobs.flatMap((job) => job.situationIds);
+if (new Set(plannedIds).size !== pack.situations.length) throw new Error("Queue does not cover each source situation exactly once");
 const result = {
   schemaVersion: "sharky-math-v1-queue-plan",
   source: input,
