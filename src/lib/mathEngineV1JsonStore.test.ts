@@ -19,4 +19,12 @@ describe("JSON checkpoint persistence", () => {
     const store = createJsonCheckpointStore(() => "not-json", () => undefined);
     expect(new MathQueue(store).snapshot().jobs).toEqual([]);
   });
+
+  it("rejects structurally invalid jobs before queue recovery", () => {
+    const store = createJsonCheckpointStore(() => JSON.stringify({
+      jobs: [{ id: "job", treeKey: "tree", priority: 0, status: "stuck", attempts: 0, updatedAt: new Date().toISOString() }],
+      results: [],
+    }), () => undefined);
+    expect(store.load()).toBeNull();
+  });
 });
