@@ -8,6 +8,10 @@ const buildDate = new Date().toISOString().slice(0, 10)
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // Allow a clean, isolated local build when Windows holds a stale `.next`
+  // handle. Production keeps the standard `.next` directory unless an
+  // explicit diagnostic override is supplied.
+  distDir: process.env.NEXT_DIST_DIR || '.next',
   // Keep the Windows build deterministic. The default parallel webpack/type
   // check workers can remain alive after compilation in the local runner,
   // making `next build` appear to hang even though the output is complete.
