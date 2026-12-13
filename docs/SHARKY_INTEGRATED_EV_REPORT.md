@@ -39,4 +39,4 @@ KONOR's server route now accepts sanitized `evErrorBound`, `evMethod`, `evSimula
 
 `npm run math:v1:opponent-model` runs a bounded control benchmark for all 30 virtual opponents. It uses the existing observable action-weight model, a fixed weighted range and explicit educational terminal payoffs; output is labelled Model EV and includes a per-opponent error bound. It is a benchmark, not a solver import.
 
-`npm run math:v1:verified-catalog` now selects 100 archived decisions with validated provenance: 50 exact terminal preflop decisions and 50 exact solver postflop decisions. It excludes the chart-only 10,000-pack and reports the split without modifying source data.
+`npm run math:v1:verified-catalog` selects archived decisions with validated provenance. Default (`100`) returns 50 exact terminal preflop and 50 exact solver postflop decisions; `node scripts/build-verified-ev-catalog.mjs --limit=1000` returns 50 preflop and 950 postflop. It excludes the chart-only 10,000-pack and reports the split without modifying source data.
