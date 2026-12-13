@@ -94,6 +94,10 @@ export function makeTreeKey(input: Record<string, unknown>): string {
   return `v3-${createHash("sha256").update(canonical, "utf8").digest("hex")}`;
 }
 
+function makeJobId(treeKey: string, index: number): string {
+  return `job-${createHash("sha256").update(`${treeKey}:${index}`, "utf8").digest("hex").slice(0, 16)}`;
+}
+
 export function validateMathResult(result: MathResult): void {
   if (result.schemaVersion !== "sharky-math-v1") throw new Error("Unsupported math result schema");
   if (!result.treeKey || !result.solver.name || !result.solver.version) throw new Error("Missing result provenance");
@@ -167,7 +171,7 @@ export class MathQueue {
     const existing = this.jobs.find((job) => job.treeKey === treeKey && job.status !== "failed");
     if (existing) return { ...existing };
     const job: MathJob = {
-      id: `job-${shortHash(`${treeKey}:${this.jobs.length}`, 2166136261)}`,
+      id: makeJobId(treeKey, this.jobs.length),
       treeKey,
       priority,
       status: "queued",
