@@ -140,7 +140,7 @@ checkpoint записывается во временный JSON и атомар
 2. Сопоставить новые узлы с независимым перебором и обновлять manifest/audit после каждого пакета.
 3. После математической проверки — отдельным review импортировать результаты в архив exact/solver/model; пользовательский training pack не изменять автоматически.
 
-Последний коммит ветки: `bb4e014` (`docs: record successful cloud math control`).
+Последний коммит ветки: `6f980ea` (`ci: record control and quality gate timings`).
 
 ## Сводный статус передачи
 
