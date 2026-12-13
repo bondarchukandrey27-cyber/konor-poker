@@ -33,6 +33,11 @@ describe("SHARKY Math Engine V1", () => {
     expect(first).not.toBe(second);
   });
 
+  it("rejects malformed current-version tree keys while retaining legacy reads", () => {
+    expect(() => validateMathResult(result("v3-not-a-digest"))).toThrow("SHA-256");
+    expect(() => validateMathResult(result("v2-legacy-key"))).not.toThrow();
+  });
+
   it("validates provenance and every action EV", () => {
     expect(() => validateMathResult(result("v1-test"))).not.toThrow();
     expect(() => validateMathResult({ ...result("v1-test"), actions: [] })).toThrow();
