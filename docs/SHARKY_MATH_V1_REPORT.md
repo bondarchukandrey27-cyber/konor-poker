@@ -24,6 +24,8 @@ The first run containing this measurement step completed successfully on
 commit `3671263`: [Actions run 49057796372](https://github.com/bondarchukandrey27-cyber/konor-poker/actions/runs/49057796372).
 Both `cpu-control` and the bounded GTOpen CPU smoke completed successfully;
 the run did not attempt the rejected large tree.
+After exposing the resource summary in the workflow summary, the follow-up
+run on `e36a1f4` also completed successfully: [Actions run 49058133108](https://github.com/bondarchukandrey27-cyber/konor-poker/actions/runs/49058133108).
 Sources: [GitHub Actions billing](https://docs.github.com/en/actions/concepts/billing-and-usage),
 [runner selection and specifications](https://docs.github.com/en/actions/how-tos/write-workflows/choose-where-workflows-run/choose-the-runner-for-a-job).
 
