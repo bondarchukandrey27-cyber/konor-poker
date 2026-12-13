@@ -34,8 +34,8 @@ training pack, UI, Supabase or Cloudflare.
 counts and result/action totals split by provenance kind and EV unit. It does
 not expose private cards or send data to external services.
 
-Tree keys now use versioned `v2-` plus a deterministic 128-bit four-lane digest;
-the archive continues to read legacy `v1-` keys. A queue reconstructed from a
+Tree keys now use versioned `v3-` plus a cryptographic SHA-256 digest; the
+archive continues to read legacy `v1-` and `v2-` keys. A queue reconstructed from a
 checkpoint automatically moves `running` jobs back to `queued`, because an
 in-flight solver call cannot be safely resumed after process termination.
 

@@ -5,6 +5,7 @@
  * durable, provenance-first contract around an external solver or a
  * documented model so chart frequencies can never be mistaken for EV.
  */
+import { createHash } from "node:crypto";
 
 export type MathResultKind = "exact" | "solver" | "model";
 
@@ -80,7 +81,7 @@ function stableKey(value: unknown): string {
   return JSON.stringify(value);
 }
 
-function hash(value: string, seed: number): string {
+function shortHash(value: string, seed: number): string {
   let result = seed >>> 0;
   for (let i = 0; i < value.length; i += 1) {
     result ^= value.charCodeAt(i);
@@ -91,11 +92,7 @@ function hash(value: string, seed: number): string {
 
 export function makeTreeKey(input: Record<string, unknown>): string {
   const canonical = stableKey(input);
-  // Four independent 32-bit lanes provide a deterministic 128-bit identifier.
-  // This is not a cryptographic digest; it is a collision-resistant archive key.
-  return `v2-${[2166136261, 2246822519, 3266489917, 668265263]
-    .map((seed) => hash(canonical, seed))
-    .join("")}`;
+  return `v3-${createHash("sha256").update(canonical, "utf8").digest("hex")}`;
 }
 
 export function validateMathResult(result: MathResult): void {
@@ -155,7 +152,7 @@ export class MathQueue {
     const existing = this.jobs.find((job) => job.treeKey === treeKey && job.status !== "failed");
     if (existing) return { ...existing };
     const job: MathJob = {
-      id: `job-${hash(`${treeKey}:${this.jobs.length}`, 2166136261)}`,
+      id: `job-${shortHash(`${treeKey}:${this.jobs.length}`, 2166136261)}`,
       treeKey,
       priority,
       status: "queued",

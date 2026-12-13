@@ -116,7 +116,7 @@ checkpoint записывается во временный JSON и атомар
 - CLI требует явное имя модели для `kind=model`; негативный запуск без model name завершился exit code `1`, destination отсутствует.
 - Для `kind=model` добавлена обязательная проверка `simulations` и `errorBoundBb`; приближённый EV без размера выборки и погрешности не может попасть в архив.
 - Добавлена проверка `completedAt`: архив принимает только результаты с корректным ISO timestamp расчёта.
-- Tree keys переведены на версию `v2-` с детерминированным 128-битным четырёхканальным digest; чтение legacy `v1-` archive keys сохранено. Добавлен тест различия canonical trees.
+- Tree keys переведены на версию `v3-` с криптографическим SHA-256 digest; чтение legacy `v1-`/`v2-` archive keys сохранено. Добавлен тест различия canonical trees.
 - При восстановлении `MathQueue` незавершённые `running` jobs переводятся обратно в `queued` с диагностикой `Recovered after worker restart`; добавлен regression test.
 - `MathQueue.metrics()` добавляет диагностические counts jobs/results/actions по status, provenance kind и EV unit; это read-only сводка для bounded worker и аудита.
 - Повторная проверка Rust после завершения adapter/import workflow: `cargo test --manifest-path solver-service/Cargo.toml` — 9 solver tests passed; `cargo build --release --locked` — успешно.

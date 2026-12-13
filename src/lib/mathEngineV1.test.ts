@@ -25,11 +25,11 @@ describe("SHARKY Math Engine V1", () => {
     expect(makeTreeKey({ config: { stack: 20, pot: 4 } })).toBe(makeTreeKey({ config: { pot: 4, stack: 20 } }));
   });
 
-  it("uses versioned 128-bit keys for distinct canonical trees", () => {
+  it("uses versioned SHA-256 keys for distinct canonical trees", () => {
     const first = makeTreeKey({ board: ["Ah", "Kd"], pot: 4 });
     const second = makeTreeKey({ board: ["Ah", "Kd"], pot: 5 });
-    expect(first).toMatch(/^v2-[0-9a-f]{32}$/);
-    expect(second).toMatch(/^v2-[0-9a-f]{32}$/);
+    expect(first).toMatch(/^v3-[0-9a-f]{64}$/);
+    expect(second).toMatch(/^v3-[0-9a-f]{64}$/);
     expect(first).not.toBe(second);
   });
 
