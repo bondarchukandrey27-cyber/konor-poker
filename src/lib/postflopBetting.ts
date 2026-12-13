@@ -188,7 +188,7 @@ export function legalPostflopActions(
     actions.push({ kind: 'fold' }, { kind: 'call', amount: due })
     if (seat.raiseAllowed !== false && canBeCalled) {
       const minRaiseTo = wager + Math.max(state.lastFullRaise, 1)
-      const potRaiseTo = wager + Math.max(state.pot + due, state.lastFullRaise)
+      const potRaiseTo = wager + Math.max(1, state.pot + due, state.lastFullRaise)
       const targets = [...new Set([minRaiseTo, roundedSize(potRaiseTo)])]
         .filter((target) => target < maxTo && target > wager)
       for (const amountTo of targets) {
@@ -203,11 +203,14 @@ export function legalPostflopActions(
     }
   } else {
     actions.push({ kind: 'check' })
-    if (!canBeCalled) return actions
+    if (!canBeCalled || seat.raiseAllowed === false) return actions
     const sizes = [roundedSize(Math.max(1, state.pot * 0.33)), roundedSize(Math.max(1, state.pot * 0.66))]
     for (const amount of [...new Set(sizes)]) {
       const amountTo = seat.streetCommitted + amount
-      if (amountTo < maxTo) actions.push({ kind: 'bet', amountTo, amount, fullRaise: true })
+      if (amountTo < maxTo && amount >= state.lastFullRaise) {
+        const blindOption = state.street === 'preflop' && wager > 0
+        actions.push({ kind: blindOption ? 'raise' : 'bet', amountTo, amount, fullRaise: true })
+      }
     }
     if (maxTo > seat.streetCommitted) {
       actions.push({ kind: 'allin', amountTo: maxTo, amount: seat.stack, fullRaise: maxTo - wager >= Math.max(state.lastFullRaise, 1) })
@@ -234,7 +237,9 @@ export function applyBettingAction(
     action.amountTo > wagerBefore && action.amountTo < actorBefore.streetCommitted + actorBefore.stack &&
     action.amountTo >= wagerBefore + Math.max(state.lastFullRaise, 1) - 1e-9 &&
     Math.abs(action.amount - (action.amountTo - actorBefore.streetCommitted)) < 1e-9 && action.fullRaise &&
-    (action.kind === 'bet' ? wagerBefore <= actorBefore.streetCommitted : wagerBefore > actorBefore.streetCommitted)
+    (action.kind === 'bet'
+      ? wagerBefore === 0 || (state.street !== 'preflop' && wagerBefore === actorBefore.streetCommitted)
+      : wagerBefore > actorBefore.streetCommitted || (state.street === 'preflop' && wagerBefore > 0))
   if (!listed && !customSize) throw new Error('Illegal betting action for the current state')
 
   const seats = state.seats.map((seat) => ({ ...seat }))

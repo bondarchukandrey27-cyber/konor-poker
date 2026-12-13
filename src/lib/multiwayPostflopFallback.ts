@@ -17,6 +17,7 @@ import {
 export type MultiwayTerminal = 'uncontested' | 'showdown' | null
 
 export interface MultiwayPostflopHand {
+  firstPostflopSeat?: string
   betting: BettingState
   board: string[]
   holeCards: Record<string, readonly string[]>
@@ -109,7 +110,7 @@ export function startMultiwayPostflop(input: MultiwayPostflopInput): MultiwayPos
     const result = settle(betting, board, holeCards)
     return { ...result, board, holeCards, nextPlayer: null }
   }
-  return { betting, board, holeCards, nextPlayer, terminal: null }
+  return { betting, board, holeCards, nextPlayer, terminal: null, firstPostflopSeat: input.firstPlayer }
 }
 
 export function multiwayLegalActions(hand: MultiwayPostflopHand): PostflopAction[] {
@@ -132,12 +133,14 @@ export function playMultiwayPostflopAction(hand: MultiwayPostflopHand, action: P
   // when every live seat has matched the wager (or no live seat remains).
   if (isBettingRoundComplete(betting)) {
     betting = refundUncalledContribution(betting)
-    if (betting.street === 'river' || betting.seats.every((seat) => seat.folded || seat.allIn)) {
+    if (betting.street === 'river' || betting.seats.filter(seat => !seat.folded && !seat.allIn).length <= 1) {
       const result = settle(betting, hand.board, hand.holeCards)
       return { ...hand, ...result, nextPlayer: null }
     }
     betting = advanceBettingStreet(betting)
-    const next = betting.seats.find((seat) => !seat.folded && !seat.allIn)?.id ?? null
+    const first = Math.max(0, betting.seats.findIndex(seat => seat.id === hand.firstPostflopSeat))
+    const next = betting.seats.slice(first).concat(betting.seats.slice(0, first))
+      .find(seat => !seat.folded && !seat.allIn)?.id ?? null
     return { ...hand, betting, nextPlayer: next, terminal: next ? null : 'showdown' }
   }
 
