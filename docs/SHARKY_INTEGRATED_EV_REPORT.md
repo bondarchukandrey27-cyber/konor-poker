@@ -38,3 +38,5 @@ KONOR's server route now accepts sanitized `evErrorBound`, `evMethod`, `evSimula
 `node scripts/audit-integrated-preflop-batch.mjs 100` now provides a reproducible evidence report for the first 100 real pack entries. Current result: 100 returned, 0 exact, 0 model, 100 unavailable. The script intentionally does not manufacture EV and is used as the gate before any batch is exposed to training.
 
 `npm run math:v1:opponent-model` runs a bounded control benchmark for all 30 virtual opponents. It uses the existing observable action-weight model, a fixed weighted range and explicit educational terminal payoffs; output is labelled Model EV and includes a per-opponent error bound. It is a benchmark, not a solver import.
+
+`npm run math:v1:verified-catalog` now selects 100 archived decisions with validated provenance: 50 exact terminal preflop decisions and 50 exact solver postflop decisions. It excludes the chart-only 10,000-pack and reports the split without modifying source data.
