@@ -50,3 +50,5 @@ New synthetic push/fold control batch: `npm run math:v1:synthetic-push-fold` det
 The generator accepts `--count=N` up to the 5,000 target. `--count=1000` was executed successfully. A full `--count=5000` run also passed with 5,000 unique IDs, 5,000 unique strategic keys and two priced actions per row, using multiple documented villain-range variants, positions and stack depths.
 
 The 1,000-row package was materialized as `public/synthetic-push-fold-v1-1000.json` and protected by `loadSyntheticPushFoldBatch`/`validateSyntheticPushFoldBatch`. The loader rejects malformed, duplicate or unpriced actions before a test client can use the package. It remains explicitly Model EV and is not mixed with exact solver data.
+
+`pickUnseenSyntheticPushFold` provides the test trainer integration point: it consumes a persisted set of IDs, returns the next priced situation, and returns `null` after exhaustion rather than repeating silently.
