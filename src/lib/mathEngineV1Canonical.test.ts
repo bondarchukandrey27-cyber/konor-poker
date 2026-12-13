@@ -16,6 +16,16 @@ const metadata = {
 };
 
 describe("canonicalizeBatchHand", () => {
+  it("rebases zero-sum values after a bet and raise without charging sunk chips twice", () => {
+    const meta = { ...metadata, zeroSumChipRoot: { startingPot: 6, effectiveStack: 20 } };
+    const event = { type: "decision", player: 0, stacks: [18, 14], pot: 14,
+      actions: [{ kind: "fold" }, { kind: "call" }], action_evs: [-5, -9] };
+    const solve = (e: typeof event) => canonicalizeBatchHand({ events: [e] }, meta);
+    expect(solve(event).decisionNodes?.[0].actionEvs).toEqual({ fold: 0, call: -4 });
+    expect(solve({ ...event, action_evs: [-5, 9] }).actions[1].ev).toBe(14);
+    expect(() => solve({ ...event, pot: 13 })).toThrow("ledger");
+    expect(() => solve({ ...event, action_evs: [0, 0] })).toThrow("baseline");
+  });
   it("isolates repeated river decisions and rejects duplicate sizes within one", () => {
     const event = { type: "decision", street: "river", player: 0, combo: "AsAc",
       actions: [{ kind: "raise", amount_to: 9 }], action_evs: [1] };

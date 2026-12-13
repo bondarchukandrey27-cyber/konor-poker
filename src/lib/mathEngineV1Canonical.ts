@@ -6,6 +6,8 @@ interface SolverAction {
 }
 
 interface SolverEvent {
+  pot?: number;
+  stacks?: number[];
   type: "decision" | string;
   street?: string;
   player?: number;
@@ -21,6 +23,8 @@ interface SolverBatchHand {
 }
 
 export interface CanonicalBatchMetadata {
+  /** Only for the Rust HU chip-payoff solver, never ICM. */
+  zeroSumChipRoot?: { startingPot: number; effectiveStack: number };
   treeKey: string;
   solverName: string;
   solverVersion: string;
@@ -54,6 +58,24 @@ export function canonicalizeBatchHand(batch: SolverBatchHand, metadata: Canonica
   const usedNames = new Set<string>();
   const decisionNodes: NonNullable<MathResult["decisionNodes"]> = [];
   decisions.forEach((decision, decisionIndex) => {
+    let credit = 0;
+    const root = metadata.zeroSumChipRoot;
+    if (root) {
+      const { startingPot, effectiveStack } = root;
+      const { stacks, pot, player } = decision;
+      if (metadata.kind !== "solver" || metadata.unit !== "chips" ||
+          metadata.solverName !== "konor-mtt-solver-service" ||
+          !Number.isFinite(startingPot) || startingPot <= 0 ||
+          !Number.isFinite(effectiveStack) || effectiveStack <= 0 ||
+          (player !== 0 && player !== 1) || !Array.isArray(stacks) || stacks.length !== 2 ||
+          !stacks.every(s => Number.isFinite(s) && s >= 0 && s <= effectiveStack) ||
+          typeof pot !== "number" || !Number.isFinite(pot) ||
+          Math.abs(pot + stacks[0] + stacks[1] - startingPot - 2 * effectiveStack) > 1e-6)
+        throw Error("Invalid HU chip ledger");
+      // DCFR subtracts half the initial pot plus this seat's investments.
+      // These are sunk at the decision. A fold must now be worth zero.
+      credit = startingPot / 2 + effectiveStack - stacks[player];
+    }
     if (!decision.actions || !decision.action_evs || decision.actions.length !== decision.action_evs.length) {
       throw new Error(`Decision ${decisionIndex} has incomplete action EVs`);
     }
@@ -62,7 +84,11 @@ export function canonicalizeBatchHand(batch: SolverBatchHand, metadata: Canonica
     const actionEvs: Record<string, number> = {};
     const actionFrequencies: Record<string, number | null> = {};
     decision.actions.forEach((action, actionIndex) => {
-      const ev = decision.action_evs![actionIndex];
+      const raw = decision.action_evs![actionIndex];
+      if (!Number.isFinite(raw)) throw Error("Non-finite action EV");
+      const ev = raw + credit;
+      if (root && action.kind === "fold" && Math.abs(ev) > 1e-5 * Math.max(1, credit))
+        throw Error("Unexpected solver fold baseline");
       if (!Number.isFinite(ev)) throw new Error(`Decision ${decisionIndex} has non-finite action EV`);
       if (typeof action.kind !== "string" || !action.kind.trim() ||
           (action.amount_to != null && (!Number.isFinite(action.amount_to) || action.amount_to < 0))) {
@@ -91,14 +117,14 @@ export function canonicalizeBatchHand(batch: SolverBatchHand, metadata: Canonica
 
   const result: MathResult = {
     schemaVersion: "sharky-math-v1",
-    treeKey: metadata.treeKey,
+    treeKey: metadata.zeroSumChipRoot ? makeTreeKey({ source: metadata.treeKey, basis: "decision-chip-v1", root: metadata.zeroSumChipRoot, decisions }) : metadata.treeKey,
     solver: { name: metadata.solverName, version: metadata.solverVersion },
     kind: metadata.kind,
     unit: metadata.unit,
     model: metadata.model,
     simulations: metadata.simulations,
     errorBoundBb: metadata.errorBoundBb,
-    assumptions: [...metadata.assumptions],
+    assumptions: [...metadata.assumptions, ...(metadata.zeroSumChipRoot ? ["HU incremental chip EV from current decision; no ICM"] : [])],
     actions,
     decisionNodes,
     completedAt: new Date().toISOString(),
