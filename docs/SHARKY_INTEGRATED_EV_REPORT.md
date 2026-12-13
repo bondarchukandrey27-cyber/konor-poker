@@ -30,3 +30,5 @@ Postflop archive coverage remains 1,306 flop, 638 turn and 435 river decisions, 
 - `npx vitest run src/lib/opponentModelEv.test.ts` — 3 passed.
 - `npm run typecheck` — passed.
 - No secrets, production migrations, Cloudflare deploys or main-branch changes were performed.
+
+The integration branch also adds a bounded GitHub Actions experiment that runs the same minimal GTOpen spot at 1, 2 and 4 iterations, checks the EV conservation invariant for every run, and uploads `convergence.csv`. This is an evidence collector; it does not assert convergence without inspecting the measured deltas.
