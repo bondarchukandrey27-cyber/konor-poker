@@ -118,6 +118,12 @@ jobs:
           fs.writeFileSync('work/math-v1-resource/resource-summary.json', JSON.stringify(result, null, 2) + '\n');
           console.log(JSON.stringify(result));
           NODE
+          {
+            echo '### SHARKY Math Engine resource measurements'
+            echo '```json'
+            cat work/math-v1-resource/resource-summary.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload non-secret control evidence
         if: always()
         uses: actions/upload-artifact@v4
