@@ -112,3 +112,40 @@ jobs:
         env:
           SOLVER_GPU: "0"
         run: cargo build --release --locked --manifest-path work/gtopen/Cargo.toml
+      - name: Run bounded GTOpen CPU spot smoke
+        working-directory: work/gtopen
+        env:
+          SOLVER_GPU: "0"
+          SOLVER_THREADS: "1"
+        shell: bash
+        run: |
+          cat > spot-smoke.json <<'JSON'
+          {
+            "board": "As Kd 7c",
+            "range_oop": "AA,KK,QQ,AKs",
+            "range_ip": "JJ,TT,AQs,AKo",
+            "tree": {
+              "starting_pot": 6.0,
+              "effective_stack": 40.0,
+              "rake_pct": 0.0,
+              "rake_cap": 0.0,
+              "oop": [
+                {"bet":[{"PotPct":50.0}],"raise":[],"donk":[]},
+                {"bet":[{"PotPct":50.0}],"raise":[],"donk":[]},
+                {"bet":[{"PotPct":50.0}],"raise":[],"donk":[]}
+              ],
+              "ip": [
+                {"bet":[{"PotPct":50.0}],"raise":[],"donk":[]},
+                {"bet":[{"PotPct":50.0}],"raise":[],"donk":[]},
+                {"bet":[{"PotPct":50.0}],"raise":[],"donk":[]}
+              ],
+              "allin_threshold": 0.85,
+              "add_allin": false,
+              "max_raises": 2
+            }
+          }
+          JSON
+          printf '%s\n' 'As Kd 7c' > boards.txt
+          timeout 90 target/release/solve-cli batch spot-smoke.json boards.txt 1 100
+          test -s batch_results.json
+          node -e 'const x=require("./batch_results.json"); if(!Array.isArray(x)||x.length!==1||x[0].error) process.exit(1); console.log(JSON.stringify({boards:x.length,ev_oop:x[0].ev_oop,ev_ip:x[0].ev_ip,iterations:x[0].iterations}))'
