@@ -61,6 +61,11 @@ export interface MathBudget {
   estimatedPeakBytes: number;
 }
 
+export interface MathQueuePlanEntry {
+  treeKey: string;
+  priority?: number;
+}
+
 /** Admission control for a local solver worker; never starts an unsafe tree. */
 export function canStartSolve(budget: MathBudget): boolean {
   if (![budget.availableRamBytes, budget.reserveBytes, budget.estimatedPeakBytes].every(Number.isFinite)) {
@@ -194,6 +199,15 @@ export class MathQueue {
     this.jobs.push(job);
     this.persist();
     return { ...job };
+  }
+
+  /** Add a reviewed, deterministic plan without importing any EV values. */
+  enqueuePlan(entries: readonly MathQueuePlanEntry[]): MathJob[] {
+    if (entries.some((entry) => !entry.treeKey || (entry.priority !== undefined && !Number.isFinite(entry.priority)))) {
+      throw new Error("Invalid math queue plan entry");
+    }
+    const jobs = entries.map((entry) => this.enqueue(entry.treeKey, entry.priority ?? 0));
+    return jobs;
   }
 
   next(): MathJob | null {

@@ -69,6 +69,17 @@ describe("SHARKY Math Engine V1", () => {
     expect(resumed.next()?.id).toBe(job.id);
   });
 
+  it("imports a reviewed queue plan without creating results", () => {
+    const queue = new MathQueue(new MemoryCheckpointStore());
+    const jobs = queue.enqueuePlan([
+      { treeKey: makeTreeKey({ plan: "a" }), priority: 10 },
+      { treeKey: makeTreeKey({ plan: "b" }), priority: 5 },
+    ]);
+    expect(jobs).toHaveLength(2);
+    expect(queue.snapshot().results).toHaveLength(0);
+    expect(queue.metrics().jobs.queued).toBe(2);
+  });
+
   it("rejects a result whose action provenance does not match", () => {
     expect(() => validateMathResult({ ...result("v1-test"), actions: [{ action: "fold", ev: 0, kind: "model", frequency: null }] })).toThrow();
   });
