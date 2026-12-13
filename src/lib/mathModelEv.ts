@@ -69,6 +69,8 @@ export function estimateModelEv(config: ModelEvConfig): ModelEvEstimate {
   if (new Set(actionNames).size !== actionNames.length) throw new Error("Alternative action names must be unique");
   const known = new Set([...config.heroCards, ...(config.board ?? [])].map((card) => card.toUpperCase()));
   if (known.size !== config.heroCards.length + (config.board?.length ?? 0)) throw new Error("Duplicate known cards");
+  const deckCodes = new Set(DECK.map(cardText).map((card) => card.toUpperCase()));
+  if ([...known].some((card) => !deckCodes.has(card))) throw new Error("Unknown card");
   const available = DECK.filter((card) => !known.has(cardText(card).toUpperCase()));
   const rng = seeded(config.seed ?? 1);
   const board = [...(config.board ?? [])];

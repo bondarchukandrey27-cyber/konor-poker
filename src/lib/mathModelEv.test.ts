@@ -33,6 +33,7 @@ describe("bounded Model EV", () => {
 
   it("rejects insufficient samples and duplicate cards", () => {
     expect(() => estimateModelEv({ heroCards: ["As", "As"], simulations: 100, alternatives: [{ action: "fold", winValue: 0, tieValue: 0, lossValue: 0 }] })).toThrow("Duplicate");
+    expect(() => estimateModelEv({ heroCards: ["Xs", "Ad"], simulations: 100, alternatives: [{ action: "fold", winValue: 0, tieValue: 0, lossValue: 0 }] })).toThrow("Unknown card");
     expect(() => estimateModelEv({ heroCards: ["As", "Ad"], simulations: 99, alternatives: [{ action: "fold", winValue: 0, tieValue: 0, lossValue: 0 }] })).toThrow("100");
   });
 
