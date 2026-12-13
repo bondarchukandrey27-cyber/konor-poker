@@ -210,3 +210,25 @@ jobs:
           name: gtopen-cpu-spot-smoke
           if-no-files-found: ignore
           path: work/gtopen/batch_results.json
+      - name: Measure bounded GTOpen iteration sensitivity
+        working-directory: work/gtopen
+        env:
+          SOLVER_GPU: "0"
+          SOLVER_THREADS: "1"
+        shell: bash
+        run: |
+          : > convergence.csv
+          for iterations in 1 2 4; do
+            rm -f batch_results.json
+            timeout 90 target/release/solve-cli batch spot-smoke.json boards.txt "$iterations" 100
+            node -e 'const fs=require("fs"); const x=JSON.parse(fs.readFileSync("batch_results.json","utf8")); if(x.length!==10||x.some(r=>r.error||r.iterations!==Number(process.argv[1])||Math.abs((r.ev_oop+r.ev_ip)-r.pot)>1e-6)) process.exit(1); const r=x[0]; fs.appendFileSync("convergence.csv", `${process.argv[1]},${r.ev_oop},${r.ev_ip},${r.exploit_pct_pot}\n`)' "$iterations"
+          done
+          cat convergence.csv
+          test "$(wc -l < convergence.csv)" -eq 3
+      - name: Upload GTOpen convergence evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gtopen-convergence
+          if-no-files-found: ignore
+          path: work/gtopen/convergence.csv
