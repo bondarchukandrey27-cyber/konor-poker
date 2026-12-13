@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { estimateOpponentModelEv } from './opponentModelEv'
+import { createOpponentPool, opponentActionWeights } from './intelligentOpponents'
 
 const base = { heroCards: ['As', 'Kd'] as [string, string], board: ['7c', '2d', 'Jh'], position: 'BTN', effectiveStackBb: 40, actionHistory: ['open:2.2bb'], opponentId: 'opp-01', villainRange: [{ cards: ['Qs', 'Qh'] as [string, string], weight: 1 }], simulations: 400, seed: 9 }
 describe('opponent-aware Model EV', () => {
@@ -18,5 +19,12 @@ describe('opponent-aware Model EV', () => {
     const loose = estimateOpponentModelEv({ ...base, alternatives, seed: 3 })
     const tight = estimateOpponentModelEv({ ...base, alternatives: [{ ...alternatives[0], foldProbability: .65 }], seed: 3 })
     expect(loose.actions[0].ev).not.toBe(tight.actions[0].ev)
+  })
+  it('accepts observable action weights from the existing 30-opponent model', () => {
+    const profiles = createOpponentPool(); const nit = profiles.find((profile) => profile.archetype === 'Nit')!; const maniac = profiles.find((profile) => profile.archetype === 'Maniac')!
+    const baseWeights = { raise: .25, call: .25, fold: .5 }; const nitWeights = opponentActionWeights(nit, baseWeights, { scenario: 'open', position: 'BTN', stack: 40 }); const maniacWeights = opponentActionWeights(maniac, baseWeights, { scenario: 'open', position: 'BTN', stack: 40 })
+    const alternatives = [{ action: 'raise', foldProbability: .2, foldValue: 1, winValue: 5, tieValue: 2.5, lossValue: -3 }]
+    const nitEv = estimateOpponentModelEv({ ...base, opponentId: nit.id, alternatives: [{ ...alternatives[0], foldProbability: nitWeights.fold }] }); const maniacEv = estimateOpponentModelEv({ ...base, opponentId: maniac.id, alternatives: [{ ...alternatives[0], foldProbability: maniacWeights.fold }] })
+    expect(nitEv.actions[0].ev).not.toBe(maniacEv.actions[0].ev)
   })
 })
