@@ -3,12 +3,16 @@ import {
   advanceBettingStreet,
   applyBettingAction,
   callAmount,
+  buildSidePots,
   createBettingState,
   isBettingRoundComplete,
   legalPostflopActions,
   liveBet,
   nextBettingActor,
   refundUncalledContribution,
+  settleSidePots,
+  settleSidePotsAtShowdown,
+  validateBettingState,
 } from './postflopBetting'
 
 const handStart = () => createBettingState([
@@ -18,6 +22,47 @@ const handStart = () => createBettingState([
 ])
 
 describe('MTT postflop betting ledger', () => {
+  it('builds main and side pots with folded chips included but no folded eligibility', () => {
+    const state = createBettingState([
+      { id: 'hero', stack: 0, committed: 10, streetCommitted: 10, allIn: true },
+      { id: 'caller', stack: 0, committed: 10, streetCommitted: 10, allIn: true },
+      { id: 'deep', stack: 20, committed: 30, streetCommitted: 10 },
+      { id: 'folded', stack: 20, committed: 15, streetCommitted: 0, folded: true },
+    ], 'river')
+    expect(buildSidePots(state)).toEqual([
+      { amount: 40, eligible: ['hero', 'caller', 'deep'], cap: 10 },
+      { amount: 10, eligible: ['deep'], cap: 15 },
+      { amount: 15, eligible: ['deep'], cap: 30 },
+    ])
+  })
+
+  it('settles side pots only among eligible winners and splits ties deterministically', () => {
+    const state = createBettingState([
+      { id: 'hero', stack: 0, committed: 10, streetCommitted: 10, allIn: true },
+      { id: 'caller', stack: 0, committed: 10, streetCommitted: 10, allIn: true },
+      { id: 'deep', stack: 20, committed: 30, streetCommitted: 10 },
+      { id: 'folded', stack: 20, committed: 15, streetCommitted: 0, folded: true },
+    ], 'river')
+    const result = settleSidePots(buildSidePots(state), [ ['hero', 'caller'], ['deep', 'folded'], ['deep'] ])
+    expect(result.payouts).toEqual({ hero: 20, caller: 20, deep: 25 })
+    expect(result.pots[1].winners).toEqual(['deep'])
+  })
+
+  it('settles each pot from actual multiway showdown cards', () => {
+    const state = createBettingState([
+      { id: 'hero', stack: 0, committed: 10, streetCommitted: 10, allIn: true },
+      { id: 'caller', stack: 0, committed: 10, streetCommitted: 10, allIn: true },
+      { id: 'deep', stack: 20, committed: 30, streetCommitted: 10 },
+      { id: 'folded', stack: 20, committed: 15, streetCommitted: 0, folded: true },
+    ], 'river')
+    const result = settleSidePotsAtShowdown(buildSidePots(state), {
+      hero: ['As', 'Kd'], caller: ['Ah', 'Kc'], deep: ['2c', '3c'], folded: ['Qh', 'Qd'],
+    }, ['Qs', 'Jd', 'Ts', '4c', '5h'])
+    expect(result.payouts).toEqual({ hero: 20, caller: 20, deep: 25 })
+    expect(Object.values(result.payouts).reduce((sum, amount) => sum + amount, 0))
+      .toBeCloseTo(buildSidePots(state).reduce((sum, pot) => sum + pot.amount, 0))
+  })
+
   it.each(['flop', 'turn', 'river'] as const)('waits for every live player after a %s bet', (street) => {
     let state = createBettingState(['hero', 'v1', 'v2'].map((id) => ({ id, stack: 20, committed: 4, streetCommitted: 0 })), street)
     const bet = legalPostflopActions(state, 'hero').find((action) => action.kind === 'bet')!
@@ -151,5 +196,15 @@ describe('MTT postflop betting ledger', () => {
     expect(settled.seats[0].stack).toBe(10)
     expect(settled.pot).toBe(25)
     expect(settled.seats.reduce((sum, seat) => sum + seat.stack + seat.committed, 0)).toBe(before)
+  })
+
+  it('accepts a conserved fractional ledger and reports impossible states', () => {
+    const valid = createBettingState([
+      { id: 'hero', stack: 7.5, committed: 2.5, streetCommitted: 1.25 },
+      { id: 'villain', stack: 8, committed: 2.5, streetCommitted: 1.25 },
+    ])
+    expect(validateBettingState(valid).ok).toBe(true)
+    const invalid = { ...valid, pot: valid.pot + 1 }
+    expect(validateBettingState(invalid).errors).toContain('pot does not equal committed contributions')
   })
 })

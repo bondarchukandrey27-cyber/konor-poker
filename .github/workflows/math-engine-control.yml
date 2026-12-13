@@ -1,0 +1,236 @@
+name: SHARKY Math Engine control
+
+run-name: Math control on ${{ github.ref_name }} (${{ github.sha }})
+
+on:
+  push:
+    branches:
+      - codex/sharky-math-v1
+      - codex/sharky-integrated-ev
+    paths-ignore:
+      - docs/**
+  pull_request:
+    branches:
+      - codex/sharky-math-v1
+      - codex/sharky-integrated-ev
+    paths-ignore:
+      - docs/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sharky-math-v1-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cpu-control:
+    # Standard public GitHub-hosted Linux runner: 4 vCPU / 16 GB RAM.
+    # This workflow runs only on the reviewed branch and never publishes or touches production.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout reviewed branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install JavaScript dependencies
+        # The existing lockfile intentionally keeps Next 15.5.x while OpenNext
+        # declares a newer peer range. The project already validates this pair
+        # locally; do not mutate the lockfile in CI.
+        run: npm ci --legacy-peer-deps
+      - name: Scan tracked files for secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git grep -nE 'gsk_[A-Za-z0-9]{20,}|SUPABASE_SERVICE_ROLE_KEY=[^[:space:]]{20,}' -- ':!*.example'; then
+            echo 'Potential secret found in tracked files' >&2
+            exit 1
+          fi
+      - name: Audit and plan the 10,000-situation pack
+        shell: bash
+        run: |
+          mkdir -p work/math-v1-resource
+          npm run math:v1:analyze-pack | tee work/math-v1-resource/pack-analysis.json
+          npm run math:v1:plan-pack | tee work/math-v1-resource/pack-plan.json
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Cache SHARKY solver Cargo build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: solver-service
+      - name: Build solver service
+        # Build only the HTTP service binary. Auxiliary audit binaries embed
+        # local, non-tracked equity exports and are not part of this control.
+        run: cargo build --release --locked --manifest-path solver-service/Cargo.toml --bin konor-mtt-solver-service
+      - name: Start local solver service
+        shell: bash
+        run: |
+          ./solver-service/target/release/konor-mtt-solver-service > solver-service.log 2>&1 &
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:8787/health >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat solver-service.log
+          exit 1
+      - name: Measure runner and gate large-tree preflight
+        shell: bash
+        run: |
+          mkdir -p work/math-v1-resource
+          {
+            echo '{"cpu_count":'"$(nproc)"','
+            echo '"memory_kib":'"$(awk '/MemTotal/ {print $2}' /proc/meminfo)"','
+            echo '"available_memory_kib":'"$(awk '/MemAvailable/ {print $2}' /proc/meminfo)"','
+            echo '"disk":'"$(df -Pk . | tail -1 | awk '{print $4}')"'}'
+          } > work/math-v1-resource/runner.json
+          cat work/math-v1-resource/runner.json
+          set +e
+          MATH_MAX_PREFLIGHT_MIB=1024 npm run math:v1:benchmark | tee work/math-v1-resource/large-tree-preflight.json
+          code=${PIPESTATUS[0]}
+          set -e
+          # Exit code 2 is the deliberate safe rejection of the ~10 GiB tree.
+          if [ "$code" -ne 2 ]; then exit "$code"; fi
+      - name: Run reproducible solver controls
+        shell: bash
+        run: |
+          mkdir -p work/math-v1-resource
+          {
+            /usr/bin/time -v bash -c 'npm run math:v1:control && npm run math:v1:range-control && npm run math:v1:manifest -- work/math-v1-range-archive'
+          } 2> work/math-v1-resource/control-time.txt
+      - name: Run bounded Model EV benchmark
+        shell: bash
+        run: npm run math:v1:model-benchmark | tee work/math-v1-resource/model-ev-benchmark.json
+      - name: Run project quality gate
+        shell: bash
+        run: |
+          /usr/bin/time -v npm run check 2> work/math-v1-resource/quality-time.txt
+      - name: Summarize measured resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          node - <<'NODE'
+          const fs = require('fs');
+          const read = (name) => fs.readFileSync(`work/math-v1-resource/${name}`, 'utf8');
+          const maxRss = (text) => Number((text.match(/Maximum resident set size \(kbytes\):\s*(\d+)/) || [])[1] || 0);
+          const elapsed = (text) => Number((text.match(/Elapsed \(wall clock\) time \(h:mm:ss or m:ss\):\s*([^\n]+)/) || [])[1] || 0);
+          const result = {
+            controlMaxRssKiB: maxRss(read('control-time.txt')),
+            qualityMaxRssKiB: maxRss(read('quality-time.txt')),
+            controlElapsed: elapsed(read('control-time.txt')),
+            qualityElapsed: elapsed(read('quality-time.txt')),
+          };
+          fs.writeFileSync('work/math-v1-resource/resource-summary.json', JSON.stringify(result, null, 2) + '\n');
+          console.log(JSON.stringify(result));
+          NODE
+          {
+            echo '### SHARKY Math Engine resource measurements'
+            echo '```json'
+            cat work/math-v1-resource/resource-summary.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload non-secret control evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sharky-math-v1-control-evidence
+          if-no-files-found: ignore
+          path: |
+            work/math-v1-*/**
+            solver-service.log
+
+  gtopen-cpu-smoke:
+    # Read-only compatibility check of the public Apache-2.0 GTOpen workspace.
+    # It is intentionally separate from SHARKY's solver and never publishes data.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout GTOpen
+        uses: actions/checkout@v4
+        with:
+          repository: MatthewPDingle/GTOpen
+          ref: master
+          path: work/gtopen
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Cache GTOpen Cargo build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: work/gtopen -> work/gtopen/target
+      - name: Build GTOpen CPU workspace
+        env:
+          SOLVER_GPU: "0"
+        # The smoke command only needs solve-cli. Building the entire workspace
+        # pulls unrelated binaries and can exhaust the free runner time budget.
+        run: cargo build --release --locked --manifest-path work/gtopen/Cargo.toml --bin solve-cli
+      - name: Run bounded GTOpen CPU spot smoke
+        working-directory: work/gtopen
+        env:
+          SOLVER_GPU: "0"
+          SOLVER_THREADS: "1"
+        shell: bash
+        run: |
+          cat > spot-smoke.json <<'JSON'
+          {
+            "board": "As Kd 7c",
+            "range_oop": "AA,KK,QQ,AKs",
+            "range_ip": "JJ,TT,AQs,AKo",
+            "tree": {
+              "starting_pot": 6.0,
+              "effective_stack": 40.0,
+              "rake_pct": 0.0,
+              "rake_cap": 0.0,
+              "oop": [
+                {"bet":[{"PotPct":50.0}],"raise":[],"donk":[]},
+                {"bet":[{"PotPct":50.0}],"raise":[],"donk":[]},
+                {"bet":[{"PotPct":50.0}],"raise":[],"donk":[]}
+              ],
+              "ip": [
+                {"bet":[{"PotPct":50.0}],"raise":[],"donk":[]},
+                {"bet":[{"PotPct":50.0}],"raise":[],"donk":[]},
+                {"bet":[{"PotPct":50.0}],"raise":[],"donk":[]}
+              ],
+              "allin_threshold": 0.85,
+              "add_allin": false,
+              "max_raises": 2
+            }
+          }
+          JSON
+          # batch mode tokenizes boards on whitespace; cards parser accepts the
+          # canonical contiguous form and still validates all three cards.
+          printf '%s\n' 'AsKd7c' 'AhKc7d' 'QsJh2c' 'AcQd7h' 'KsQh2d' 'JcTc4s' '9h8d2c' 'Ad7d3c' 'Kh9s9c' '5s4s2h' > boards.txt
+          timeout 90 target/release/solve-cli batch spot-smoke.json boards.txt 2 100
+          test -s batch_results.json
+          node -e 'const x=require("./batch_results.json"); if(!Array.isArray(x)||x.length!==10||x.some(r=>r.error||r.iterations!==2||Math.abs((r.ev_oop+r.ev_ip)-r.pot)>1e-6)) process.exit(1); console.log(JSON.stringify({boards:x.length,rows:x.map(r=>({board:r.board,ev_oop:r.ev_oop,ev_ip:r.ev_ip,iterations:r.iterations,exploit_pct_pot:r.exploit_pct_pot}))}))'
+      - name: Upload bounded GTOpen smoke result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gtopen-cpu-spot-smoke
+          if-no-files-found: ignore
+          path: work/gtopen/batch_results.json
+      - name: Measure bounded GTOpen iteration sensitivity
+        working-directory: work/gtopen
+        env:
+          SOLVER_GPU: "0"
+          SOLVER_THREADS: "1"
+        shell: bash
+        run: |
+          : > convergence.csv
+          for iterations in 1 2 4; do
+            rm -f batch_results.json
+            timeout 90 target/release/solve-cli batch spot-smoke.json boards.txt "$iterations" 100
+            node -e 'const fs=require("fs"); const x=JSON.parse(fs.readFileSync("batch_results.json","utf8")); if(x.length!==10||x.some(r=>r.error||r.iterations!==Number(process.argv[1])||Math.abs((r.ev_oop+r.ev_ip)-r.pot)>1e-6)) process.exit(1); const r=x[0]; fs.appendFileSync("convergence.csv", `${process.argv[1]},${r.ev_oop},${r.ev_ip},${r.exploit_pct_pot}\n`)' "$iterations"
+          done
+          cat convergence.csv
+          test "$(wc -l < convergence.csv)" -eq 3
+      - name: Upload GTOpen convergence evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gtopen-convergence
+          if-no-files-found: ignore
+          path: work/gtopen/convergence.csv

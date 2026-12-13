@@ -19,6 +19,97 @@ export interface BettingState {
   acted: string[]
 }
 
+export interface SidePot {
+  amount: number
+  eligible: string[]
+  cap: number
+}
+
+export interface SidePotPayout {
+  pot: SidePot
+  winners: string[]
+  shares: Record<string, number>
+}
+
+export interface BettingStateValidation {
+  ok: boolean
+  errors: string[]
+}
+
+/** Read-only ledger guard used by simulations and diagnostics. It deliberately
+ * does not reject legal fractional BB values; it only reports impossible
+ * state transitions without changing the live engine. */
+export function validateBettingState(state: BettingState, tolerance = 1e-7): BettingStateValidation {
+  const errors: string[] = []
+  const ids = new Set<string>()
+  for (const seat of state.seats) {
+    if (!seat.id || ids.has(seat.id)) errors.push(`duplicate seat id: ${seat.id}`)
+    ids.add(seat.id)
+    for (const [name, value] of [['stack', seat.stack], ['committed', seat.committed], ['streetCommitted', seat.streetCommitted]] as const) {
+      if (!Number.isFinite(value) || value < -tolerance) errors.push(`${seat.id} has invalid ${name}`)
+    }
+    if (seat.streetCommitted - seat.committed > tolerance) errors.push(`${seat.id} street contribution exceeds total contribution`)
+  }
+  if (!Number.isFinite(state.pot) || state.pot < -tolerance) errors.push('pot is invalid')
+  const committed = state.seats.reduce((sum, seat) => sum + seat.committed, 0)
+  if (Math.abs(committed - state.pot) > tolerance) errors.push('pot does not equal committed contributions')
+  if (!Number.isFinite(state.lastFullRaise) || state.lastFullRaise <= 0) errors.push('last full raise is invalid')
+  return { ok: errors.length === 0, errors }
+}
+
+import { determineMultiwayWinners } from './holdemEvaluator'
+
+/** Split total committed chips into the main pot and side pots. Folded seats
+ * contribute to the amount but are never eligible to win it. */
+export function buildSidePots(state: Pick<BettingState, 'seats'>): SidePot[] {
+  const levels = [...new Set(state.seats.map((seat) => Math.max(0, seat.committed)).filter((amount) => amount > 0))].sort((a, b) => a - b)
+  const pots: SidePot[] = []
+  let previous = 0
+  for (const cap of levels) {
+    const amount = state.seats.reduce((sum, seat) => sum + Math.max(0, Math.min(seat.committed, cap) - previous), 0)
+    const eligible = state.seats.filter((seat) => !seat.folded && seat.committed >= cap).map((seat) => seat.id)
+    if (amount > 0) pots.push({ amount, eligible, cap })
+    previous = cap
+  }
+  return pots
+}
+
+/** Allocate each pot among the tied winners supplied by the showdown layer.
+ * The betting ledger never guesses hand strength; callers must provide only
+ * eligible winners returned by an independent evaluator. BB-denominated
+ * fractional shares are retained so the ledger remains exactly conserved. */
+export function settleSidePots(
+  pots: readonly SidePot[],
+  winnersByPot: readonly (readonly string[])[],
+): { payouts: Record<string, number>; pots: SidePotPayout[] } {
+  const payouts: Record<string, number> = {}
+  const settled: SidePotPayout[] = []
+  pots.forEach((pot, index) => {
+    const winners = [...new Set((winnersByPot[index] ?? []).filter((id) => pot.eligible.includes(id)))]
+    if (!winners.length) return
+    const share = pot.amount / winners.length
+    const shares: Record<string, number> = {}
+    winners.forEach((id) => { shares[id] = share; payouts[id] = (payouts[id] ?? 0) + share })
+    settled.push({ pot, winners, shares })
+  })
+  return { payouts, pots: settled }
+}
+
+/** Evaluate and settle pots from actual showdown cards. Missing/invalid cards
+ * leave that pot unresolved instead of assigning a fabricated payout. */
+export function settleSidePotsAtShowdown(
+  pots: readonly SidePot[],
+  cardsBySeat: Readonly<Record<string, readonly string[]>>,
+  board: readonly string[],
+): { payouts: Record<string, number>; pots: SidePotPayout[] } {
+  const winnersByPot = pots.map((pot) => {
+    const eligible = pot.eligible.filter((id) => cardsBySeat[id]?.length === 2)
+    const winners = determineMultiwayWinners(eligible.map((id) => cardsBySeat[id]), board)
+    return winners?.map((index) => eligible[index]) ?? []
+  })
+  return settleSidePots(pots, winnersByPot)
+}
+
 export type PostflopAction =
   | { kind: 'fold' | 'check' }
   | { kind: 'call'; amount: number }

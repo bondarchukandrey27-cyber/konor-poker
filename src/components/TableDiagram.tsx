@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { POSITION_LABELS, positionsFor, type PlayerCount, type Position } from '@/lib/positions'
+import type { SidePot } from '@/lib/postflopBetting'
+import { avatarTraitsFor } from '@/lib/avatarTraits'
 
 interface Props {
 players: PlayerCount
@@ -15,12 +17,15 @@ seatNames?: Partial<Record<Position, string>>
 fixedSeatLayout?: boolean
 pot?: number
 street?: string
+board?: readonly string[]
 animationKey?: number
 winner?: Position | 'split'
 allIn?: ReadonlySet<Position>
+sidePots?: readonly SidePot[]
 clickable?: ReadonlySet<Position>
 selected?: Position
 onSeatClick?: (position: Position) => void
+language?: 'ua' | 'en'
 }
 
 const W = 480
@@ -29,6 +34,18 @@ const CX = W / 2
 const CY = 140
 const RX = 196
 const RY = 90
+
+export type AvatarReaction = 'proud' | 'folded' | 'allin' | 'aggressive' | 'focused' | 'calm'
+
+export function avatarReactionForAction(input: { winner?: boolean; folded?: boolean; acting?: boolean; label?: string }): AvatarReaction {
+  const label = (input.label ?? '').toLowerCase()
+  if (input.winner) return 'proud'
+  if (input.folded || label.includes('fold') || label.includes('пас')) return 'folded'
+  if (label.includes('all-in') || label.includes('олл')) return 'allin'
+  if (label.includes('raise') || label.includes('рейз')) return 'aggressive'
+  if (input.acting) return 'focused'
+  return 'calm'
+}
 
 function chipColor(position: Position, amount: number): string {
 if (position === 'SB' && amount === 0.5) return '#e04b4b'
@@ -53,12 +70,15 @@ seatNames,
 fixedSeatLayout = false,
 pot,
 street = 'preflop',
+board = [],
 animationKey = 0,
 winner,
 allIn,
+sidePots = [],
 clickable,
 selected,
 onSeatClick,
+language = 'en',
 }: Props) {
 const order = positionsFor(players)
 const heroIdx = order.indexOf(hero)
@@ -135,8 +155,21 @@ useEffect(() => {
 
 return (
 <div className="table-wrap">
-<svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Table with ${players} players, hero ${hero}`}>
-<ellipse        cx={CX}        cy={CY}        rx={RX}        ry={RY}        fill="none"        stroke="var(--accent)"        strokeWidth={1.5}      />
+<svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={language === 'ua' ? `Стіл на ${players} гравців, герой ${hero}` : `Table with ${players} players, hero ${hero}`}>
+    <defs>
+      <radialGradient id="table-felt" cx="50%" cy="42%" r="70%">
+        <stop offset="0%" stopColor="#164f4d" />
+        <stop offset="72%" stopColor="#0d383d" />
+        <stop offset="100%" stopColor="#08242d" />
+      </radialGradient>
+      <linearGradient id="table-rail" x1="0" x2="0" y1="0" y2="1">
+        <stop offset="0%" stopColor="#d5aa52" />
+        <stop offset="48%" stopColor="#7e5728" />
+        <stop offset="100%" stopColor="#3b2818" />
+      </linearGradient>
+    </defs>
+    <ellipse cx={CX} cy={CY} rx={RX + 5} ry={RY + 5} fill="url(#table-rail)" stroke="#e5c978" strokeWidth={1} />
+    <ellipse cx={CX} cy={CY} rx={RX} ry={RY} fill="url(#table-felt)" stroke="var(--accent)" strokeWidth={1.5} />
     {winner && winner !== 'split' && <ellipse className="table-winner-ring" cx={CX} cy={CY} rx={RX - 5} ry={RY - 5} fill="none" stroke="var(--ok)" strokeWidth={2} />}
 
     {pot !== undefined && (
@@ -150,8 +183,44 @@ return (
         fontWeight={700}
         fill="var(--muted)"
       >
-        Pot {formatBet(pot)}bb
+        {language === 'ua' ? 'Банк' : 'Pot'} {formatBet(pot)}bb
       </text>
+    )}
+
+    {sidePots.length > 1 && (
+      <g className="table-side-pot-ledger" aria-label={language === 'ua' ? 'Побічні банки' : 'Side pots'}>
+        {sidePots.map((sidePot, index) => (
+          <text
+            key={`${sidePot.cap}-${index}`}
+            x={CX}
+            y={CY + 20 + index * 12}
+            textAnchor="middle"
+            fontSize={8}
+            fontWeight={600}
+            fill="var(--muted)"
+          >
+            {index === 0 ? (language === 'ua' ? 'Основний' : 'Main') : `${language === 'ua' ? 'Побічний' : 'Side'} ${index}`} {formatBet(sidePot.amount)}bb · {sidePot.eligible.join('/')}
+          </text>
+        ))}
+      </g>
+    )}
+
+    {board.length > 0 && (
+      <g className="table-board" aria-label={language === 'ua' ? `Борд: ${board.join(' ')}` : `Board: ${board.join(' ')}`}>
+        {board.slice(0, 5).map((card, index) => {
+          // Reserve a readable five-card runout on narrow Telegram WebViews.
+          // The 480-unit SVG scales to roughly 390 CSS px, so 42 units keeps
+          // each board card close to the requested 42–48px visual target.
+          const cardWidth = 42
+          const gap = 4
+          const start = CX - ((Math.min(board.length, 5) * cardWidth + (Math.min(board.length, 5) - 1) * gap) / 2)
+          const x = start + index * (cardWidth + gap)
+          return <g key={`${card}-${index}`} className="table-board-card" style={{ '--board-delay': `${index * 45}ms` } as CSSProperties}>
+            <rect x={x} y={CY - 29} width={cardWidth} height={46} rx={5} fill="#f7f3ea" stroke="#d4b76c" strokeWidth={1.2} />
+            <text x={x + cardWidth / 2} y={CY} textAnchor="middle" fontSize={14} fontWeight={800} fill={/[♥♦]/.test(card) ? '#b94158' : '#1b2532'}>{card}</text>
+          </g>
+        })}
+      </g>
     )}
 
     {seats.map(({ position, angle, x, y }, i) => {
@@ -179,7 +248,7 @@ return (
           className={`seat${isClickable ? ' seat--clickable' : ''}${isFolded ? ' seat--folded' : ''}${position === acting ? ' seat--acting' : ''}${winner === position ? ' seat--winner' : ''}${allIn?.has(position) ? ' seat--all-in' : ''}`}
           role={isClickable ? 'button' : undefined}
           tabIndex={isClickable ? 0 : undefined}
-          aria-label={isClickable ? `Show ${POSITION_LABELS[position]} range` : undefined}
+          aria-label={isClickable ? (language === 'ua' ? `Показати нотси й діапазон ${POSITION_LABELS[position]}` : `Show notes and range for ${POSITION_LABELS[position]}`) : undefined}
           aria-pressed={isClickable ? isSelected : undefined}
           onClick={isClickable ? () => onSeatClick(position) : undefined}
           onKeyDown={
@@ -228,10 +297,48 @@ return (
             cx={x}
             cy={y}
             r={17}
-            fill="#141519"
+            fill={seatName ? `hsl(${(seatName.charCodeAt(0) * 37) % 360} 32% 22%)` : '#141519'}
             stroke={isVillain ? 'var(--villain)' : isHero ? 'var(--accent)' : '#3a3b41'}
             strokeWidth={isHero || isVillain ? 2.5 : 1.5}
           />
+
+          {seatName && (() => {
+            const traits = avatarTraitsFor(seatName)
+            const reaction = avatarReactionForAction({ winner: winner === position, folded: isFolded, acting: position === acting, label: labels?.[position] })
+            return <g aria-hidden="true" opacity=".98" className={reaction === 'allin' || reaction === 'aggressive' || reaction === 'folded' || reaction === 'proud' ? 'avatar-reaction' : undefined}>
+              <path d={`M ${x - 10} ${y + 13} Q ${x} ${y + 1} ${x + 10} ${y + 13} Z`} fill={traits.shirt} />
+              <path d={`M ${x - 3.2} ${y + 6} v 5 h 6 v -5`} fill={traits.skin} />
+              {traits.face === 'angular'
+                ? <path d={`M ${x - 7.4} ${y - 7} Q ${x - 8} ${y + 3} ${x} ${y + 7} Q ${x + 8} ${y + 3} ${x + 7.4} ${y - 7} Q ${x} ${y - 11} ${x - 7.4} ${y - 7} Z`} fill={traits.skin} />
+                : <ellipse cx={x} cy={y - 2} rx={traits.face === 'round' ? 8 : 7.4} ry={traits.age === 'mature' ? 8.8 : 8.2} fill={traits.skin} />}
+              {traits.hairStyle === 0 && <path d={`M ${x - 7.5} ${y - 4} Q ${x - 5} ${y - 12} ${x + 4} ${y - 10} Q ${x + 8} ${y - 8} ${x + 7} ${y - 2} Q ${x + 3} ${y - 7} ${x - 7.5} ${y - 4} Z`} fill={traits.hair} />}
+              {traits.hairStyle === 1 && <path d={`M ${x - 8} ${y - 5} Q ${x - 6} ${y - 13} ${x} ${y - 12} Q ${x + 7} ${y - 13} ${x + 8} ${y - 4} L ${x + 5} ${y - 6} Q ${x} ${y - 9} ${x - 6} ${y - 5} Z`} fill={traits.hair} />}
+              {traits.hairStyle === 2 && <path d={`M ${x - 8} ${y - 5} Q ${x - 11} ${y - 12} ${x - 3} ${y - 13} Q ${x + 7} ${y - 14} ${x + 8} ${y - 3} L ${x + 5} ${y - 7} Q ${x} ${y - 4} ${x - 8} ${y - 5} Z`} fill={traits.hair} />}
+              {traits.hairStyle === 3 && <path d={`M ${x - 8} ${y - 5} Q ${x - 7} ${y - 14} ${x + 1} ${y - 13} Q ${x + 9} ${y - 11} ${x + 7} ${y - 3} Q ${x + 2} ${y - 8} ${x - 8} ${y - 5} Z`} fill={traits.hair} />}
+              <ellipse cx={x - 2.8} cy={y - 2.5} rx="1.9" ry="1.25" fill="#f7f1e7" />
+              <ellipse cx={x + 2.8} cy={y - 2.5} rx="1.9" ry="1.25" fill="#f7f1e7" />
+              <circle cx={x - 2.8} cy={y - 2.5} r=".75" fill={traits.eye} />
+              <circle cx={x + 2.8} cy={y - 2.5} r=".75" fill={traits.eye} />
+              <path d={`M ${x - 5} ${y - 5} Q ${x - 2.8} ${y - 6.2} ${x - .8} ${y - 5}`} fill="none" stroke={traits.hair} strokeWidth=".8" strokeLinecap="round" />
+              <path d={`M ${x + .8} ${y - 5} Q ${x + 2.8} ${y - 6.2} ${x + 5} ${y - 5}`} fill="none" stroke={traits.hair} strokeWidth=".8" strokeLinecap="round" />
+              <path d={`M ${x} ${y - 1.5} l -1 3 h 2`} fill="none" stroke="#8f5f48" strokeWidth=".55" strokeLinecap="round" />
+              <path d={reaction === 'proud'
+                ? `M ${x - 3} ${y + 1} Q ${x} ${y + 4.5} ${x + 3} ${y + 1}`
+                : reaction === 'folded'
+                  ? `M ${x - 3} ${y + 3} Q ${x} ${y + 1} ${x + 3} ${y + 3}`
+                  : reaction === 'aggressive' || reaction === 'allin'
+                    ? `M ${x - 3} ${y + 3} Q ${x} ${y + 1} ${x + 3} ${y + 3}`
+                    : reaction === 'focused'
+                    ? `M ${x - 3} ${y + 2.5} H ${x + 3}`
+                    : `M ${x - 3} ${y + 1.5} Q ${x} ${y + 3.5} ${x + 3} ${y + 1.5}`}
+                fill="none" stroke="#18202b" strokeWidth=".8" strokeLinecap="round" />
+              {traits.accessory === 'glasses' && <path d={`M ${x - 6} ${y - 3} h 5 m 2 0 h 5`} stroke="#202b3b" strokeWidth="1.3" />}
+              {traits.accessory === 'earring' && <circle cx={x + 7} cy={y + 2} r="1.3" fill="#f2c94c" />}
+              {traits.accessory === 'cap' && <path d={`M ${x - 8} ${y - 9} Q ${x} ${y - 14} ${x + 8} ${y - 8} L ${x + 4} ${y - 7} Q ${x - 1} ${y - 10} ${x - 8} ${y - 9} Z`} fill="#263c69" />}
+              {traits.accessory === 'scarf' && <path d={`M ${x - 7} ${y + 7} Q ${x} ${y + 10} ${x + 7} ${y + 7}`} fill="none" stroke="#e0ae4e" strokeWidth="1.8" />}
+              {traits.beard && <path d={`M ${x - 4} ${y + 3} Q ${x} ${y + 7} ${x + 4} ${y + 3}`} fill="none" stroke={traits.hair} strokeWidth="2.2" />}
+            </g>
+          })()}
 
           <text
             x={x}
@@ -241,8 +348,10 @@ return (
             fontWeight={700}
             fill="var(--text)"
           >
-            {POSITION_LABELS[position]}
+            {!seatName && POSITION_LABELS[position]}
           </text>
+
+          {seatName && <text x={x} y={y + 14} textAnchor="middle" fontSize={6.5} fontWeight={700} fill="var(--muted)">{POSITION_LABELS[position]}</text>}
 
           {seatName && <text x={x} y={labelBelow ? y - 25 : y + 28} textAnchor="middle" fontSize={8.5} fontWeight={700} fill="var(--muted)">{seatName}</text>}
 

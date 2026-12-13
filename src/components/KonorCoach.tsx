@@ -21,7 +21,7 @@ export function SeaCharacter({ species, label }: { species: SeaRating; label?: s
 }
 
 /** SHARKY is an original, illustrated poker coach; expression changes preserve the same portrait. */
-export function KonorCoach({ message, personalAdvice, rating = 'unavailable', coachTier, position, street, action, frequency, evActions, evLoss, evUnavailable, evSource }: {
+export function KonorCoach({ message, personalAdvice, rating = 'unavailable', coachTier, position, street, action, frequency, evActions, evLoss, evUnavailable, evSource, hidden = false }: {
   message: string
   personalAdvice?: string | null
   rating?: CoachRating
@@ -34,7 +34,9 @@ export function KonorCoach({ message, personalAdvice, rating = 'unavailable', co
   evLoss?: number
   evUnavailable?: boolean
   evSource?: 'all-in-equity'
+  hidden?: boolean
 }) {
+  if (hidden) return null
   const { t } = useLanguage()
   const id = useId().replace(/:/g, '')
   const displayRating: CoachRating = coachTier
@@ -52,7 +54,7 @@ export function KonorCoach({ message, personalAdvice, rating = 'unavailable', co
           : (frequency ?? 0) >= 10 ? 'dolphin' : 'octopus')
 
   return <section className={`card ${styles.coach} ${styles[`coach--${displayRating}`]}`} aria-live="polite" key={`${position}-${street}-${action}-${displayRating}-${coachTier ?? ''}`}>
-    <div className={styles.portrait} aria-label="SHARKY poker coach portrait" role="img">
+    <div className={styles.portrait} aria-label={t('SHARKY poker coach portrait')} role="img">
       <svg className={`${styles.coachArt} ${styles[`mood--${mood}`]}`} viewBox="0 0 220 200" aria-hidden="true">
         <defs>
           <linearGradient id={`${id}-bg`} x2="1" y2="1"><stop stopColor="#213c55"/><stop offset=".55" stopColor="#15283d"/><stop offset="1" stopColor="#0b1725"/></linearGradient>

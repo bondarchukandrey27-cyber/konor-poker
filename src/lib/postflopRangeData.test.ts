@@ -1,8 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { aggregatePostflopRange, aggregateSparsePostflopRange } from './postflopRangeData'
+import { aggregatePostflopRange, aggregateSparsePostflopRange, postflopRangeWeights } from './postflopRangeData'
 import { solverComboIndex, solverComboHandLabel, type SolverNode } from './solver'
 
 describe('postflop range mapping', () => {
+  it('maps exact solver actions to normalized three-way chart weights', () => {
+    const weights = postflopRangeWeights({
+      node: 1, line: '', street: 'flop', player: 0,
+      actions: [{ kind: 'fold' }, { kind: 'check' }, { kind: 'bet', amount: 1 }],
+      combos: [solverComboIndex('As', 'Kd')], strategy: [0.2, 0.3, 0.5],
+    })
+    expect(weights.get('AKo')).toEqual({ raise: 0.5, call: 0.3, fold: 0.2 })
+  })
+
   it('maps exported combo ids to canonical hand classes', () => {
     expect(solverComboHandLabel(solverComboIndex('As', 'Kd'))).toBe('AKo')
     expect(solverComboHandLabel(solverComboIndex('Ah', 'Kh'))).toBe('AKs')

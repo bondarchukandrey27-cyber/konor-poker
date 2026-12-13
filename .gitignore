@@ -9,6 +9,9 @@ next-env.d.ts
 # Output of the removed convert-pokertrainer script
 data/converted/
 .env*
+.dev.vars
+.open-next
+.wrangler
 
 # Local Netlify folder
 .netlify

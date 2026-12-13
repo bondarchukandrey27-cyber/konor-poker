@@ -30,6 +30,8 @@ export interface ProfileStats extends StatBucket {
   evLossBb: number
   xp: number
   rank: PlayerRank
+  dailyDecisions: number
+  weeklyCorrectDecisions: number
 }
 
 export type ArchetypeName = 'developing' | 'maniac' | 'nit' | 'tag' | 'lag' | 'fish' | 'whale' | 'calling_station' | 'rock' | 'shark'
@@ -53,6 +55,11 @@ export function computeProfileStats(rows: readonly ProfileHistoryRow[]): Profile
   let ratedDecisions = 0
   let evLossBb = 0
   let xp = 0
+  const now = new Date()
+  const today = now.toISOString().slice(0, 10)
+  const weekStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - ((now.getUTCDay() + 6) % 7)))
+  let dailyDecisions = 0
+  let weeklyCorrectDecisions = 0
 
   for (const row of rows) {
     const position = row.hero_position || 'Unknown'
@@ -91,6 +98,11 @@ export function computeProfileStats(rows: readonly ProfileHistoryRow[]): Profile
         xp += xpForDecision(action.grade, loss, frequency ?? undefined)
       }
       if (action.grade !== 'correct' && action.grade !== 'partial' && action.grade !== 'wrong') continue
+      const created = row.created_at ? new Date(row.created_at) : null
+      if (created && !Number.isNaN(created.getTime())) {
+        if (created.toISOString().slice(0, 10) === today) dailyDecisions++
+        if (created >= weekStart && action.grade === 'correct') weeklyCorrectDecisions++
+      }
       const street = typeof action.street === 'string' ? action.street.toLowerCase() : 'preflop'
       const streetBucket = ensureBucket(byStreet, street)
       for (const bucket of [total, positionBucket, streetBucket]) {
@@ -128,6 +140,8 @@ export function computeProfileStats(rows: readonly ProfileHistoryRow[]): Profile
     evLossBb: Number(evLossBb.toFixed(2)),
     xp,
     rank: progressFromXp(xp).rank,
+    dailyDecisions,
+    weeklyCorrectDecisions,
     archetype: { name: archetype, decisions, aggression, participation },
   }
 }

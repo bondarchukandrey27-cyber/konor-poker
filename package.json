@@ -8,10 +8,13 @@
     "build:ranges": "node scripts/build-ranges.mjs",
     "prebuild": "node scripts/build-ranges.mjs --if-present",
     "build": "next build",
+    "verify:next-build": "node scripts/verify-next-build.mjs",
+    "build:clean": "node scripts/clean-build.mjs && npm run build",
+    "verify:cf": "node scripts/verify-cloudflare-build.mjs",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "check": "tsc --noEmit && vitest run",
+    "check": "tsc --noEmit && vitest run && node scripts/audit-localization.mjs && node scripts/audit-preflop-pack.mjs",
     "build:hands": "node scripts/generate-hands.mjs",
     "solve:flops": "node scripts/solve-postflop.mjs",
     "solver:service": "cargo run --release --manifest-path solver-service/Cargo.toml",
@@ -19,9 +22,36 @@
     "generate:mtt-ev": "vite-node --config vitest.config.ts scripts/generate-mtt-action-evs.ts",
     "generate:mtt-preflop-ev": "vite-node --config vitest.config.ts scripts/generate-mtt-preflop-ev.ts",
     "audit:mtt-ev": "node scripts/audit-mtt-ev.mjs",
-    "audit:static-ev": "node scripts/audit-static-ev.mjs"
+    "audit:preflop-v1": "node scripts/audit-preflop-v1.mjs",
+    "audit:preflop-pack": "node scripts/audit-preflop-pack.mjs",
+    "generate:mtt-preflop-v1": "vite-node --config vitest.config.ts scripts/generate-mtt-preflop-v1.ts",
+    "simulate:opponents": "vite-node --config vitest.config.ts scripts/simulate-opponents.ts",
+    "audit:static-ev": "node scripts/audit-static-ev.mjs",
+    "audit:localization": "node scripts/audit-localization.mjs",
+    "smoke:http": "node scripts/http-smoke.mjs",
+    "cf:build": "opennextjs-cloudflare build",
+    "cf:preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "cf:deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "test:konor-integration": "node scripts/konor-integration.mjs",
+    "check:konor-quota": "node scripts/check-konor-quota-rpc.mjs"
+    ,"math:v1:control": "vite-node --config vitest.config.ts scripts/run-math-v1-control.ts"
+    ,"math:v1:range-control": "vite-node --config vitest.config.ts scripts/run-math-v1-range-control.ts"
+    ,"math:v1:benchmark": "vite-node --config vitest.config.ts scripts/benchmark-math-v1.ts"
+    ,"math:v1:weighted-control": "vite-node --config vitest.config.ts scripts/run-math-v1-weighted-control.ts"
+    ,"math:v1:strategy-control": "vite-node --config vitest.config.ts scripts/run-math-v1-strategy-control.ts"
+    ,"math:v1:mixed-control": "vite-node --config vitest.config.ts scripts/run-math-v1-mixed-control.ts"
+    ,"math:v1:manifest": "vite-node --config vitest.config.ts scripts/build-math-v1-manifest.ts"
+    ,"math:v1:import-reviewed": "vite-node --config vitest.config.ts scripts/import-math-v1-reviewed.ts"
+    ,"math:v1:audit": "node scripts/audit-math-v1-archive.mjs"
+    ,"math:v1:model-benchmark": "vite-node --config vitest.config.ts scripts/benchmark-model-ev.ts"
+     ,"math:v1:analyze-pack": "node scripts/analyze-math-v1-pack.mjs"
+     ,"math:v1:plan-pack": "node scripts/plan-math-v1-pack.mjs"
+     ,"math:v1:opponent-model": "vite-node --config vitest.config.ts scripts/benchmark-opponent-model-ev.ts"
+     ,"math:v1:verified-catalog": "node scripts/build-verified-ev-catalog.mjs"
+     ,"math:v1:synthetic-push-fold": "vite-node --config vitest.config.ts scripts/generate-synthetic-push-fold.ts"
   },
   "dependencies": {
+    "@opennextjs/cloudflare": "^1.20.20",
     "@supabase/supabase-js": "^2.119.2",
     "next": "^15.5.0",
     "react": "^19.1.0",
@@ -32,6 +62,8 @@
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
     "typescript": "^5.8.0",
-    "vitest": "^3.2.0"
+    "vinext": "^1.4.7",
+    "vitest": "^3.2.0",
+    "wrangler": "^4.171.0"
   }
 }

@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import Link from 'next/link'
 import { useLanguage } from '@/lib/i18n'
 import { TopNav } from './TopNav'
 import { tournamentName } from '@/lib/mttTournaments'
@@ -83,6 +84,7 @@ export function HistoryPage({ embedded = false }: { embedded?: boolean }) {
                 </div>
                 <p>{hand.hero_hand} · {hand.stack_bb} BB · {hand.players} {t('players')}</p>
                 {tagged?.tournament && <p className="muted">{tournamentName(tagged.tournament.number)}</p>}
+                {hand.format === 'mtt' && tagged?.tournament?.handId && <Link className="btn" href={`/play?replayHand=${encodeURIComponent(tagged.tournament.handId)}`}>{hand.is_correct === false ? t('Practice this decision again') : t('Replay this hand')}</Link>}
                 {hand.board.length > 0 && <p>{t('Board:')} {hand.board.join(' ')}</p>}
                 <p>{t('Result:')} {t(hand.result)}</p>
                 <p className="muted">{hand.created_at ? new Date(hand.created_at).toLocaleString(language === 'ua' ? 'uk-UA' : 'en-US') : ''}</p>
