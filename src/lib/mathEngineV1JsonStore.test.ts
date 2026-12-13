@@ -27,4 +27,12 @@ describe("JSON checkpoint persistence", () => {
     }), () => undefined);
     expect(store.load()).toBeNull();
   });
+
+  it("rejects persisted results that fail the math provenance contract", () => {
+    const store = createJsonCheckpointStore(() => JSON.stringify({
+      jobs: [],
+      results: [{ treeKey: "tree", actions: [{ action: "check", ev: 1 }] }],
+    }), () => undefined);
+    expect(store.load()).toBeNull();
+  });
 });

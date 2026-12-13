@@ -1,4 +1,4 @@
-import type { CheckpointStore, MathJob, MathResult } from "./mathEngineV1";
+import { validateMathResult, type CheckpointStore, type MathJob, type MathResult } from "./mathEngineV1";
 
 export interface MathCheckpointState { jobs: MathJob[]; results: MathResult[] }
 
@@ -17,8 +17,10 @@ export function createJsonCheckpointStore(loadText: () => string | null, saveTex
           || !Number.isInteger(job.priority) || !statuses.has(job.status)
           || !Number.isInteger(job.attempts) || job.attempts < 0
           || typeof job.updatedAt !== "string")) return null;
-        if (parsed.results.some((result) => !result || typeof result !== "object"
-          || typeof result.treeKey !== "string" || !Array.isArray(result.actions))) return null;
+        if (parsed.results.some((result) => {
+          if (!result || typeof result !== "object" || typeof result.treeKey !== "string" || !Array.isArray(result.actions)) return true;
+          try { validateMathResult(result); return false; } catch { return true; }
+        })) return null;
         return structuredClone(parsed);
       } catch {
         return null;
