@@ -128,7 +128,7 @@ checkpoint записывается во временный JSON и атомар
 - Добавлен воспроизводимый `npm run math:v1:benchmark`: он измеряет тот же preflight, печатает `withinBudget` и завершается кодом `2` при превышении `MATH_MAX_PREFLIGHT_MIB` (по умолчанию 512 MiB), не начиная solver. На контрольном дереве получено `10033.27 MiB`, `withinBudget=false`.
 - Existing Rust tests include analytic checkdown EV, exhaustive runout comparisons, cache isolation and batch tree reuse.
 
-Полный `npm run check` повторно выполнен после последних изменений: **69 test files / 441 tests passed**, TypeScript без ошибок, localization audit и аудит 10,000 preflop spots прошли. Rust solver tests: **9 passed**. Тот же quality gate, ресурсный preflight, solver controls и bounded Model EV benchmark прошли на чистом GitHub-hosted runner в workflow run [49048083340](https://github.com/bondarchukandrey27-cyber/konor-poker/actions/runs/49048083340). Preflight на runner безопасно отклонил дерево `1,315,254` nodes / `1,226` boards с оценкой `10,033.27 MiB` при лимите `1,024 MiB`; само дерево не запускалось. OpenNext build, Cloudflare deploy и массовый GTOpen solve намеренно не запускались на этом этапе: ветка ограничена математической инфраструктурой, а запуск широких деревьев на 8 ГБ RAM небезопасен.
+Полный `npm run check` повторно выполнен после последних изменений: **72 test files / 448 tests passed**, TypeScript без ошибок, localization audit и аудит 10,000 preflop spots прошли. Включены проверки JSON checkpoint store, независимого batch-планировщика и GTOpen import boundary. Rust solver tests: **9 passed**. Тот же quality gate, ресурсный preflight, solver controls и bounded Model EV benchmark прошли на чистом GitHub-hosted runner в workflow run [49048083340](https://github.com/bondarchukandrey27-cyber/konor-poker/actions/runs/49048083340). Preflight на runner безопасно отклонил дерево `1,315,254` nodes / `1,226` boards с оценкой `10,033.27 MiB` при лимите `1,024 MiB`; само дерево не запускалось. OpenNext build, Cloudflare deploy и массовый GTOpen solve намеренно не запускались на этом этапе: ветка ограничена математической инфраструктурой, а запуск широких деревьев на 8 ГБ RAM небезопасен.
 
 ## Результаты и ограничения
 
@@ -148,7 +148,7 @@ checkpoint записывается во временный JSON и атомар
 
 CPU-only smoke build официального GTOpen workspace фактически прошёл в отдельном job [workflow 49049867325](https://github.com/bondarchukandrey27-cyber/konor-poker/actions/runs/49049867325). Это подтверждает совместимость сборки на Linux runner, но не является solve/convergence benchmark и не переносит GTOpen исходники в SHARKY.
 
-Последний коммит ветки: `f136731` (`docs: record successful GTOpen CPU smoke build`).
+Последний коммит ветки на момент отчёта: `6ace7b3` (`docs: sync latest GTOpen smoke revision`).
 
 ## Сводный статус передачи
 
