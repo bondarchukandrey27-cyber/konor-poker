@@ -17,6 +17,9 @@ targets `main` or production. The workflow uses this runner only for bounded
 preflight, solver smoke/control calculations and tests. A 10,033 MiB estimate
 is rejected before allocation when the configured safe budget is 1,024 MiB;
 this is a safety admission check, not a claim that the full tree was solved.
+The workflow also records `/usr/bin/time -v` peak resident memory and elapsed
+time for the solver controls and quality gate in the uploaded non-secret
+artifact.
 Sources: [GitHub Actions billing](https://docs.github.com/en/actions/concepts/billing-and-usage),
 [runner selection and specifications](https://docs.github.com/en/actions/how-tos/write-workflows/choose-where-workflows-run/choose-the-runner-for-a-job).
 
