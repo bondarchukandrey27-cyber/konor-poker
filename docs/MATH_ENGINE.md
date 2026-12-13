@@ -76,6 +76,11 @@ resource estimate and exits with code `2` when the estimate exceeds
 дубликат немедленно отклоняется. Это планирование не объявляет связанные CFR
 узлы независимыми и не заменяет проверку solver-модели.
 
+`src/lib/mathEngineV1JsonStore.ts` предоставляет platform-neutral durable
+checkpoint store: приложение передаёт функции чтения/записи JSON (например,
+localStorage или серверное хранилище), а очередь после восстановления снова
+ставит незавершённые `running` jobs в `queued`.
+
 - Исходный префлоп-пак: 10,000 уникальных strategic spots; на последнем аудите все строки имели `evStatus: unavailable`. Это не числовой EV-источник.
 - Full Hands: 1,100 indexed hands, из них 50 покрытых префлоп-узлов с `terminal-all-in-equity`; 1,000 полных постфлоп-раздач и 4,379 покрытых postflop decisions/actions по аудиту.
 - Exact archive: `public/mtt-full-hands/preflop-ev-index.json`, политика `exact-terminal-only`.
