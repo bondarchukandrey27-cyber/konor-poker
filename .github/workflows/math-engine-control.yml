@@ -40,7 +40,9 @@ jobs:
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
       - name: Build solver service
-        run: cargo build --release --locked --manifest-path solver-service/Cargo.toml
+        # Build only the HTTP service binary. Auxiliary audit binaries embed
+        # local, non-tracked equity exports and are not part of this control.
+        run: cargo build --release --locked --manifest-path solver-service/Cargo.toml --bin konor-mtt-solver-service
       - name: Start local solver service
         shell: bash
         run: |
