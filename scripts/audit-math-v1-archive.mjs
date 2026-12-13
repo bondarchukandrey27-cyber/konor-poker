@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 const directory = resolve(process.argv[2] ?? "work/math-v1-archive");
-const files = readdirSync(directory).filter((file) => /^v1-[a-z0-9-]+\.json$/i.test(file));
+const files = readdirSync(directory).filter((file) => /^v[123]-[a-z0-9-]+\.json$/i.test(file));
 if (files.length === 0) throw new Error(`No Math Engine V1 results in ${directory}`);
 
 let actions = 0;
@@ -13,6 +13,13 @@ for (const file of files) {
   if (!['exact', 'solver', 'model'].includes(result.kind)) throw new Error(`${file}: invalid result kind`);
   if (!['bb', 'chips'].includes(result.unit)) throw new Error(`${file}: invalid EV unit`);
   if (!Array.isArray(result.actions) || result.actions.length === 0) throw new Error(`${file}: no actions`);
+  if (result.actionErrorBounds !== undefined) {
+    if (!result.actionErrorBounds || typeof result.actionErrorBounds !== "object") throw new Error(`${file}: invalid action error bounds`);
+    const actionNames = new Set(result.actions.map((action) => action.action));
+    const boundNames = Object.keys(result.actionErrorBounds);
+    if (boundNames.length !== actionNames.size || boundNames.some((name) => !actionNames.has(name))) throw new Error(`${file}: action error bounds do not match actions`);
+    if (Object.values(result.actionErrorBounds).some((bound) => !Number.isFinite(bound) || bound < 0)) throw new Error(`${file}: invalid action error bound`);
+  }
   const keys = new Set();
   const frequencies = result.actions.map((action) => action.frequency ?? null);
   const hasFrequency = frequencies.some((frequency) => frequency !== null);
