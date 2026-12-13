@@ -47,6 +47,7 @@
      ,"math:v1:analyze-pack": "node scripts/analyze-math-v1-pack.mjs"
      ,"math:v1:plan-pack": "node scripts/plan-math-v1-pack.mjs"
      ,"math:v1:opponent-model": "vite-node --config vitest.config.ts scripts/benchmark-opponent-model-ev.ts"
+     ,"math:v1:verified-catalog": "node scripts/build-verified-ev-catalog.mjs"
   },
   "dependencies": {
     "@opennextjs/cloudflare": "^1.20.20",
