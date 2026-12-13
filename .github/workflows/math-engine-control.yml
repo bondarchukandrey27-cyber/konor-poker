@@ -91,7 +91,7 @@ jobs:
         run: |
           mkdir -p work/math-v1-resource
           {
-            time -p bash -c 'npm run math:v1:control && npm run math:v1:range-control && npm run math:v1:manifest -- work/math-v1-range-archive'
+            /usr/bin/time -v bash -c 'npm run math:v1:control && npm run math:v1:range-control && npm run math:v1:manifest -- work/math-v1-range-archive'
           } 2> work/math-v1-resource/control-time.txt
       - name: Run bounded Model EV benchmark
         shell: bash
@@ -99,7 +99,25 @@ jobs:
       - name: Run project quality gate
         shell: bash
         run: |
-          time -p npm run check 2> work/math-v1-resource/quality-time.txt
+          /usr/bin/time -v npm run check 2> work/math-v1-resource/quality-time.txt
+      - name: Summarize measured resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          node - <<'NODE'
+          const fs = require('fs');
+          const read = (name) => fs.readFileSync(`work/math-v1-resource/${name}`, 'utf8');
+          const maxRss = (text) => Number((text.match(/Maximum resident set size \(kbytes\):\s*(\d+)/) || [])[1] || 0);
+          const elapsed = (text) => Number((text.match(/Elapsed \(wall clock\) time \(h:mm:ss or m:ss\):\s*([^\n]+)/) || [])[1] || 0);
+          const result = {
+            controlMaxRssKiB: maxRss(read('control-time.txt')),
+            qualityMaxRssKiB: maxRss(read('quality-time.txt')),
+            controlElapsed: elapsed(read('control-time.txt')),
+            qualityElapsed: elapsed(read('quality-time.txt')),
+          };
+          fs.writeFileSync('work/math-v1-resource/resource-summary.json', JSON.stringify(result, null, 2) + '\n');
+          console.log(JSON.stringify(result));
+          NODE
       - name: Upload non-secret control evidence
         if: always()
         uses: actions/upload-artifact@v4
