@@ -71,6 +71,7 @@ describe("SHARKY Math Engine V1", () => {
 
   it("imports a reviewed queue plan without creating results", () => {
     const queue = new MathQueue(new MemoryCheckpointStore());
+    const sharedTree = makeTreeKey({ plan: "shared" });
     const jobs = queue.enqueuePlan([
       { treeKey: makeTreeKey({ plan: "a" }), priority: 10 },
       { treeKey: makeTreeKey({ plan: "b" }), priority: 5 },
@@ -79,6 +80,9 @@ describe("SHARKY Math Engine V1", () => {
     expect(queue.snapshot().results).toHaveLength(0);
     expect(queue.metrics().jobs.queued).toBe(2);
     expect(() => queue.enqueuePlan([{ treeKey: makeTreeKey({ plan: "invalid" }), priority: Number.NaN }])).toThrow("Invalid math queue plan");
+    const duplicate = queue.enqueuePlan([{ treeKey: sharedTree }, { treeKey: sharedTree }]);
+    expect(duplicate[0].id).toBe(duplicate[1].id);
+    expect(queue.metrics().jobs.queued).toBe(3);
   });
 
   it("rejects a result whose action provenance does not match", () => {
