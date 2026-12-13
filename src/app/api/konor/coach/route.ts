@@ -110,6 +110,10 @@ export async function POST(request: NextRequest) {
       "baseStrategy",
       "adaptedStrategy",
       "ev",
+      "evErrorBound",
+      "evMethod",
+      "evSimulations",
+      "evAlternatives",
       "evConfidence",
       "errors",
       "opponentStats",
@@ -125,7 +129,8 @@ export async function POST(request: NextRequest) {
           typeof value === "string" ? value.slice(0, 800)
             : Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string').slice(0, 5)
             : typeof value === 'number' && Number.isFinite(value) ? value
-            : value,
+            : typeof value === 'boolean' ? value
+            : null,
         ]),
     );
     const fallbackAnswer = fallback(question, context);
