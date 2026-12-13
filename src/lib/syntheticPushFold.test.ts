@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
 import { pickUnseenSyntheticPushFold, validateSyntheticPushFoldBatch } from './syntheticPushFold'
 
 describe('synthetic push/fold package gate', () => {
@@ -16,5 +17,10 @@ describe('synthetic push/fold package gate', () => {
     ] })
     expect(pickUnseenSyntheticPushFold(batch, new Set(['s1']), 0)?.id).toBe('s2')
     expect(pickUnseenSyntheticPushFold(batch, new Set(['s1', 's2']))).toBeNull()
+  })
+  it('validates the committed 5000-row package', () => {
+    const batch = validateSyntheticPushFoldBatch(JSON.parse(readFileSync('public/synthetic-push-fold-v1-5000.json', 'utf8')))
+    expect(batch.situations).toHaveLength(5000)
+    expect(new Set(batch.situations.map((situation) => situation.id)).size).toBe(5000)
   })
 })
