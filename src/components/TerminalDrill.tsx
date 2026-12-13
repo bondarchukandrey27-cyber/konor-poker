@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { terminalReview } from '@/lib/terminalReview'
 import { useLanguage } from '@/lib/i18n'
 import { loadTerminalRows, type TerminalRow } from '@/lib/syntheticPushFold'
 
@@ -31,7 +32,6 @@ export function TerminalDrill({ onActive }: { onActive: (active: boolean) => voi
     onActive(false)
   }}>{en ? 'Back to preflop' : 'До префлопу'}</button>
   if (!row) return <section><p>{en ? 'Training complete' : 'Тренування завершено'}</p>{back}</section>
-  const close = Math.abs(row.callEv) <= row.rounding
   return <section className="panel">
     <strong>BB · {row.hero.slice(0,2).toUpperCase()}{row.hero.slice(2)} · {row.players}-max · {row.stack} BB</strong>
     <p>{row.villain} {en ? 'shoves' : 'ол-ін'} {row.stack} BB · {en ? 'Pot' : 'Банк'} {row.pot} BB · BB ante 1</p>
@@ -40,10 +40,8 @@ export function TerminalDrill({ onActive }: { onActive: (active: boolean) => voi
       <button className="btn btn--primary" onClick={() => setAnswer('call')}>{en ? 'Call' : 'Кол'} {row.call} BB</button>
     </> : <div aria-live="polite">
       <p>{answer === 'fold' ? '✓ ' : ''}{en ? 'Fold' : 'Фолд'} 0 BB · {answer === 'call' ? '✓ ' : ''}{en ? 'Call' : 'Кол'} {row.callEv.toFixed(4)} BB</p>
-      <p>KONOR · {en ? 'Range equity' : 'Еквіті проти діапазону'} {(100 * row.equity).toFixed(2)}% ·
-        {en ? ' Required' : ' Потрібно'} {(100 * row.call / row.finalPot).toFixed(2)}%
-        {close && (en ? ' · Within rounding error' : ' · У межах округлення')}</p>
-      <small>{en ? 'Returned' : 'Повернуто'} {row.returned} BB · {en ? 'Final pot' : 'Підсумковий банк'} {row.finalPot} BB · chipEV ±{row.rounding.toFixed(6)} BB</small>
+      <p>KONOR · {terminalReview(row, answer, en)}</p>
+      <small>{en ? 'Returned' : 'Повернуто'} {row.returned} BB · {en ? 'Exact chipEV for this range' : 'Точний chipEV для цього діапазону'} ±{row.rounding.toFixed(6)} BB · {en ? 'No ICM' : 'Без ICM'}</small>
       <button className="btn" onClick={() => { setAnswer(null); setIndex(index + 1) }}>{en ? 'Next' : 'Далі'}</button>
     </div>}
     {back}
