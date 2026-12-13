@@ -110,6 +110,35 @@ it('prices an inevitable split from the decision point', () => {
   expect(terms.map(t => [t.action.kind, t.evBb])).toEqual([['fold',0],['call',2]])
 })
 
+it('enumerates labelled three-way hands with distinct main and side pot eligibility', () => {
+  const river = startMultiwayPostflop({
+    seats: [
+      {id:'SB',stack:6,committed:2,streetCommitted:0},
+      {id:'BB',stack:0,committed:4,streetCommitted:2,allIn:true},
+      {id:'BTN',stack:0,committed:10,streetCommitted:8,allIn:true},
+    ],
+    board:hand.board, street:'river', firstPlayer:'SB', holeCards:{SB:['2c','3d']},
+  })
+  const [,split] = continuationEv(river,{},2,0)
+  expect(split.runouts).toBe(990*903)
+  // Royal on board. Split 12 three ways and 8 two ways, then subtract call 6.
+  expect(split.evBb).toBeCloseTo(2,10)
+  const [,nuts] = continuationEv({...river, board:['Qs','Js','Ts','2c','3d'], holeCards:{SB:['As','Ks']}},{},2,0)
+  expect(nuts.evBb).toBeCloseTo(14,10)
+  const [,king] = continuationEv({...river, board:['2s','2h','2c','2d','3d'], holeCards:{SB:['Kh','4c']}},{},2,0)
+  // Four deuces and a king kicker. An ace wins against us. Count
+  // opponents holding a king conditional on neither having an ace.
+  const c2 = (n:number)=>n*(n-1)/2
+  const total = c2(45)*c2(43)
+  const noAce = c2(41)*c2(39)
+  const neither = c2(38)*c2(36)
+  const one = 2*c2(38)*(c2(39)-c2(36))
+  const both = noAce-neither-one
+  const main = 12*(neither+one/2+both/3)/total
+  const side = 8*(c2(38)+(c2(41)-c2(38))/2)/c2(45)
+  expect(king.evBb).toBeCloseTo(main+side-6,10)
+})
+
 it('enumerates 45,540 turn all-in runouts and returns uncalled excess', () => {
   const turn = startMultiwayPostflop({
     seats: [

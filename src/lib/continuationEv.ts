@@ -1,7 +1,7 @@
 import { holdemStrength, determineShowdownWinner } from './holdemEvaluator'
 import type { OpponentProfile } from './intelligentOpponents'
 import { multiwayLegalActions, playMultiwayPostflopAction, type MultiwayPostflopHand } from './multiwayPostflopFallback'
-import { callAmount, legalPostflopActions, validateBettingState, type BettingState } from './postflopBetting'
+import { applyBettingAction, buildSidePots, refundUncalledContribution, callAmount, legalPostflopActions, validateBettingState, type BettingState } from './postflopBetting'
 
 type Profiles = Partial<Record<string, OpponentProfile>>
 const deck = [...'23456789TJQKA'].flatMap(rank => [...'cdhs'].map(s => rank + s))
@@ -82,6 +82,63 @@ export function continuationEv(hand: MultiwayPostflopHand, profiles: Profiles, s
   const estimates = multiwayLegalActions(hand).map(action => ({ action, values: [] as number[] }))
   const observedActors = new Set(hand.publicLine?.map(step => step.actor))
   const opponents = hand.betting.seats.filter(s => s.id !== hero && (!s.folded || observedActors.has(s.id)))
+  function reach(id: string, cards: string[]) {
+    let weight = 1
+    for (const step of hand.publicLine ?? []) {
+      if (step.actor !== id) continue
+      const observed = step.action
+      const likelihood = continuationPolicy(step.before, id, cards, board, profiles[id]).find(({ action }) =>
+        action.kind === observed.kind && (!('amountTo' in observed) ||
+          ('amountTo' in action && Math.abs(action.amountTo - observed.amountTo) < 1e-8)))
+      if (!likelihood) throw Error('Unmodelled action in public line')
+      weight *= likelihood.probability
+    }
+    return weight
+  }
+  const call = estimates.find(e => e.action.kind === 'call')?.action
+  if (mode === 'auto' && board.length === 5 && opponents.length === 2 &&
+      opponents.every(s => s.allIn && !s.folded) && estimates.length === 2 && call?.kind === 'call') {
+    const called = refundUncalledContribution(applyBettingAction(hand.betting, hero, call))
+    const pots = buildSidePots(called).filter(p => p.eligible.includes(hero))
+    // Against each hand only the relation to hero matters. Tabulate nine
+    // possible outcomes; each side pot has its own eligibility and tie share.
+    const payouts = Array.from({length:9},(_,i) => {
+      const relative = [Math.floor(i/3),i%3] // 0 weaker, 1 tied, 2 stronger
+      return pots.reduce((ev,pot) => {
+        let winners = 1
+        for (let k=0;k<2;k++) if (pot.eligible.includes(opponents[k].id)) {
+          if (relative[k] === 2) return ev
+          if (relative[k] === 1) winners++
+        }
+        return ev + pot.amount/winners
+      }, -call.amount)
+    })
+    const combos = unseen.flatMap((a,i) => unseen.slice(i+1).map(b => {
+      const win = determineShowdownWinner(hand.holeCards[hero],[a,b],board)
+      if (!win) throw Error('Invalid river showdown')
+      return {a,b, outcome:win === 'hero' ? 0 : win === 'split' ? 1 : 2,
+        left:reach(opponents[0].id,[a,b]), right:reach(opponents[1].id,[a,b])}
+    }))
+    const masses = Array(9).fill(0) as number[]
+    let runouts = 0, squared = 0
+    for (const x of combos) for (const y of combos) {
+      if (x.a===y.a || x.a===y.b || x.b===y.a || x.b===y.b) continue
+      const weight = x.left * y.right
+      masses[3*x.outcome+y.outcome] += weight
+      squared += weight*weight
+      runouts++
+    }
+    const mass = masses.reduce((s,v)=>s+v,0)
+    const value = masses.reduce((s,v,i)=>s+v*payouts[i],0)/mass
+    if (!Number.isFinite(value) || !(squared>0)) throw Error('Invalid multiway posterior')
+    const best = estimates.findIndex(e => e.action.kind === (value>0 ? 'call' : 'fold'))
+    return estimates.map(({action}) => {
+      const evBb = action.kind === 'fold' ? 0 : value
+      return { action, evBb, samples:runouts, runouts, effectiveSamples:mass**2/squared,
+        method:'model' as const, calculation:'exhaustive-multiway' as const, exactPayoff:action.kind==='fold',
+        best, gapBb:Math.max(0,value)-evBb, gapErrorBb:0, standardErrorBb:0, uncertain:Math.abs(value)<1e-9 }
+    })
+  }
   const turnAllIn = board.length === 4 && hand.betting.seats.length === 2 && opponents[0]?.allIn
   const enumerate = mode === 'auto' && (board.length === 5 || turnAllIn) && opponents.length === 1 &&
     estimates.length === 2 && estimates.some(e => e.action.kind === 'call') &&
@@ -98,16 +155,7 @@ export function continuationEv(hand: MultiwayPostflopHand, profiles: Profiles, s
     for (const seat of opponents) {
       const [a, b] = pairs ? pairs[sample] : [draw(), draw()]
       holeCards[seat.id] = [a, b]
-      const profile = profiles[seat.id]
-      for (const step of hand.publicLine ?? []) {
-        if (step.actor !== seat.id) continue
-        const observed = step.action
-        const likelihood = continuationPolicy(step.before, seat.id, [a,b], board, profile).find(({ action }) =>
-          action.kind === observed.kind && (!('amountTo' in observed) ||
-            ('amountTo' in action && Math.abs(action.amountTo - observed.amountTo) < 1e-8)))
-        if (!likelihood) throw Error('Unmodelled action in public line')
-        weight *= likelihood.probability
-      }
+      weight *= reach(seat.id,[a,b])
     }
     weights.push(weight)
     if (pairs && turnAllIn) {
