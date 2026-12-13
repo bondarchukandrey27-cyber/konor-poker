@@ -49,6 +49,12 @@ jobs:
             echo 'Potential secret found in tracked files' >&2
             exit 1
           fi
+      - name: Audit and plan the 10,000-situation pack
+        shell: bash
+        run: |
+          mkdir -p work/math-v1-resource
+          npm run math:v1:analyze-pack | tee work/math-v1-resource/pack-analysis.json
+          npm run math:v1:plan-pack | tee work/math-v1-resource/pack-plan.json
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
       - name: Cache SHARKY solver Cargo build
