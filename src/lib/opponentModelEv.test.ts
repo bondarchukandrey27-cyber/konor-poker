@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { estimateOpponentModelEv } from './opponentModelEv'
 
-const base = { heroCards: ['As', 'Kd'] as [string, string], board: ['7c', '2d', 'Jh'], villainRange: [{ cards: ['Qs', 'Qh'] as [string, string], weight: 1 }], simulations: 400, seed: 9 }
+const base = { heroCards: ['As', 'Kd'] as [string, string], board: ['7c', '2d', 'Jh'], position: 'BTN', effectiveStackBb: 40, actionHistory: ['open:2.2bb'], opponentId: 'opp-01', villainRange: [{ cards: ['Qs', 'Qh'] as [string, string], weight: 1 }], simulations: 400, seed: 9 }
 describe('opponent-aware Model EV', () => {
   it('is deterministic and returns every explicit alternative with uncertainty', () => {
     const alternatives = [{ action: 'fold', foldProbability: 0, foldValue: 0, winValue: 0, tieValue: 0, lossValue: 0 }, { action: 'call', foldProbability: .2, foldValue: 1, winValue: 4, tieValue: 2, lossValue: -2 }]
