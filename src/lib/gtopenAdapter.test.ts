@@ -21,4 +21,10 @@ describe("GTOpen normalized import boundary", () => {
       nodes: [{ nodeKey: "root", actions: [{ action: "call", ev: 1, frequency: 0.2 }] }],
     }, "v3-test")).toThrow("sum to one");
   });
+
+  it("rejects duplicate nodes and negative uncertainty", () => {
+    const node = { nodeKey: "root", actions: [{ action: "call", ev: 1 }] };
+    expect(() => importGTOpenExport({ format: "gtopen-normalized-v1", solverVersion: "x", unit: "bb", model: "cfr", nodes: [node, node] }, "v3-test")).toThrow("Duplicate");
+    expect(() => importGTOpenExport({ format: "gtopen-normalized-v1", solverVersion: "x", unit: "bb", model: "cfr", errorBound: -1, nodes: [node] }, "v3-test")).toThrow("error bound");
+  });
 });

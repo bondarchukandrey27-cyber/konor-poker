@@ -25,10 +25,14 @@ export function importGTOpenExport(payload: unknown, treeKey: string): MathResul
     throw new Error("Unsupported GTOpen export format");
   }
   if (!Array.isArray(source.nodes) || source.nodes.length === 0) throw new Error("GTOpen export has no decision nodes");
+  if (source.errorBound !== undefined && source.errorBound !== null && (!Number.isFinite(source.errorBound) || source.errorBound < 0)) throw new Error("Invalid GTOpen error bound");
+  const nodeKeys = new Set<string>();
   const decisionNodes: DecisionNodeValues[] = source.nodes.map((node) => {
     if (!node || typeof node.nodeKey !== "string" || !Array.isArray(node.actions) || node.actions.length === 0) {
       throw new Error("Invalid GTOpen decision node");
     }
+    if (nodeKeys.has(node.nodeKey)) throw new Error("Duplicate GTOpen decision node");
+    nodeKeys.add(node.nodeKey);
     const actionEvs: Record<string, number> = {};
     const actionFrequencies: Record<string, number | null> = {};
     for (const action of node.actions) {
