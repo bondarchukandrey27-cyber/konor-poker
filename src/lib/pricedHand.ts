@@ -22,7 +22,13 @@ function price(game: PricedHand, random: () => number, samples: number): PricedH
     if (hand.betting.pot !== 0 || !hand.payouts) throw Error('Invalid settlement')
     return { ...game, hand, terms: [] }
   }
-  const terms = continuationEv(hand, game.profiles, samples, Math.floor(random() * 4294967296))
+  const seed = Math.floor(random() * 4294967296)
+  let terms = continuationEv(hand, game.profiles, samples, seed)
+  // A long line can concentrate importance weights on very few holdings.
+  // Keep the original draws as a prefix and count only the final pass.
+  // Stop on weight quality, never on which action leads.
+  if (samples === 512 && terms[0]?.calculation === 'monte-carlo' && terms[0].effectiveSamples < 100)
+    terms = continuationEv(hand, game.profiles, 4096, seed)
   if (!terms.length || terms.length !== multiwayLegalActions(hand).length ||
       terms.some(t => ![t.evBb, t.gapBb, t.standardErrorBb, t.gapErrorBb].every(Number.isFinite))) {
     throw Error('Incomplete action pricing')

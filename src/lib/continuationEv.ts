@@ -1,4 +1,5 @@
 import { holdemStrength, determineShowdownWinner } from './holdemEvaluator'
+import { flopShares } from './flopAllIn'
 import type { OpponentProfile } from './intelligentOpponents'
 import { multiwayLegalActions, playMultiwayPostflopAction, type MultiwayPostflopHand } from './multiwayPostflopFallback'
 import { applyBettingAction, buildSidePots, refundUncalledContribution, callAmount, legalPostflopActions, validateBettingState, type BettingState } from './postflopBetting'
@@ -140,11 +141,13 @@ export function continuationEv(hand: MultiwayPostflopHand, profiles: Profiles, s
     })
   }
   const turnAllIn = board.length === 4 && hand.betting.seats.length === 2 && opponents[0]?.allIn
-  const enumerate = mode === 'auto' && (board.length === 5 || turnAllIn) && opponents.length === 1 &&
+  const flopAllIn = board.length === 3 && hand.betting.seats.length === 2 && opponents[0]?.allIn
+  const enumerate = mode === 'auto' && (board.length === 5 || turnAllIn || flopAllIn) && opponents.length === 1 &&
     estimates.length === 2 && estimates.some(e => e.action.kind === 'call') &&
     estimates.some(e => e.action.kind === 'fold')
   // No future betting. Enumerate each unordered pair exactly once.
   const pairs = enumerate ? unseen.flatMap((a, i) => unseen.slice(i + 1).map(b => [a, b])) : null
+  const shares = pairs && flopAllIn ? flopShares(hand.holeCards[hero],board,unseen) : null
   if (pairs) samples = pairs.length
   const weights: number[] = []
   for (let sample = 0; sample < samples; sample++) {
@@ -158,19 +161,20 @@ export function continuationEv(hand: MultiwayPostflopHand, profiles: Profiles, s
       weight *= reach(seat.id,[a,b])
     }
     weights.push(weight)
-    if (pairs && turnAllIn) {
+    if (pairs && (turnAllIn || shares)) {
       const villain = opponents[0]
       const cost = callAmount(hand.betting,hero)
       const before = hand.betting.seats.find(s=>s.id === hero)!.committed
       const matched = 2 * Math.min(villain.committed, before + cost)
       let share = 0
-      for (const river of unseen) {
+      if (!shares) for (const river of unseen) {
         if (pairs[sample].includes(river)) continue
         const result = determineShowdownWinner(holeCards[hero],pairs[sample],[...board,river])
         if (!result) throw Error('Invalid turn runout')
         share += result === 'hero' ? 1 : result === 'split' ? .5 : 0
       }
-      for (const e of estimates) e.values.push(e.action.kind === 'fold' ? 0 : matched * share / (unseen.length-2) - cost)
+      const equity = shares ? shares[sample] : share/(unseen.length-2)
+      for (const e of estimates) e.values.push(e.action.kind === 'fold' ? 0 : matched * equity - cost)
       continue
     }
     const deal: MultiwayPostflopHand = { ...hand, publicLine: [], holeCards, board: board.concat(Array.from({ length: 5 - board.length }, draw)) }
@@ -212,8 +216,8 @@ export function continuationEv(hand: MultiwayPostflopHand, profiles: Profiles, s
     return { action, evBb, samples, effectiveSamples, method: 'model' as const,
       exactPayoff: action.kind === 'fold',
       best, gapBb, gapErrorBb, uncertain: gapBb <= 1e-9 || uncertain,
-      runouts: pairs && turnAllIn ? samples * (unseen.length-2) : samples,
-      calculation: pairs ? (turnAllIn ? 'exhaustive-turn' as const : 'exhaustive-river' as const) : 'monte-carlo' as const,
+      runouts: shares ? samples*990 : pairs && turnAllIn ? samples * (unseen.length-2) : samples,
+      calculation: shares ? 'exhaustive-flop' as const : pairs ? (turnAllIn ? 'exhaustive-turn' as const : 'exhaustive-river' as const) : 'monte-carlo' as const,
       standardErrorBb: standardError(values, evBb) }
   })
 }

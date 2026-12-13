@@ -15,7 +15,7 @@ it('plays 1000 hands via the interactive table entry points', async () => {
   const streets = new Set<string>()
   const counters: Record<string,number> = {}
   const outcomes: Record<string,number> = {}
-  let pairs = 0, lowMass = 0
+  let pairs = 0, lowMass = 0, retries = 0
   for (let i = 0; i < 1000; i++) {
     if (i % 5 === 0) await new Promise(resolve => setTimeout(resolve, 0))
     const players = i % 2 ? 3 : 2
@@ -32,6 +32,7 @@ it('plays 1000 hands via the interactive table entry points', async () => {
       counters[street] = (counters[street] ?? 0)+1
       if (game.terms[0].calculation !== 'monte-carlo') pairs++
       else if (game.terms[0].effectiveSamples < 100) lowMass++
+      if (game.terms[0].samples === 4096) retries++
       for (const t of game.terms) {
         if (t.action.kind === 'fold') expect(t.evBb).toBe(0)
         expect(t.evBb).toBeLessThanOrEqual(chips+1e-7)
@@ -49,5 +50,5 @@ it('plays 1000 hands via the interactive table entry points', async () => {
   }
   expect(opponents.size).toBe(30)
   expect(streets.size).toBe(4)
-  console.log({ decisions, alternatives, counters, outcomes, pairs, lowMass })
+  console.log({ decisions, alternatives, counters, outcomes, pairs, lowMass, retries })
 }, process.env.SHARKY_FULL_PRICING === '1' ? 7200000 : 120000)
