@@ -82,9 +82,9 @@ export function PricedTable() {
         <strong>KONOR · Model EV · {streets[review.board.length]}</strong>
         <div>{en ? 'Pot before action' : 'Банк до дії'} {review.pot.toFixed(2)} BB {review.board.join(' ')}</div>
         {review.terms.map((t,i) => t.method === 'model' && <div key={i}>{i === review.index ? '✓ ' : ''}{label(t.action)} · {t.evBb.toFixed(3)} ± {t.standardErrorBb.toFixed(3)} BB</div>)}
-        <small>{chosen.calculation === 'exhaustive-river'
+        <small>{chosen.calculation !== 'monte-carlo'
           ? (en ? 'All opponent combinations in the model' : 'Усі комбінації суперника в моделі')
-          : (en ? 'Sampling standard error' : 'Стандартна похибка вибірки')} · n={chosen.samples}</small>
+          : (en ? 'Sampling standard error' : 'Стандартна похибка вибірки')} · n={chosen.runouts}</small>
         <p>{chosen.best === review.index ? (en ? 'Highest estimate' : 'Найвища оцінка')
           : chosen.uncertain ? (en ? 'Too close or too few samples to rank' : 'Близькі оцінки або замала вибірка')
           : label(review.terms[chosen.best].action) + ' · +' + chosen.gapBb.toFixed(3) + ' BB'}</p>

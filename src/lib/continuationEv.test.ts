@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { continuationEv } from './continuationEv'
 import { startMultiwayPostflop, playMultiwayPostflopAction, multiwayLegalActions } from './multiwayPostflopFallback'
 import { createOpponentPool } from './intelligentOpponents'
-import { determineShowdownWinner } from './holdemEvaluator'
+import { determineShowdownWinner, referenceHoldemStrength } from './holdemEvaluator'
 
 it('matches exhaustive river enumeration and analytic kicker counts', () => {
   const board = ['2c','2d','2s','2h','3s']
@@ -54,9 +54,57 @@ const hand = startMultiwayPostflop({
   holeCards: { BB: ['2h','3d'], BTN: ['5d','8d'] },
 })
 
+it('matches the exact policy tree after a river check, including the subsequent bet and response', () => {
+  // Hero has the only royal flush. Check is NOT worth a guaranteed 2 BB:
+  // after IP bets, hero's model calls 99% for +3 or folds 1% for 0.
+  const board = ['Qs','Js','Ts','2c','3h']
+  const cards = ['As','Ks']
+  const root = startMultiwayPostflop({
+    seats: ['BB','SB'].map(id => ({ id, stack:1, committed:1, streetCommitted:0 })),
+    board, street:'river', firstPlayer:'BB', holeCards:{ BB:cards },
+  })
+  const unseen = [...'23456789TJQKA'].flatMap(rank => [...'cdhs'].map(s => rank+s))
+    .filter(c => ![...cards,...board].includes(c))
+  const SB = createOpponentPool()[3]
+  let check = 0, shove = 0, pairs = 0
+  for (let i=0;i<unseen.length;i++) for (const second of unseen.slice(i+1)) {
+    const category = referenceHoldemStrength([unseen[i],second],board)![0]
+    const bet = Math.min(.85, SB.base.pfr + category * .09)
+    const fold = Math.max(.01, .25 + .25 - SB.base.call - category * .13)
+    check += 2*(1-bet) + bet*.99*3
+    shove += 2*fold + (1-fold)*3
+    pairs++
+  }
+  expect(pairs).toBe(990)
+  const prices = continuationEv(root,{SB},8192,189)
+  expect(prices.map(t=>t.action.kind)).toEqual(['check','allin'])
+  for (const [i,target] of [check/pairs,shove/pairs].entries()) {
+    expect(target).toBeGreaterThan(2)
+    expect(Math.abs(prices[i].evBb-target)).toBeLessThan(4*prices[i].standardErrorBb)
+  }
+  console.log({oracle:[check/pairs,shove/pairs], estimates:prices.map(t=>[t.evBb,t.standardErrorBb])})
+}, 30000)
+
 it('prices an inevitable split from the decision point', () => {
   const terms = continuationEv(hand, {}, 16, 4)
   expect(terms.map(t => [t.action.kind, t.evBb])).toEqual([['fold',0],['call',2]])
+})
+
+it('enumerates 45,540 turn all-in runouts and returns uncalled excess', () => {
+  const turn = startMultiwayPostflop({
+    seats: [
+      { id:'BB', stack:4, committed:2, streetCommitted:0 },
+      { id:'BTN', stack:0, committed:12, streetCommitted:10, allIn:true },
+    ],
+    board:['Qs','Js','Ts','2c'], street:'turn', firstPlayer:'BB',
+    holeCards:{ BB:['As','Ks'] },
+  })
+  const [fold,call] = continuationEv(turn, {}, 2, 9)
+  expect(fold.evBb).toBe(0)
+  expect(call.calculation).toBe('exhaustive-turn')
+  expect(call.runouts).toBe(45540)
+  expect(call.evBb).toBe(8)
+  expect(call.standardErrorBb).toBe(0)
 })
 
 it('samples folded blockers from their public line without peeking or claiming exhaustive HU', () => {

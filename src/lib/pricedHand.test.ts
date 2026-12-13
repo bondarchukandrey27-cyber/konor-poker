@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { actPricedHand, dealPricedHand } from './pricedHand'
 import { multiwayLegalActions } from './multiwayPostflopFallback'
 
-it('plays 1000 hands via the interactive table entry points', () => {
+it('plays 1000 hands via the interactive table entry points', async () => {
   const full = process.env.SHARKY_FULL_PRICING === '1'
   const samples = full ? 512 : 2
   let seed = 312
@@ -14,6 +14,7 @@ it('plays 1000 hands via the interactive table entry points', () => {
   const opponents = new Set<string>()
   const streets = new Set<string>()
   for (let i = 0; i < 1000; i++) {
+    if (i % 5 === 0) await new Promise(resolve => setTimeout(resolve, 0))
     const players = i % 2 ? 3 : 2
     let game = dealPricedHand(players, random, samples)
     Object.values(game.profiles).forEach(p => opponents.add(p.id))
