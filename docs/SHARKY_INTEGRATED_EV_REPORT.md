@@ -44,3 +44,5 @@ KONOR's server route now accepts sanitized `evErrorBound`, `evMethod`, `evSimula
 The test trainer already consumes the validated subset through `pickUnseenMttFullHandPreflopEvNode` and `resolvePricedPreflopEv`; unpriced chart-only branches are rejected before player actions are exposed.
 
 The same cataloger with `--limit=5000` currently finds 2,429 validated decisions available in the archive (50 preflop and 2,379 postflop). It does not pad the target with chart-only or synthetic rows.
+
+New synthetic push/fold control batch: `npm run math:v1:synthetic-push-fold` deterministically generates 100 unique heads-up decisions against an all-in. Each row recalculates call EV from the verified 169×169 equity matrix, a documented five-class villain range, a 1.5 BB decision pot and the effective stack; fold EV is zero. Output confirms 100 unique IDs and two priced actions per row. These are educational Model EV controls, not GTO/ICM results, and are not silently mixed into the original archive.
