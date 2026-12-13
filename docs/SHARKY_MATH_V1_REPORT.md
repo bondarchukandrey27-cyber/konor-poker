@@ -127,7 +127,7 @@ checkpoint записывается во временный JSON и атомар
 - Добавлен воспроизводимый `npm run math:v1:benchmark`: он измеряет тот же preflight, печатает `withinBudget` и завершается кодом `2` при превышении `MATH_MAX_PREFLIGHT_MIB` (по умолчанию 512 MiB), не начиная solver. На контрольном дереве получено `10033.27 MiB`, `withinBudget=false`.
 - Existing Rust tests include analytic checkdown EV, exhaustive runout comparisons, cache isolation and batch tree reuse.
 
-Полный `npm run check` повторно выполнен после последних изменений: **68 test files / 439 tests passed**, TypeScript без ошибок, localization audit и аудит 10,000 preflop spots прошли. Rust solver tests: **9 passed**. OpenNext build, Cloudflare deploy и массовый GTOpen solve намеренно не запускались на этом этапе: ветка ограничена математической инфраструктурой, а запуск широких деревьев на 8 ГБ RAM небезопасен.
+Полный `npm run check` повторно выполнен после последних изменений: **69 test files / 441 tests passed**, TypeScript без ошибок, localization audit и аудит 10,000 preflop spots прошли. Rust solver tests: **9 passed**. OpenNext build, Cloudflare deploy и массовый GTOpen solve намеренно не запускались на этом этапе: ветка ограничена математической инфраструктурой, а запуск широких деревьев на 8 ГБ RAM небезопасен.
 
 ## Результаты и ограничения
 
@@ -139,12 +139,13 @@ checkpoint записывается во временный JSON и атомар
 2. Сопоставить новые узлы с независимым перебором и обновлять manifest/audit после каждого пакета.
 3. После математической проверки — отдельным review импортировать результаты в архив exact/solver/model; пользовательский training pack не изменять автоматически.
 
-Последний коммит ветки: `f9fcd36` (`docs: record key and recovery quality gate`).
+Последний коммит ветки: `a19d792` (`feat: add model EV and node-level provenance`).
 
 ## Сводный статус передачи
 
 - Реализовано: provenance-first `MathResult`, очередь/checkpoint, bounded solver adapter, canonical batch import, атомарный архив, frequency validation, archive manifest, reviewed import CLI и solver/model compatibility checks.
 - Проверено фактически: Rust CPU solver, exact/standard/weighted/suited/plus/mixed range controls, независимый archive audit и полный project quality gate.
+- Pull Request #2 (`codex/chatgpt-v3-ev-gate-20261213`) проверен read-only: основан на `fc42a9e`, изменяет только `MttTrainer.tsx`, `mttFullHands.ts` и `mttPreflopEvGate.ts` с тестами; Math Engine-модули не затронуты. Полный quality gate текущей ветки проходит независимо.
 - Не выполнено: импорт EV в пользовательские 10,000 ситуаций, массовый GTOpen solve, Cloudflare/Production deployment и изменения UI. Это намеренно исключено из ветки Math Engine V1.
 - Оборудование: i7-8550U, 8 GB RAM, MX150. Безопасный профиль — минимальные деревья и один foreground worker; широкие деревья должны проходить RAM preflight и выполняться пакетно после отдельного resource review.
 - Рекомендуемый следующий шаг: запуск `npm run math:v1:range-control`, затем `npm run math:v1:manifest -- <archive>`, затем reviewed import с обязательными `kind/unit/solver/version/model` в отдельный архив.
