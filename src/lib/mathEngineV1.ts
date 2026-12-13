@@ -32,6 +32,8 @@ export interface MathResult {
   model: string;
   simulations: number | null;
   errorBoundBb: number | null;
+  /** Optional per-action uncertainty in the result's EV unit. */
+  actionErrorBounds?: Record<string, number>;
   assumptions: string[];
   actions: ActionEv[];
   decisionNodes?: DecisionNodeValues[];
@@ -112,6 +114,16 @@ export function validateMathResult(result: MathResult): void {
   }
   if (result.errorBoundBb !== null && (!Number.isFinite(result.errorBoundBb) || result.errorBoundBb < 0)) {
     throw new Error("Invalid error bound");
+  }
+  if (result.actionErrorBounds !== undefined) {
+    const actionNames = new Set(result.actions.map((action) => action.action));
+    const boundNames = Object.keys(result.actionErrorBounds);
+    if (boundNames.some((name) => !actionNames.has(name)) || boundNames.length !== actionNames.size) {
+      throw new Error("Action error bounds must match result actions");
+    }
+    if (Object.values(result.actionErrorBounds).some((bound) => !Number.isFinite(bound) || bound < 0)) {
+      throw new Error("Invalid action error bound");
+    }
   }
   if (result.kind === "model" && (result.simulations === null || result.errorBoundBb === null)) {
     throw new Error("Model EV requires simulations and error bound");

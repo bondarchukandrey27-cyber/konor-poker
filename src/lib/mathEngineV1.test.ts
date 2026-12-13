@@ -100,6 +100,12 @@ describe("SHARKY Math Engine V1", () => {
     expect(() => validateMathResult({ ...result("v1-time"), completedAt: "not-a-date" })).toThrow("completion timestamp");
   });
 
+  it("validates optional per-action uncertainty without mixing actions", () => {
+    expect(() => validateMathResult({ ...result("v1-bounds"), actionErrorBounds: { fold: 0, call: 0.1, raise: 0.2 } })).not.toThrow();
+    expect(() => validateMathResult({ ...result("v1-bounds-extra"), actionErrorBounds: { fold: 0, call: 0.1, raise: 0.2, bluff: 0.3 } })).toThrow("match result actions");
+    expect(() => validateMathResult({ ...result("v1-bounds-negative"), actionErrorBounds: { fold: -1, call: 0.1, raise: 0.2 } })).toThrow("Invalid action error bound");
+  });
+
   it("requeues a failed job without duplicating completed work", () => {
     const queue = new MathQueue(new MemoryCheckpointStore());
     const job = queue.enqueue("v1-retry", 1);

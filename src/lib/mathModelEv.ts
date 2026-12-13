@@ -134,6 +134,7 @@ export function toModelMathResult(estimate: ModelEvEstimate, metadata: ModelResu
     model: "bounded-unknown-villain-monte-carlo",
     simulations: estimate.simulations,
     errorBoundBb: estimate.errorBoundEv95,
+    actionErrorBounds: estimate.actionErrorBounds95,
     assumptions: [...estimate.assumptions],
     actions: estimate.actions,
     completedAt: new Date().toISOString(),
