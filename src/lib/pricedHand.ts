@@ -1,4 +1,5 @@
 import { continuationAction, continuationEv } from './continuationEv'
+import { inspectBettingGraph } from './bettingCoverage'
 import { createOpponentPool, type OpponentProfile } from './intelligentOpponents'
 import { multiwayLegalActions, playMultiwayPostflopAction, type MultiwayPostflopHand } from './multiwayPostflopFallback'
 import { createBettingState, validateBettingState } from './postflopBetting'
@@ -29,6 +30,12 @@ function price(game: PricedHand, random: () => number, samples: number): PricedH
   return { ...game, hand, terms }
 }
 
+const verified = new Set<string>()
+const stackSets = {
+  2: [[5,7],[10,8],[12,15],[18,16],[20,25],[25,10]],
+  3: [[5,5,5],[6,5,7],[7,6,5],[5,8,6],[5,5,20],[12,5,5],[5,15,5]],
+}
+
 export function dealPricedHand(players: 2 | 3, random = Math.random, samples = 512): PricedHand {
   const ids = players === 2 ? ['SB','BB'] : ['SB','BB','BTN']
   const hero = players === 2 ? 'SB' : 'BTN'
@@ -37,14 +44,32 @@ export function dealPricedHand(players: 2 | 3, random = Math.random, samples = 5
     [id, pool.splice(Math.floor(random() * pool.length), 1)[0]]))
   const deck = [...'23456789TJQKA'].flatMap(r => [...'cdhs'].map(s => r + s))
   const draw = () => deck.splice(Math.floor(random() * deck.length), 1)[0]
+  const sets = stackSets[players]
+  const stacks = sets[Math.floor(random() * sets.length)]
   const seats = ids.map((id, i) => {
     const committed = [.5, 1, 0][i]
-    return { id, committed, streetCommitted: committed, stack: 5 + Math.floor(random() * 21) - committed }
+    return { id, committed, streetCommitted: committed, stack: stacks[i] - committed }
   })
   const hand: MultiwayPostflopHand = {
     betting: createBettingState(seats), board: Array.from({length:5}, draw),
     holeCards: Object.fromEntries(ids.map(id => [id, [draw(), draw()]])),
     firstPostflopSeat: players === 2 ? 'BB' : 'SB', nextPlayer: hero, terminal: null,
+  }
+  {
+    // Do not select cards based on the outcomes of trial showdowns. Graph
+    // size depends only on the stacks. Keep the deal and retry smaller stacks.
+    for (let attempt = 0; ; attempt++) {
+      const key = JSON.stringify(hand.betting)
+      if (verified.has(key)) break
+      try {
+        inspectBettingGraph(hand, 4500)
+        verified.add(key)
+        break
+      } catch (error) {
+        if (!(error instanceof Error) || error.message !== 'Graph exceeds budget' || attempt > 0) throw error
+        hand.betting = createBettingState(seats.map(s => ({ ...s, stack: 5 - s.committed })))
+      }
+    }
   }
   return price({ hero, hand, profiles, terms: [] }, random, samples)
 }
