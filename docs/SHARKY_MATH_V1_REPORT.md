@@ -139,7 +139,7 @@ checkpoint записывается во временный JSON и атомар
 2. Сопоставить новые узлы с независимым перебором и обновлять manifest/audit после каждого пакета.
 3. После математической проверки — отдельным review импортировать результаты в архив exact/solver/model; пользовательский training pack не изменять автоматически.
 
-Последний коммит ветки: `a19d792` (`feat: add model EV and node-level provenance`).
+Последний коммит ветки: `3ea21cc` (`docs: record model EV and PR compatibility checks`).
 
 ## Сводный статус передачи
 
