@@ -71,12 +71,16 @@ jobs:
           # Exit code 2 is the deliberate safe rejection of the ~10 GiB tree.
           if [ "$code" -ne 2 ]; then exit "$code"; fi
       - name: Run reproducible solver controls
+        shell: bash
         run: |
-          npm run math:v1:control
-          npm run math:v1:range-control
-          npm run math:v1:manifest -- work/math-v1-range-archive
+          mkdir -p work/math-v1-resource
+          {
+            time -p bash -c 'npm run math:v1:control && npm run math:v1:range-control && npm run math:v1:manifest -- work/math-v1-range-archive'
+          } 2> work/math-v1-resource/control-time.txt
       - name: Run project quality gate
-        run: npm run check
+        shell: bash
+        run: |
+          time -p npm run check 2> work/math-v1-resource/quality-time.txt
       - name: Upload non-secret control evidence
         if: always()
         uses: actions/upload-artifact@v4
