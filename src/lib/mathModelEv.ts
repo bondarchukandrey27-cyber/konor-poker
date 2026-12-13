@@ -1,6 +1,6 @@
 import { DECK, type Card } from "./cards";
 import { determineShowdownWinner } from "./holdemEvaluator";
-import type { ActionEv } from "./mathEngineV1";
+import type { ActionEv, MathResult } from "./mathEngineV1";
 
 export interface ModelEvConfig {
   heroCards: readonly string[];
@@ -20,7 +20,15 @@ export interface ModelEvEstimate {
   equity: number;
   standardError: number;
   errorBound95: number;
+  errorBoundEv95: number;
   assumptions: string[];
+}
+
+export interface ModelResultMetadata {
+  treeKey: string;
+  unit?: "bb" | "chips";
+  solverName?: string;
+  solverVersion?: string;
 }
 
 const cardText = (card: Card): string => `${card.rank}${card.suit}`;
@@ -81,6 +89,11 @@ export function estimateModelEv(config: ModelEvConfig): ModelEvEstimate {
     kind: "model" as const,
     frequency: null,
   }));
+  const errorBoundEv95 = Math.max(...config.alternatives.map((alternative) => {
+    const range = Math.max(alternative.winValue, alternative.tieValue, alternative.lossValue)
+      - Math.min(alternative.winValue, alternative.tieValue, alternative.lossValue);
+    return 1.96 * (range / 2) / Math.sqrt(config.simulations);
+  }));
   return {
     actions,
     simulations: config.simulations,
@@ -90,6 +103,24 @@ export function estimateModelEv(config: ModelEvConfig): ModelEvEstimate {
     equity,
     standardError,
     errorBound95,
+    errorBoundEv95,
     assumptions: ["educational model only; not solver/GTO EV", "uniform random villain cards from the remaining deck", "uniform random unknown board runout", "explicit caller-provided terminal payoffs", "95% normal approximation for sampling error"],
+  };
+}
+
+/** Wrap a bounded estimate in the provenance-first archive contract. */
+export function toModelMathResult(estimate: ModelEvEstimate, metadata: ModelResultMetadata): MathResult {
+  return {
+    schemaVersion: "sharky-math-v1",
+    treeKey: metadata.treeKey,
+    solver: { name: metadata.solverName ?? "sharky-model-monte-carlo", version: metadata.solverVersion ?? "1" },
+    kind: "model",
+    unit: metadata.unit ?? "bb",
+    model: "bounded-unknown-villain-monte-carlo",
+    simulations: estimate.simulations,
+    errorBoundBb: estimate.errorBoundEv95,
+    assumptions: [...estimate.assumptions],
+    actions: estimate.actions,
+    completedAt: new Date().toISOString(),
   };
 }

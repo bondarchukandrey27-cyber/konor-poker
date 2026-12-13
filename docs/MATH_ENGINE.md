@@ -45,6 +45,10 @@ EV, sample count, equity, standard error and 95% error bound. The assumptions
 are stored in the result and explicitly label it as educational Model EV, not
 solver/GTO EV.
 
+`toModelMathResult` converts the estimate to the archive contract and stores a
+conservative action-payoff EV error bound in the declared unit; the equity
+confidence interval is retained separately in the estimate.
+
 Canonical solver imports additionally persist `decisionNodes`: each node stores
 an independent `actionEvs` map and `actionFrequencies` map. Validation requires
 matching action keys and normalized frequencies when frequencies are present;

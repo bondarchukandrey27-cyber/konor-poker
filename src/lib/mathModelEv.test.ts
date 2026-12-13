@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { estimateModelEv } from "./mathModelEv";
+import { estimateModelEv, toModelMathResult } from "./mathModelEv";
 
 describe("bounded Model EV", () => {
   it("calculates every explicit alternative with reproducible sampling metadata", () => {
@@ -21,6 +21,10 @@ describe("bounded Model EV", () => {
     expect(first.simulations).toBe(1000);
     expect(first.errorBound95).toBeGreaterThan(0);
     expect(first.assumptions.join(" ")).toContain("not solver");
+    const result = toModelMathResult(first, { treeKey: "v3-model-control" });
+    expect(result.kind).toBe("model");
+    expect(result.simulations).toBe(1000);
+    expect(result.errorBoundBb).toBe(first.errorBoundEv95);
   });
 
   it("rejects insufficient samples and duplicate cards", () => {
