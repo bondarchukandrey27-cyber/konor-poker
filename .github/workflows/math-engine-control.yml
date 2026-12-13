@@ -6,11 +6,13 @@ on:
   push:
     branches:
       - codex/sharky-math-v1
+      - codex/sharky-integrated-ev
     paths-ignore:
       - docs/**
   pull_request:
     branches:
       - codex/sharky-math-v1
+      - codex/sharky-integrated-ev
     paths-ignore:
       - docs/**
   workflow_dispatch:
