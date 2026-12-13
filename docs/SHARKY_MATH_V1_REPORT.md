@@ -146,7 +146,9 @@ checkpoint записывается во временный JSON и атомар
 
 Аудит актуальной документации GTOpen уточнил безопасный путь пакетного запуска: `solve-cli batch spot.json boards.txt [iterations] [target]` создаёт `batch_results.json` и отдельные сохранения boards. SHARKY пока не запускает этот CLI автоматически; результаты должны проходить нормализованный импорт, проверку provenance и независимые лимиты памяти. Документированные CPU-времена GTOpen относятся к чужому оборудованию и не используются как оценка для ноутбука.
 
-Последний коммит ветки: `a02aaeb` (`feat: plan bounded independent solver batches`).
+CPU-only smoke build официального GTOpen workspace фактически прошёл в отдельном job [workflow 49049867325](https://github.com/bondarchukandrey27-cyber/konor-poker/actions/runs/49049867325). Это подтверждает совместимость сборки на Linux runner, но не является solve/convergence benchmark и не переносит GTOpen исходники в SHARKY.
+
+Последний коммит ветки: `4153043` (`ci: smoke build GTOpen CPU workspace`).
 
 ## Сводный статус передачи
 
