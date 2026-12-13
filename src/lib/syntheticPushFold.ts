@@ -19,3 +19,13 @@ export async function loadSyntheticPushFoldBatch(url = '/synthetic-push-fold-v1-
   if (!response.ok) throw new Error(`Synthetic batch unavailable (${response.status})`)
   return validateSyntheticPushFoldBatch(await response.json())
 }
+
+export function pickUnseenSyntheticPushFold(batch: SyntheticPushFoldBatch, consumed: ReadonlySet<string>, cursor = 0): SyntheticPushFoldSituation | null {
+  if (batch.situations.length === 0) return null
+  const start = Number.isSafeInteger(cursor) && cursor >= 0 ? cursor % batch.situations.length : 0
+  for (let offset = 0; offset < batch.situations.length; offset += 1) {
+    const situation = batch.situations[(start + offset) % batch.situations.length]
+    if (!consumed.has(situation.id)) return situation
+  }
+  return null
+}
