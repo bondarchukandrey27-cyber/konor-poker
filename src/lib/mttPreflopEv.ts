@@ -30,6 +30,19 @@ export interface MttTerminalEv {
   includesFoldedCardBunching: false
 }
 
+// Batch-only cache for immutable charts. Apply hero blockers after every lookup.
+export class TerminalRangeCache {
+  private last?: { key: string; ranges: MttRangeSets; value: ReturnType<typeof mttRangeForSeat> }
+
+  resolve(records: MttHandState['actionHistory'], setup: MttHandSetup, ranges: MttRangeSets) {
+    const key = JSON.stringify([setup.players, setup.rangeType, records])
+    if (this.last?.ranges === ranges && this.last.key === key) return this.last.value
+    const value = mttRangeForSeat(records, setup, ranges, [])
+    this.last = { key, ranges, value }
+    return value
+  }
+}
+
 let pendingTable: Promise<PreflopEquityTable> | undefined
 export function loadPreflopEquityTable(): Promise<PreflopEquityTable> {
   if (!pendingTable) {
@@ -50,6 +63,7 @@ export function loadPreflopEquityTable(): Promise<PreflopEquityTable> {
 export function terminalMttPreflopEv(
   hand: MttHandState, setup: MttHandSetup, ranges: MttRangeSets,
   decision: Pick<MttDecision, 'weights'>, table: PreflopEquityTable,
+  cache?: TerminalRangeCache,
 ): MttTerminalEv | null {
   if (hand.ended || hand.toAct === null || table.data?.schema !== 'georgelipoker/equity-matrix/1') return null
   const hero = hand.seats[hand.toAct]
@@ -62,7 +76,7 @@ export function terminalMttPreflopEv(
   const { call, fold, raise } = decision.weights
   if ([call, fold, raise].some((p) => !Number.isFinite(p) || p < 0 || p > 1) || raise > 1e-9 || Math.abs(call + fold - 1) > 1e-6) return null
   const records = hand.actionHistory.filter((record) => record.position === villain.position)
-  const range = mttRangeForSeat(records, setup, ranges, [])
+  const range = cache ? cache.resolve(records, setup, ranges) : mttRangeForSeat(records, setup, ranges, [])
   if (!range) return null
   const blocked = new Set(hero.cards.map((card) => card.rank + card.suit))
   const masses = new Map<string, number>()

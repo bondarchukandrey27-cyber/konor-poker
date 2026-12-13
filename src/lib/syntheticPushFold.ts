@@ -14,10 +14,25 @@ export function validateSyntheticPushFoldBatch(value: unknown): SyntheticPushFol
   return batch as SyntheticPushFoldBatch
 }
 
-export async function loadSyntheticPushFoldBatch(url = '/synthetic-push-fold-v1-1000.json'): Promise<SyntheticPushFoldBatch> {
-  const response = await fetch(url)
-  if (!response.ok) throw new Error(`Synthetic batch unavailable (${response.status})`)
-  return validateSyntheticPushFoldBatch(await response.json())
+export type TerminalRow = ReturnType<typeof import('../../scripts/terminalBatch').terminalBatch>[number]
+
+export async function loadTerminalRows(): Promise<TerminalRow[]> {
+  const response = await fetch('/terminal-bb-v2.json')
+  if (!response.ok) throw Error('Terminal package unavailable')
+  const raw = (await response.text()).trim()
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw))
+  const digest = Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('')
+  if (digest !== '90e8e7214a101f50cab4c0ce6ee01195dddc5c67fb5c9b4a0c82dcc544430abb') throw Error('Unverified terminal data')
+  const { rows } = JSON.parse(raw) as { rows: TerminalRow[] }
+  // Randomize within difficulty bands, starting with close decisions.
+  for (let i = rows.length - 1; i > 0; i--) {
+    const start = Math.floor(i / 100) * 100
+    const j = start + Math.floor(Math.random() * (i - start + 1))
+    const temp = rows[i]
+    rows[i] = rows[j]
+    rows[j] = temp
+  }
+  return rows
 }
 
 export function pickUnseenSyntheticPushFold(batch: SyntheticPushFoldBatch, consumed: ReadonlySet<string>, cursor = 0): SyntheticPushFoldSituation | null {
