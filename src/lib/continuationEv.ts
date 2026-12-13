@@ -28,7 +28,8 @@ export function continuationAction(hand: MultiwayPostflopHand, profiles: Profile
 /** Incremental chip EV. Uniform unseen deals, importance weighted by a soft
  * high-card/pair/suited VPIP prior. No ICM or inference from folded cards.
  * The sampling error excludes policy bias. */
-export function continuationEv(hand: MultiwayPostflopHand, profiles: Profiles, samples: number, seed: number) {
+export function continuationEv(hand: MultiwayPostflopHand, profiles: Profiles, samples: number, seed: number,
+  mode: 'auto' | 'sample' = 'auto') {
   const hero = hand.nextPlayer
   if (!hero || hand.terminal || !Number.isInteger(samples) || samples < 2) throw Error('Invalid rollout')
   const start = hand.betting.seats.find(s => s.id === hero)!.stack
@@ -41,6 +42,13 @@ export function continuationEv(hand: MultiwayPostflopHand, profiles: Profiles, s
     return seed / 4294967296
   }
   const estimates = multiwayLegalActions(hand).map(action => ({ action, values: [] as number[] }))
+  const opponents = hand.betting.seats.filter(s => !s.folded && s.id !== hero)
+  const enumerate = mode === 'auto' && board.length === 5 && opponents.length === 1 &&
+    estimates.length === 2 && estimates.some(e => e.action.kind === 'call') &&
+    estimates.some(e => e.action.kind === 'fold')
+  // A call closes this river. Enumerate each unordered pair exactly once.
+  const pairs = enumerate ? unseen.flatMap((a, i) => unseen.slice(i + 1).map(b => [a, b])) : null
+  if (pairs) samples = pairs.length
   const weights: number[] = []
   for (let sample = 0; sample < samples; sample++) {
     const pool = unseen.slice()
@@ -49,7 +57,7 @@ export function continuationEv(hand: MultiwayPostflopHand, profiles: Profiles, s
     let weight = 1
     for (const seat of hand.betting.seats) {
       if (seat.id === hero || seat.folded) continue
-      const a = draw(), b = draw()
+      const [a, b] = pairs ? pairs[sample] : [draw(), draw()]
       holeCards[seat.id] = [a, b]
       const profile = profiles[seat.id]
       if (profile) {
@@ -77,6 +85,7 @@ export function continuationEv(hand: MultiwayPostflopHand, profiles: Profiles, s
     const evBb = values.reduce((acc,v,i) => acc + v * weights[i], 0) / sum
     const variance = values.reduce((acc,v,i) => acc + ((v - evBb) * weights[i]) ** 2, 0) / sum ** 2
     return { action, evBb, samples, effectiveSamples, method: 'model' as const,
-      standardErrorBb: Math.sqrt(variance * samples / (samples - 1)) }
+      calculation: pairs ? 'exhaustive-river' as const : 'monte-carlo' as const,
+      standardErrorBb: pairs ? 0 : Math.sqrt(variance * samples / (samples - 1)) }
   })
 }

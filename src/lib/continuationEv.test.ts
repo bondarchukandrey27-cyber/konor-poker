@@ -2,6 +2,36 @@ import { expect, it } from 'vitest'
 import { continuationEv } from './continuationEv'
 import { startMultiwayPostflop } from './multiwayPostflopFallback'
 import { createOpponentPool } from './intelligentOpponents'
+import { determineShowdownWinner } from './holdemEvaluator'
+
+it('matches exhaustive river enumeration and analytic kicker counts', () => {
+  const board = ['2c','2d','2s','2h','3s']
+  const hero = ['Ks','4c']
+  const unseen = [...'23456789TJQKA'].flatMap(rank => [...'cdhs'].map(s => rank + s))
+    .filter(card => !board.includes(card) && !hero.includes(card))
+  const counts = { hero: 0, villain: 0, split: 0 }
+  for (let i = 0; i < unseen.length; i++) {
+    for (const other of unseen.slice(i + 1)) {
+      const result = determineShowdownWinner(hero, [unseen[i], other], board)
+      if (!result) throw Error('Invalid showdown')
+      counts[result]++
+    }
+  }
+  // No ace or king: C(38,2). King without ace: C(41,2)-C(38,2).
+  expect(counts).toEqual({ hero: 703, villain: 170, split: 117 })
+  const exact = (703 * 10 + 117 * 2 - 170 * 6) / 990
+  const river = { ...hand, board, holeCards: { BB: hero } }
+  const exhaustive = continuationEv(river, {}, 256, 319)[1]
+  expect(exhaustive.calculation).toBe('exhaustive-river')
+  expect(exhaustive.evBb).toBeCloseTo(exact, 12)
+  expect(exhaustive.standardErrorBb).toBe(0)
+  const estimates = [256, 1024, 4096].map(n => continuationEv(river, {}, n, 319, 'sample')[1])
+  for (const estimate of estimates) {
+    expect(Math.abs(estimate.evBb - exact)).toBeLessThan(4 * estimate.standardErrorBb)
+  }
+  expect(estimates[2].standardErrorBb).toBeLessThan(estimates[0].standardErrorBb / 3)
+  console.log({ exact, estimates: estimates.map(({ samples, evBb, standardErrorBb }) => [samples, evBb, standardErrorBb]) })
+}, 30000)
 
 const hand = startMultiwayPostflop({
   seats: [
