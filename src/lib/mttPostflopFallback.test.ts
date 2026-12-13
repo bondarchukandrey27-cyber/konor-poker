@@ -125,6 +125,8 @@ describe('postflop continuation without a matching Solver EV', () => {
 
   it('normalizes duplicate board cards before completing the street', () => {
     expect(completeFallbackBoard(['Qs', 'Jh', 'Qs'], ['As', 'Kd'])).toEqual(['Qs', 'Jh', 'Ah', 'Ad', 'Ac'])
+    expect(completeFallbackBoard(['Q♠', 'J♥', '7♦', 'Qs', 'K♣'], ['A♠', 'Kc']))
+      .toEqual(['Qs', 'Jh', '7d', 'Ah', 'Ad'])
   })
 
   it('drops invalid board cards and private-card collisions before runout completion', () => {

@@ -81,11 +81,26 @@ export function continuationEv(hand: MultiwayPostflopHand, profiles: Profiles, s
   }
   const sum = weights.reduce((a,b) => a + b, 0)
   const effectiveSamples = sum ** 2 / weights.reduce((a,b) => a + b*b, 0)
-  return estimates.map(({ action, values }) => {
-    const evBb = values.reduce((acc,v,i) => acc + v * weights[i], 0) / sum
-    const variance = values.reduce((acc,v,i) => acc + ((v - evBb) * weights[i]) ** 2, 0) / sum ** 2
+  const means = estimates.map(({ values }) =>
+    values.reduce((acc,v,i) => acc + v * weights[i], 0) / sum)
+  const best = means.indexOf(Math.max(...means))
+  if (best < 0 || !means.every(Number.isFinite)) throw Error('Invalid decision estimates')
+  function standardError(values: number[], mean: number) {
+    if (pairs) return 0
+    const variance = values.reduce((acc,v,i) => acc + ((v - mean) * weights[i]) ** 2, 0) / sum ** 2
+    return Math.sqrt(variance * samples / (samples - 1))
+  }
+  return estimates.map(({ action, values }, index) => {
+    const evBb = means[index]
+    // All actions share the same hidden deal on each iteration. Use paired
+    // differences to retain covariance when comparing the sample leader.
+    const gapBb = means[best] - evBb
+    const differences = values.map((v,i) => estimates[best].values[i] - v)
+    const gapErrorBb = standardError(differences, gapBb)
+    const uncertain = !pairs && (effectiveSamples < 100 || gapErrorBb === 0 || gapBb <= 3 * gapErrorBb)
     return { action, evBb, samples, effectiveSamples, method: 'model' as const,
+      best, gapBb, gapErrorBb, uncertain: gapBb <= 1e-9 || uncertain,
       calculation: pairs ? 'exhaustive-river' as const : 'monte-carlo' as const,
-      standardErrorBb: pairs ? 0 : Math.sqrt(variance * samples / (samples - 1)) }
+      standardErrorBb: standardError(values, evBb) }
   })
 }

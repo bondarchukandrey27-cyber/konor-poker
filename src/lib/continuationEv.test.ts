@@ -25,6 +25,13 @@ it('matches exhaustive river enumeration and analytic kicker counts', () => {
   expect(exhaustive.calculation).toBe('exhaustive-river')
   expect(exhaustive.evBb).toBeCloseTo(exact, 12)
   expect(exhaustive.standardErrorBb).toBe(0)
+  const [fold] = continuationEv(river, {}, 256, 319)
+  expect(fold.gapBb).toBeCloseTo(exact, 12)
+  expect(fold.gapErrorBb).toBe(0)
+  expect(fold.uncertain).toBe(false)
+  const noisy = continuationEv(river, {}, 24, 319, 'sample')
+  expect(noisy[0].gapErrorBb).toBeCloseTo(noisy[1].standardErrorBb, 12)
+  expect(noisy[0].uncertain).toBe(true)
   const estimates = [256, 1024, 4096].map(n => continuationEv(river, {}, n, 319, 'sample')[1])
   for (const estimate of estimates) {
     expect(Math.abs(estimate.evBb - exact)).toBeLessThan(4 * estimate.standardErrorBb)

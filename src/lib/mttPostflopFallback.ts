@@ -1,5 +1,5 @@
 import { advanceBettingStreet, applyBettingAction, createBettingState, isBettingRoundComplete, legalPostflopActions, liveBet, refundUncalledContribution, type BettingState, type BettingStreet, type PostflopAction } from './postflopBetting'
-import { DECK } from './cards'
+import { DECK, SUIT_SYMBOLS } from './cards'
 import type { OpponentProfile } from './intelligentOpponents'
 import { determineShowdownWinner, holdemStrength, type ShowdownResult } from './holdemEvaluator'
 
@@ -108,13 +108,18 @@ export function fallbackBoard(hand: FallbackPostflopHand): string[] {
   return hand.board.slice(0, length)
 }
 
+const suitCodes = new Map(Object.entries(SUIT_SYMBOLS).map(([code, symbol]) => [symbol, code]))
+function boardKey(raw: string) {
+  return raw.trim().toLowerCase().replace(/[♠♥♦♣]/g, symbol => suitCodes.get(symbol)!)
+}
+
 export function completeFallbackBoard(board: readonly string[], blocked: readonly string[]): string[] {
   const cards: string[] = []
   const used = new Set<string>()
   const deckByKey = new Map(DECK.map((card) => [`${card.rank}${card.suit}`.toLowerCase(), `${card.rank}${card.suit}`]))
-  const blockedKeys = new Set(blocked.map((card) => card.trim().toLowerCase()).filter((card) => deckByKey.has(card)))
+  const blockedKeys = new Set(blocked.map(boardKey).filter((card) => deckByKey.has(card)))
   for (const raw of board) {
-    const key = raw.trim().toLowerCase()
+    const key = boardKey(raw)
     const canonical = deckByKey.get(key)
     // Invalid cards and collisions with private cards must never reach the
     // evaluator; they are replaced by deterministic unused deck cards below.
