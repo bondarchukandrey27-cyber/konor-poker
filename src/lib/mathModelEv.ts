@@ -72,6 +72,8 @@ export function estimateModelEv(config: ModelEvConfig): ModelEvEstimate {
   const board = [...(config.board ?? [])];
   let wins = 0;
   let ties = 0;
+  const payoffSums = config.alternatives.map(() => 0);
+  const payoffSquares = config.alternatives.map(() => 0);
   for (let iteration = 0; iteration < config.simulations; iteration += 1) {
     const drawn = sample(available, 2 + (5 - board.length), rng);
     const villain = drawn.slice(0, 2).map(cardText);
@@ -79,16 +81,21 @@ export function estimateModelEv(config: ModelEvConfig): ModelEvEstimate {
     const outcome = determineShowdownWinner(config.heroCards, villain, runout);
     if (outcome === "hero") wins += 1;
     else if (outcome === "split") ties += 1;
+    config.alternatives.forEach((alternative, index) => {
+      const payoff = outcome === "hero" ? alternative.winValue : outcome === "split" ? alternative.tieValue : alternative.lossValue;
+      payoffSums[index] += payoff;
+      payoffSquares[index] += payoff * payoff;
+    });
   }
   const losses = config.simulations - wins - ties;
   const equity = (wins + ties / 2) / config.simulations;
   const variance = Math.max(0, equity * (1 - equity));
   const standardError = Math.sqrt(variance / config.simulations);
   const errorBound95 = 1.96 * standardError;
-  const actionErrorBounds95 = Object.fromEntries(config.alternatives.map((alternative) => {
-    const range = Math.max(alternative.winValue, alternative.tieValue, alternative.lossValue)
-      - Math.min(alternative.winValue, alternative.tieValue, alternative.lossValue);
-    return [alternative.action, 1.96 * (range / 2) / Math.sqrt(config.simulations)];
+  const actionErrorBounds95 = Object.fromEntries(config.alternatives.map((alternative, index) => {
+    const mean = payoffSums[index] / config.simulations;
+    const variance = Math.max(0, (payoffSquares[index] / config.simulations) - mean * mean);
+    return [alternative.action, 1.96 * Math.sqrt(variance / config.simulations)];
   }));
   const actions = config.alternatives.map((alternative) => ({
     action: alternative.action,
@@ -108,7 +115,7 @@ export function estimateModelEv(config: ModelEvConfig): ModelEvEstimate {
     errorBound95,
     errorBoundEv95,
     actionErrorBounds95,
-    assumptions: ["educational model only; not solver/GTO EV", "uniform random villain cards from the remaining deck", "uniform random unknown board runout", "explicit caller-provided terminal payoffs", "95% normal approximation for sampling error"],
+    assumptions: ["educational model only; not solver/GTO EV", "uniform random villain cards from the remaining deck", "uniform random unknown board runout", "explicit caller-provided terminal payoffs", "95% normal approximation using per-action sample variance"],
   };
 }
 
