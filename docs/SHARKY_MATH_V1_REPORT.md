@@ -248,3 +248,10 @@ Run `49053526878` завершён успешно: десять boards, две C
 - В `4f4016b` HTTP-клиент дополнительно валидирует EV каждого solver decision/event перед возвратом в UI: action count, finite EV, `bb`, best EV и losses.
 - После solver-client gate полный последовательный quality gate завершился без ошибок: **95 test files / 532 tests passed**; включены 10,000 префлоп-траекторий, 1,000 HU/3-way continuation paths, verified catalog exhaustion и solver client EV validation.
 - Финальный secret/file scan не обнаружил реальных ключей; найдены только документированные placeholders (`replace-locally`) и имена env-переменных. Крупные tracked-файлы — игровые datasets (`all.json`, preflop pack, solver range index), не секреты.
+
+## Контрольный прогон 2026-12-14
+
+- Последовательная проверка на текущем HEAD `90ab4f1`: TypeScript без ошибок, **95 test files / 532 tests passed**. В частности, завершены 1000 полных HU/3-way траекторий (`6185` узлов, `23984` альтернативы, `721` showdown) и 1000 интерактивных раздач (`10554` оценённых альтернатив; улицы preflop/flop/turn/river).
+- Rust solver-service: `cargo test --locked` — **9 тестов passed**.
+- Bounded preflight полного первого MTT-дерева выполнен через локальный release HTTP-сервис: `1315254` узлов, `1226` boards, расчётный пик `10033.27 MiB` при лимите `512 MiB`; результат `withinBudget=false`, поэтому solver не запускался. Это защитный отказ, а не ошибка расчёта.
+- После прогона локальный сервис остановлен; рабочее дерево не содержит незакоммиченных изменений.
