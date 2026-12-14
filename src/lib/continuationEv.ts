@@ -67,11 +67,18 @@ export function continuationPolicy(state: BettingState, actor: string, cards: re
   const sizeWeights = sizes.map((a, i) => Math.exp(i * (Math.min(category, 4) * .35 - 1)
     + (!board.length && a.kind === 'allin' ? Math.max(-1,Math.min(1,(10-stack)/5)) : 0)))
   const total = sizeWeights.reduce((a,b) => a+b, 0)
-  return legal.map(action => ({
+  const raw = legal.map(action => ({
     action,
     probability: 'amountTo' in action ? aggression * sizeWeights[sizes.indexOf(action)] / total
       : action.kind === 'fold' ? fold : 1 - aggression - fold,
   }))
+  // Keep the stochastic policy a valid probability distribution even when
+  // independently estimated aggression and fold priors overlap at an edge
+  // of the parametric model. Negative mass is never a legal likelihood.
+  const positive = raw.map(option => ({ ...option, probability: Math.max(0, option.probability) }))
+  const mass = positive.reduce((sum, option) => sum + option.probability, 0)
+  if (!(mass > 0) || !Number.isFinite(mass)) throw Error('Invalid continuation policy mass')
+  return positive.map(option => ({ ...option, probability: option.probability / mass }))
 }
 
 export function continuationAction(hand: MultiwayPostflopHand, profiles: Profiles, random: () => number) {
