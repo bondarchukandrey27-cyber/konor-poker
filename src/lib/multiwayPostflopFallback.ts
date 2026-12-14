@@ -147,12 +147,5 @@ export function playMultiwayPostflopAction(hand: MultiwayPostflopHand, action: P
   }
 
   const next = nextActorAfter(betting, actor)
-  if (!next) {
-    // A missing next actor is a settled terminal state, never an unpriced
-    // pseudo-showdown. This guard covers malformed all-in/fold combinations
-    // that bypass the normal betting-round completion branch.
-    const result = settle(betting, hand.board, hand.holeCards)
-    return { ...hand, ...result, nextPlayer: null }
-  }
-  return { ...hand, betting, nextPlayer: next, terminal: null }
+  return { ...hand, betting, nextPlayer: next, terminal: next ? null : 'showdown' }
 }
