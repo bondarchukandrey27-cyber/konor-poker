@@ -34,6 +34,10 @@ it('plays 1000 hands via the interactive table entry points', async () => {
       else if (game.terms[0].effectiveSamples < 100) lowMass++
       if (game.terms[0].samples === 4096) retries++
       for (const t of game.terms) {
+        expect(['exact', 'solver', 'model']).toContain(t.method)
+        expect(['exhaustive-multiway', 'exhaustive-flop', 'exhaustive-turn', 'exhaustive-river', 'monte-carlo']).toContain(t.calculation)
+        expect(Number.isFinite(t.runouts) && t.runouts).toBeGreaterThan(0)
+        expect(Number.isFinite(t.standardErrorBb) && t.standardErrorBb).toBeGreaterThanOrEqual(0)
         if (t.action.kind === 'fold') expect(t.evBb).toBe(0)
         expect(t.evBb).toBeLessThanOrEqual(chips+1e-7)
         expect(t.evBb).toBeGreaterThanOrEqual(-game.hand.betting.seats.find(s=>s.id===game.hero)!.stack-1e-7)
