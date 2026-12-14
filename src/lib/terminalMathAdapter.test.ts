@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { terminalAllInToMathResult, terminalRowToMathResult } from './terminalMathAdapter'
+import { terminalAllInToMathResult, terminalRowToMathResult, terminalRowsToMathResults } from './terminalMathAdapter'
 import { validateTerminalBbV2Batch } from './terminalBbV2'
 import { readFileSync } from 'node:fs'
 
@@ -25,5 +25,12 @@ describe('terminal Math Engine adapter', () => {
     expect(result.actions.map(action => action.ev)).toEqual([row.callEv, row.foldEv])
     expect(result.errorBoundBb).toBe(row.rounding)
     expect(result.actions.every(action => action.frequency === null)).toBe(true)
+  })
+
+  it('builds a unique reviewed batch without sharing tree keys', () => {
+    const rows = validateTerminalBbV2Batch(JSON.parse(readFileSync('public/terminal-bb-v2.json', 'utf8'))).rows.slice(0, 25)
+    const results = terminalRowsToMathResults(rows)
+    expect(results).toHaveLength(25)
+    expect(new Set(results.map(result => result.treeKey)).size).toBe(25)
   })
 })

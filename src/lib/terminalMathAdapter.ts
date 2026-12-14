@@ -58,3 +58,9 @@ export function terminalRowToMathResult(row: TerminalBbV2Row): MathResult {
   validateMathResult(result)
   return result
 }
+
+export function terminalRowsToMathResults(rows: readonly TerminalBbV2Row[]): MathResult[] {
+  const results = rows.map(terminalRowToMathResult)
+  if (new Set(results.map(result => result.treeKey)).size !== results.length) throw Error('Duplicate terminal math tree keys')
+  return results
+}
