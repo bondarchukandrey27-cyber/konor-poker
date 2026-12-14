@@ -7,8 +7,8 @@ describe('preflop training pack loader', () => {
   it('does not treat chart-only rows as user-facing EV situations', () => {
     const pack = { version: 1, source: 'test', count: 3, evPolicy: 'explicit', situations: [
       { ev: { status: 'unavailable' } },
-      { ev: { status: 'exact' } },
-      { ev: { status: 'approximate' } },
+      { ev: { status: 'exact', source: 'solver-test' } },
+      { ev: { status: 'approximate', source: 'model-test' } },
       {},
     ] } as unknown as import('./preflopTrainingLibrary').PreflopTrainingPack
     expect(evReadyPreflopSituations(pack)).toHaveLength(2)
@@ -17,7 +17,7 @@ describe('preflop training pack loader', () => {
   it('validates the generated pack and reuses the request', async () => {
     const original = globalThis.fetch
     let calls = 0
-    globalThis.fetch = (async () => { calls++; return new Response(JSON.stringify({ version: 1, source: 'test', count: 5000, evPolicy: 'exact-only', situations: Array.from({ length: 5000 }, (_, i) => ({ id: `s${i}` })) })) }) as typeof fetch
+    globalThis.fetch = (async () => { calls++; return new Response(JSON.stringify({ version: 1, source: 'test', count: 5000, evPolicy: 'exact-only', situations: Array.from({ length: 5000 }, (_, i) => ({ id: `s${i}`, ev: { status: 'unavailable' } })) })) }) as typeof fetch
     resetPreflopTrainingPackCache()
     const first = loadPreflopTrainingPack()
     const second = loadPreflopTrainingPack()
@@ -28,7 +28,7 @@ describe('preflop training pack loader', () => {
 
   it('rejects a metadata-complete pack with insufficient scenario diversity', async () => {
     const original = globalThis.fetch
-    globalThis.fetch = (async () => new Response(JSON.stringify({ version: 1, source: 'test', count: 5000, evPolicy: 'exact-only', situations: Array.from({ length: 5000 }, (_, i) => ({ id: `s${i}`, scenario: 'open', stack: 20 })) }))) as typeof fetch
+    globalThis.fetch = (async () => new Response(JSON.stringify({ version: 1, source: 'test', count: 5000, evPolicy: 'exact-only', situations: Array.from({ length: 5000 }, (_, i) => ({ id: `s${i}`, scenario: 'open', stack: 20, ev: { status: 'unavailable' } })) }))) as typeof fetch
     resetPreflopTrainingPackCache()
     await expect(loadPreflopTrainingPack()).rejects.toThrow('scenario diversity')
     globalThis.fetch = original
