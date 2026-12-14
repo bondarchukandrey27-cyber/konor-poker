@@ -36,4 +36,9 @@ describe('preflop training deal', () => {
     const result = dealPreflopTrainingSituation(situation, {} as MttRangeSets, () => 0.5, 2)
     expect(result).toBeNull()
   })
+
+  it('refuses chart-only rows before attempting to deal them', () => {
+    const chartOnly = { id: 'chart-only', ev: { status: 'unavailable' } } as PreflopTrainingSituation
+    expect(dealPreflopTrainingSituation(chartOnly, {} as MttRangeSets)).toBeNull()
+  })
 })
