@@ -93,9 +93,11 @@ import {
 import { resolvePostflopChoice, PRIMARY_POSTFLOP_ACTIONS, type PrimaryPostflopAction } from '@/lib/postflopActionChoices'
 import { buildSidePots, callAmount, settleSidePotsAtShowdown } from '@/lib/postflopBetting'
 import { chooseFallbackBotAction, completeFallbackBoard, fallbackActionFromSolver, fallbackBoard, playFallbackPostflop, postflopBehaviorScore, startFallbackPostflop, type FallbackPostflopHand } from '@/lib/mttPostflopFallback'
-import { assessActionEv, assessStrategyFrequency, evHistoryFields, type EvHistoryFields } from '@/lib/strategyAssessment'
+import { assessActionEv, assessModelEv, assessStrategyFrequency, evHistoryFields, type EvHistoryFields } from '@/lib/strategyAssessment'
 import { loadPreflopEquityTable, type PreflopEquityTable, type MttTerminalEv } from '@/lib/mttPreflopEv'
 import { resolvePricedPreflopEv } from '@/lib/mttPreflopEvGate'
+import { runPreflopModelEv } from '@/lib/preflopModelWorkerClient'
+import type { PreflopModelResult } from '@/lib/preflopModelEv'
 import { botDelayMs, readBotSpeed, saveBotSpeed, type BotSpeed } from '@/lib/botPacing'
 import { mergePersonalEvents, personalDecisionFromAction, personalEventsFromHands, readPersonalStore, selectPersonalTip, writePersonalStore, type PersonalCoachStore } from '@/lib/personalCoach'
 import { evReadyPreflopSituations, loadPreflopTrainingPack, type PreflopTrainingPack } from '@/lib/preflopTrainingLibrary'
@@ -120,7 +122,7 @@ import {
 const STACKS: Stack[] = [5, 10, 20, 40, 100]
 
 interface Verdict {
-  ev?: MttTerminalEv
+  ev?: MttTerminalEv | PreflopModelResult
   decision: MttDecision
   action: Action
   grade: Grade | null
@@ -394,6 +396,8 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
   const [completedTournamentCount, setCompletedTournamentCount] = useState(0)
   const [eventProgress, setEventProgress] = useState(0)
   const [equityTable, setEquityTable] = useState<PreflopEquityTable | null>(null)
+  const [preflopModelResult, setPreflopModelResult] = useState<PreflopModelResult | null>(null)
+  const [preflopModelLoading, setPreflopModelLoading] = useState(false)
   const [preflopPack, setPreflopPack] = useState<PreflopTrainingPack | null>(null)
   const [preflopPackState, setPreflopPackState] = useState<'loading' | 'ready' | 'unavailable'>('loading')
   const [preflopEvIndex, setPreflopEvIndex] = useState<MttFullHandPreflopEvIndex | null>(null)
@@ -1386,9 +1390,15 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
 
   const answer = useCallback((action: Action, raiseTarget?: number) => {
     if (!hand || !decision || verdict) return
-    const ev = resolvePricedPreflopEv(fullHandScript, hand, setup, ranges, decision, equityTable)
-    if (!ev || !ev.actions.includes(action)) return
-    const evAssessment = assessActionEv(ev.action_evs, ev.frequencies, ev.actions.indexOf(action), ev.pot)
+    const exactEv = resolvePricedPreflopEv(fullHandScript, hand, setup, ranges, decision, equityTable)
+    const modelAlternatives = preflopModelResult?.alternatives ?? []
+    const modelIndex = modelAlternatives.findIndex((item) => item.action === action)
+    const actionIndex = exactEv ? exactEv.actions.indexOf(action) : modelIndex
+    if ((!exactEv && !preflopModelResult) || actionIndex < 0) return
+    const modelEvs = modelAlternatives.map((item) => item.evBb)
+    const evAssessment = exactEv
+      ? assessActionEv(exactEv.action_evs, exactEv.frequencies, actionIndex, exactEv.pot)
+      : assessModelEv(modelEvs, actionIndex, Math.max(0.01, hand.pot), modelAlternatives.map((item) => item.standardErrorBb))
     if (!evAssessment) return
     triggerHaptic(action === 'fold' ? 'warning' : 'light')
     playPokerSound(action === 'fold' ? 'warning' : 'action')
@@ -1418,14 +1428,15 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
       try {
         const next = applyMttHeroActionStep(hand, setup, ranges, action, grade, raiseTarget)
         const chosenAction = next.actionHistory.at(-1)
-        if (chosenAction && ev) Object.assign(chosenAction, evHistoryFields(ev.action_evs, ev.frequencies, ev.actions.indexOf(action), ev.pot, ev.source), { solver_node_id: ev.node_key })
+        if (chosenAction && exactEv) Object.assign(chosenAction, evHistoryFields(exactEv.action_evs, exactEv.frequencies, actionIndex, exactEv.pot, exactEv.source), { solver_node_id: exactEv.node_key })
+        if (chosenAction && !exactEv && preflopModelResult) Object.assign(chosenAction, { action_evs: modelEvs, selected_action: actionIndex, decision_pot_bb: Math.max(0.01, hand.pot), best_ev_bb: Math.max(...modelEvs), selected_ev_bb: modelEvs[actionIndex], ev_loss_bb: evAssessment.loss, ev_source: preflopModelResult.source })
         if (chosenAction) {
           Object.assign(chosenAction, { street: 'preflop', scenario: decision.scenario, grade, strategy_frequency: strategyAvailable ? weights[action] : undefined, preflop_error_categories: strategyAvailable ? classifyPreflopErrors({ scenario: decision.scenario, hero: decision.position, actionWeights: weights }) : [] })
           Object.assign(chosenAction, { personal_coach_event_id: `${personalHandIdRef.current}:preflop:${fullHandActionsRef.current.length}` })
           fullHandActionsRef.current.push(chosenAction)
         }
         setHand(next)
-        setVerdict({ decision, action, grade, ev })
+        setVerdict({ decision, action, grade, ev: exactEv ?? preflopModelResult ?? undefined })
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Could not record this action.')
       }
@@ -1436,13 +1447,14 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
       const next = applyMttHeroActionStep(hand, setup, ranges, action, grade, raiseTarget)
       const chosenAction = next.actionHistory.at(-1)
       if (chosenAction) Object.assign(chosenAction, { street: 'preflop', scenario: decision.scenario, grade, strategy_frequency: weights[action], preflop_error_categories: classifyPreflopErrors({ scenario: decision.scenario, hero: decision.position, actionWeights: weights }), personal_coach_event_id: `${personalHandIdRef.current}:preflop:${next.actionHistory.filter((item) => item.position === next.hero).length - 1}` })
-      if (chosenAction && ev) Object.assign(chosenAction, evHistoryFields(ev.action_evs, ev.frequencies, ev.actions.indexOf(action), ev.pot, ev.source), { solver_node_id: ev.node_key })
+      if (chosenAction && exactEv) Object.assign(chosenAction, evHistoryFields(exactEv.action_evs, exactEv.frequencies, actionIndex, exactEv.pot, exactEv.source), { solver_node_id: exactEv.node_key })
+      if (chosenAction && !exactEv && preflopModelResult) Object.assign(chosenAction, { action_evs: modelEvs, selected_action: actionIndex, decision_pot_bb: Math.max(0.01, hand.pot), best_ev_bb: Math.max(...modelEvs), selected_ev_bb: modelEvs[actionIndex], ev_loss_bb: evAssessment.loss, ev_source: preflopModelResult.source })
       setHand(next)
-      setVerdict({ decision, action, grade, ev })
+      setVerdict({ decision, action, grade, ev: exactEv ?? preflopModelResult ?? undefined })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not apply action.')
     }
-  }, [hand, decision, verdict, setup, ranges, fullHandScript, equityTable, preflopPack, preflopSituation, hero, adaptivePlan])
+  }, [hand, decision, verdict, setup, ranges, fullHandScript, equityTable, preflopModelResult, preflopPack, preflopSituation, hero, adaptivePlan])
 
   const answerSolver = useCallback((selected: number, actualAction?: SolverActionOverride, exact = true) => {
     if (
@@ -2143,24 +2155,44 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
     () => resolvePricedPreflopEv(fullHandScript, hand, setup, ranges, decision, equityTable),
     [fullHandScript, hand, setup, ranges, decision, equityTable],
   )
-  const preflopEvActions = useMemo(() => new Set<Action>(pricedPreflopEv?.actions ?? []), [pricedPreflopEv])
+  useEffect(() => {
+    if (!hand || !decision || verdict || pricedPreflopEv || decision.strategyAvailable === false || hand.ended) {
+      setPreflopModelResult(null)
+      setPreflopModelLoading(false)
+      return
+    }
+    let cancelled = false
+    setPreflopModelLoading(true)
+    const seed = hand.actionHistory.length * 7919 + hand.seats.reduce((sum, item) => sum + item.remainingStack + item.streetCommitted, 0)
+    runPreflopModelEv(hand, setup, ranges, setup.opponents as Record<string, OpponentProfile>, 256, seed)
+      .then((result) => { if (!cancelled) setPreflopModelResult(result) })
+      .catch(() => { if (!cancelled) setPreflopModelResult(null) })
+      .finally(() => { if (!cancelled) setPreflopModelLoading(false) })
+    return () => { cancelled = true }
+  }, [hand, decision, verdict, pricedPreflopEv, setup, ranges])
+  const preflopEvActions = useMemo(() => new Set<Action>(pricedPreflopEv?.actions ?? preflopModelResult?.alternatives.map((item) => item.action) ?? []), [pricedPreflopEv, preflopModelResult])
   const preflopActionEvReady = preflopEvActions.size > 0
   const preflopAggressiveLabel = useMemo(() => {
     if (!hand || !decision) return t('Raise')
     const target = mttAggressiveTarget(hand, setup, decision)
     return target === null ? t('Raise') : `${t('Raise')} ${target.toFixed(1)} BB`
   }, [hand, decision, setup, t])
+  const exactVerdictEv = preflopEv && 'action_evs' in preflopEv ? preflopEv : null
+  const modelVerdictEv = preflopEv && 'alternatives' in preflopEv ? preflopEv : null
   const preflopEvAssessment = preflopEv && verdict
-    ? assessActionEv(preflopEv.action_evs, preflopEv.frequencies, preflopEv.actions.indexOf(verdict.action), preflopEv.pot)
+    ? exactVerdictEv
+      ? assessActionEv(exactVerdictEv.action_evs, exactVerdictEv.frequencies, exactVerdictEv.actions.indexOf(verdict.action), exactVerdictEv.pot)
+      : modelVerdictEv
+        ? assessModelEv(modelVerdictEv.alternatives.map((item) => item.evBb), modelVerdictEv.alternatives.findIndex((item) => item.action === verdict.action), Math.max(0.01, hand?.pot ?? 0), modelVerdictEv.alternatives.map((item) => item.standardErrorBb))
+        : null
     : null
-  const preflopEvRows = preflopEvAssessment && preflopEv ? preflopEv.actions.map((action, index) => ({
-    label: t(action[0].toUpperCase() + action.slice(1)), ev: preflopEv.action_evs[index],
-    frequency: preflopEv.frequencies[index] * 100, selected: action === verdict?.action,
-  })) : undefined
-  const preflopEvMessage = preflopEvAssessment && preflopEv && verdict
-    ? coachEvMessage(t(verdict.action[0].toUpperCase() + verdict.action.slice(1)),
-      t(preflopEv.actions[preflopEv.action_evs.indexOf(preflopEv.best_ev)] === 'call' ? 'Call' : 'Fold'),
-      preflopEvAssessment.loss, preflopEv.pot)
+  const preflopEvRows = preflopEvAssessment && verdict ? (exactVerdictEv
+    ? exactVerdictEv.actions.map((action, index) => ({ label: t(action[0].toUpperCase() + action.slice(1)), ev: exactVerdictEv.action_evs[index], frequency: exactVerdictEv.frequencies[index] * 100, selected: action === verdict.action }))
+    : modelVerdictEv?.alternatives.map((item) => ({ label: t(item.action[0].toUpperCase() + item.action.slice(1)), ev: item.evBb, frequency: undefined, error: item.standardErrorBb, selected: item.action === verdict.action }))) : undefined
+  const preflopEvMessage = preflopEvAssessment && verdict && preflopEv
+    ? modelVerdictEv
+      ? `${language === 'ua' ? 'Модельний EV повної роздачі' : 'Full-hand model EV'}: ${language === 'ua' ? 'похибка' : 'error'} ±${modelVerdictEv.alternatives.find((item) => item.action === verdict.action)?.errorBoundBb.toFixed(2) ?? '—'} BB.`
+      : coachEvMessage(t(verdict.action[0].toUpperCase() + verdict.action.slice(1)), t(exactVerdictEv?.actions[exactVerdictEv.action_evs.indexOf(exactVerdictEv.best_ev)] === 'call' ? 'Call' : 'Fold'), preflopEvAssessment.loss, exactVerdictEv?.pot ?? 0)
     : null
   const staticCoachDecision = solverSession?.decision
   const staticCoachAssessment = staticCoachDecision && solverSession?.verdict && solverSession.play
@@ -2218,7 +2250,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
     return `KONOR: ${street} · ${handText}. Board ${boardText} (${textureText}). Your action: ${action || '—'}. Pot ${pot} BB${due > 0 ? `, call ${due.toFixed(1)} BB (about ${(potOdds * 100).toFixed(0)}% equity required)` : ', you can check'}. Exact EV is unavailable for this fallback branch; the explanation uses legality, call price and board texture.`
   }, [solverSession, hand, hero, shownBoard, language])
   const displayedAction = [...fullHandActionsRef.current, ...(solverSession?.actions ?? [])].at(-1)
-  const handXp = xpForDecision(verdict?.grade ?? displayedAction?.grade ?? null, verdict?.ev ? verdict.ev.action_ev_losses[verdict.ev.actions.indexOf(verdict.action)] : displayedAction?.ev_loss_bb, verdict ? verdict.decision.weights[verdict.action] : displayedAction?.strategy_frequency)
+  const handXp = xpForDecision(verdict?.grade ?? displayedAction?.grade ?? null, verdict?.ev && 'action_ev_losses' in verdict.ev ? verdict.ev.action_ev_losses[verdict.ev.actions.indexOf(verdict.action)] : displayedAction?.ev_loss_bb, verdict ? verdict.decision.weights[verdict.action] : displayedAction?.strategy_frequency)
   const dynamicHasEnabledAction = useMemo(() => {
     if (!dynamicDecision || !solverSession?.dynamic) return false
     return PRIMARY_POSTFLOP_ACTIONS.some((choice) => resolvePostflopChoice({
@@ -2691,10 +2723,10 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
                   action={t(verdict.action[0].toUpperCase() + verdict.action.slice(1))}
                   position={verdict.decision.position}
                   street="preflop"
-                  evUnavailable={!preflopEvRows}
+                  evUnavailable={!preflopEvRows && !preflopModelLoading}
                   evActions={preflopEvRows}
                   evLoss={preflopEvAssessment?.loss}
-                  evSource={preflopEvRows ? 'all-in-equity' : undefined}
+                  evSource={modelVerdictEv ? 'preflop-full-hand-model' : preflopEvRows ? 'all-in-equity' : undefined}
                   message={verdict.decision.strategyAvailable === false
                     ? (language === 'ua' ? 'Це легальна multiway-дія. Перевіреного стратегічного чарта для цієї кількості учасників поки немає, тому KONOR не оцінює рішення як помилку.' : 'This is a legal multiway action. No verified strategy chart exists for this number of participants yet, so KONOR does not grade the decision.')
                     : aiCoachAnswer ?? preflopEvMessage ?? coachStrategyMessage(
