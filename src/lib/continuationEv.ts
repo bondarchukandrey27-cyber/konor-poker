@@ -30,6 +30,21 @@ export function assertCompleteEvCoverage<T extends {
   return [...terms]
 }
 
+/** Provenance is part of a numeric answer, not display metadata.  A caller
+ * must be able to distinguish exhaustive payoffs from solver/model estimates
+ * before presenting the comparison to KONOR or a player. */
+export function assertEvProvenance<T extends {
+  method?: string
+  calculation?: string
+}>(terms: ReadonlyArray<T>): T[] {
+  const methods = new Set(['exact', 'solver', 'model'])
+  const calculations = new Set(['exhaustive-multiway', 'exhaustive-flop', 'exhaustive-turn', 'exhaustive-river', 'monte-carlo'])
+  if (terms.some(term => !methods.has(term.method ?? '') || !calculations.has(term.calculation ?? ''))) {
+    throw Error('Missing EV provenance')
+  }
+  return [...terms]
+}
+
 // Educational continuation policy. PFR sets aggression, call propensity sets
 // willingness to defend. Only current public cards and the actor's own cards enter.
 export function continuationPolicy(state: BettingState, actor: string, cards: readonly string[], runout: readonly string[], profile?: OpponentProfile) {
@@ -168,7 +183,7 @@ export function continuationEv(hand: MultiwayPostflopHand, profiles: Profiles, s
         method:'model' as const, calculation:'exhaustive-multiway' as const, exactPayoff:action.kind==='fold',
         best, gapBb:Math.max(0,value)-evBb, gapErrorBb:0, standardErrorBb:0, uncertain:Math.abs(value)<1e-9 }
     })
-    return assertCompleteEvCoverage(estimates.map(({ action }) => action), terms)
+    return assertEvProvenance(assertCompleteEvCoverage(estimates.map(({ action }) => action), terms))
   }
   const turnAllIn = board.length === 4 && hand.betting.seats.length === 2 && opponents[0]?.allIn
   const flopAllIn = board.length === 3 && hand.betting.seats.length === 2 && opponents[0]?.allIn
@@ -250,5 +265,5 @@ export function continuationEv(hand: MultiwayPostflopHand, profiles: Profiles, s
       calculation: shares ? 'exhaustive-flop' as const : pairs ? (turnAllIn ? 'exhaustive-turn' as const : 'exhaustive-river' as const) : 'monte-carlo' as const,
       standardErrorBb: standardError(values, evBb) }
   })
-  return assertCompleteEvCoverage(estimates.map(({ action }) => action), terms)
+  return assertEvProvenance(assertCompleteEvCoverage(estimates.map(({ action }) => action), terms))
 }
