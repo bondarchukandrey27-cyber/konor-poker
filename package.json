@@ -48,6 +48,7 @@
      ,"math:v1:plan-pack": "node scripts/plan-math-v1-pack.mjs"
      ,"math:v1:opponent-model": "vite-node --config vitest.config.ts scripts/benchmark-opponent-model-ev.ts"
      ,"math:v1:verified-catalog": "node scripts/build-verified-ev-catalog.mjs"
+     ,"math:v1:import-terminal": "vite-node --config vitest.config.ts scripts/import-terminal-bb-v2.ts"
      ,"math:v1:synthetic-push-fold": "vite-node --config vitest.config.ts scripts/generate-synthetic-push-fold.ts"
   },
   "dependencies": {
