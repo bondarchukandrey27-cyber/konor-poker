@@ -24,16 +24,16 @@ export class MathResultArchive {
   }
 
   /** Validate an entire reviewed batch before writing any result files. */
-  saveBatch(results: MathResult[], compatibility?: MathImportCompatibility): { manifest: MathArchiveManifest; files: string[] } {
+  saveBatch(results: MathResult[], compatibility?: MathImportCompatibility, generatedAt = new Date().toISOString()): { manifest: MathArchiveManifest; files: string[] } {
     if (compatibility) assertMathImportCompatible(results, compatibility);
     const existingKeys = this.keys();
     const existing = new Set(existingKeys);
-    const batchManifest = buildMathArchiveManifest(results);
+    const batchManifest = buildMathArchiveManifest(results, generatedAt);
     if (batchManifest.treeKeys.some((treeKey) => existing.has(treeKey))) {
       throw new Error("Reviewed batch conflicts with existing archive tree key");
     }
     const existingResults = existingKeys.map((treeKey) => this.load(treeKey)!);
-    const manifest = buildMathArchiveManifest([...existingResults, ...results]);
+    const manifest = buildMathArchiveManifest([...existingResults, ...results], generatedAt);
     const files: string[] = [];
     const manifestTemp = join(this.directory, ".manifest.tmp");
     try {
