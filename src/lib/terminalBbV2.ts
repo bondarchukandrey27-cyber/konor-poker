@@ -35,6 +35,9 @@ export function validateTerminalBbV2Batch(value: unknown): TerminalBbV2Batch {
         (item.foldEv as number) !== 0 || (item.rounding as number) < 0) throw Error(`Invalid terminal EV row ${index}`)
     const expected = (item.equity as number) * (item.finalPot as number) - (item.call as number)
     const tolerance = Math.max(1e-9, item.rounding as number) + 1e-9
+    if (Math.abs((item.finalPot as number) - ((item.pot as number) + (item.call as number) - (item.returned as number))) > tolerance) {
+      throw Error(`Terminal pot equation mismatch at row ${index}`)
+    }
     if (Math.abs((item.callEv as number) - expected) > tolerance) throw Error(`Terminal EV equation mismatch at row ${index}`)
     return item as TerminalBbV2Row
   })

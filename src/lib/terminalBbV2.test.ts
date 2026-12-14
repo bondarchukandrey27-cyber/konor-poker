@@ -16,4 +16,11 @@ describe('verified terminal preflop EV catalog', () => {
       returned: 0, finalPot: 10, equity: .5, callEv: 99, foldEv: 0, rounding: 0,
     }] })).toThrow('equation')
   })
+
+  it('rejects a row that omits the call contribution from the final pot', () => {
+    expect(() => validateTerminalBbV2Batch({ version: 2, rows: [{
+      template: 'x', hero: 'AA', villain: 'BTN', players: 2, stack: 5, pot: 7, call: 3,
+      returned: 0, finalPot: 7, equity: .5, callEv: .5, foldEv: 0, rounding: 0,
+    }] })).toThrow('pot equation')
+  })
 })
