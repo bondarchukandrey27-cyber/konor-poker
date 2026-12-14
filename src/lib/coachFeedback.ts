@@ -18,3 +18,32 @@ export function coachFeedback(grade: Grade, locale: 'en' | 'ua', expected: strin
   const line = options[Math.abs(turn) % options.length]
   return line.replace('{{expected}}', expected)
 }
+
+export interface TerminalCoachDecision {
+  action: 'call' | 'fold'
+  selectedEvBb: number
+  bestEvBb: number
+  gapBb: number
+  errorBoundBb: number
+  uncertain: boolean
+  source: string
+}
+
+/** Localized, provenance-first explanation for an exact terminal decision.
+ * Numbers are supplied by the math engine; this function never invents them. */
+export function terminalCoachFeedback(decision: TerminalCoachDecision, locale: 'en' | 'ua'): string {
+  const fmt = (value: number) => `${value.toFixed(3)} BB`
+  if (decision.uncertain) {
+    return locale === 'ua'
+      ? `Рішення близьке: ${decision.action === 'call' ? 'колл' : 'фолд'} має ${fmt(decision.selectedEvBb)}, найкраща альтернатива — ${fmt(decision.bestEvBb)}. Похибка до ${fmt(decision.errorBoundBb)}; категоричного висновку немає.`
+      : `This is close: ${decision.action} has ${fmt(decision.selectedEvBb)}, while the best alternative is ${fmt(decision.bestEvBb)}. Error is up to ${fmt(decision.errorBoundBb)}, so there is no categorical mistake.`
+  }
+  if (decision.gapBb <= 0) {
+    return locale === 'ua'
+      ? `Це найкраща доступна дія: ${decision.action === 'call' ? 'колл' : 'фолд'} з EV ${fmt(decision.selectedEvBb)}. Розрахунок: ${decision.source}.`
+      : `This is the best available action: ${decision.action} with EV ${fmt(decision.selectedEvBb)}. Calculation: ${decision.source}.`
+  }
+  return locale === 'ua'
+    ? `Вибір ${decision.action === 'call' ? 'колла' : 'фолда'} дає ${fmt(decision.selectedEvBb)} проти ${fmt(decision.bestEvBb)} у найкращої альтернативи: різниця ${fmt(decision.gapBb)}. Розрахунок: ${decision.source}.`
+    : `Choosing ${decision.action} gives ${fmt(decision.selectedEvBb)} versus ${fmt(decision.bestEvBb)} for the best alternative: a ${fmt(decision.gapBb)} gap. Calculation: ${decision.source}.`
+}
