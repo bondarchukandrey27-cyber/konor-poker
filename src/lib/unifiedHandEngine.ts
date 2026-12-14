@@ -1,5 +1,5 @@
 import { DECK, type Rng } from './cards'
-import { positionsFor, type Position } from './positions'
+import { type Position } from './positions'
 import type { OpponentProfile } from './intelligentOpponents'
 import type { MttHandState } from './mttHandSim'
 import { multiwayLegalActions, playMultiwayPostflopAction, startMultiwayPostflop, type MultiwayPostflopHand } from './multiwayPostflopFallback'
