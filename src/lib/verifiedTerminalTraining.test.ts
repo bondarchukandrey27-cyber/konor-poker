@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { pickVerifiedTerminalTrainingSpot } from './verifiedTerminalTraining'
-import { terminalTrainingKey } from './terminalTrainingQueue'
+import { terminalTrainingAlternatives, terminalTrainingKey } from './terminalTrainingQueue'
+import { validateTerminalBbV2Batch } from './terminalBbV2'
 import type { VerifiedTerminalTrainingSpot } from './verifiedTerminalTraining'
 
 const spots = [
@@ -12,5 +15,18 @@ describe('verified terminal training integration', () => {
   it('returns a spot with its exact alternatives and does not repeat keys', () => {
     const selected = pickVerifiedTerminalTrainingSpot(spots, new Set([terminalTrainingKey(spots[0].row)]))
     expect(selected?.row.template).toBe('b')
+  })
+
+  it('can exhaust the published catalog without repeating a strategic key', () => {
+    const batch = validateTerminalBbV2Batch(JSON.parse(readFileSync(resolve(process.cwd(), 'public/terminal-bb-v2.json'), 'utf8')))
+    const catalog = batch.rows.map(row => ({ row, alternatives: terminalTrainingAlternatives(row) })) as VerifiedTerminalTrainingSpot[]
+    const seen = new Set<string>()
+    for (let i = 0; i < catalog.length; i++) {
+      const selected = pickVerifiedTerminalTrainingSpot(catalog, seen)
+      expect(selected).not.toBeNull()
+      seen.add(terminalTrainingKey(selected!.row))
+    }
+    expect(pickVerifiedTerminalTrainingSpot(catalog, seen)).toBeNull()
+    expect(seen.size).toBe(2704)
   })
 })
