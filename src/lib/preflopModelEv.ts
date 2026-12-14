@@ -138,7 +138,10 @@ export function preflopModelEv(
   if (!Number.isInteger(samples) || samples < 2) throw new Error('Invalid sample count')
   const actions = legalPreflopActions(state, setup, ranges)
   if (!actions.length) throw new Error('No legal preflop alternatives')
-  const cacheKey = JSON.stringify([state.hero, state.toAct, state.pot, state.raises, state.seats.map(seat => [seat.position, seat.remainingStack, seat.committed, seat.streetCommitted, seat.folded, seat.allIn]), actions, samples])
+  const profileKey = Object.entries(profiles).sort(([a], [b]) => a.localeCompare(b)).map(([id, profile]) => [id, profile.id, profile.archetype, profile.variant, profile.base, profile.stats])
+  // The seed and opponent model are part of a reproducible Model EV result;
+  // omitting either would allow a cached result to silently cross profiles.
+  const cacheKey = JSON.stringify([state.hero, state.toAct, state.pot, state.raises, setup.players, setup.rangeType, state.seats.map(seat => [seat.position, seat.remainingStack, seat.committed, seat.streetCommitted, seat.folded, seat.allIn]), actions, samples, seed, profileKey])
   const previous = cache.get(cacheKey)
   if (previous) return previous
   const values = actions.map(() => [] as number[])
