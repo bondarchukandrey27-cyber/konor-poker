@@ -26,4 +26,16 @@ describe('exact weighted multiway terminal EV', () => {
       ] }], maxStates: 1,
     })).toThrow('exceeds exact budget')
   })
+
+  it('rejects ambiguous seat ids and duplicate weighted combos', () => {
+    const base = { heroId: 'hero', heroCards: ['As', 'Ah'] as const, heroCommittedBefore: 0,
+      board: ['2c', '7d', '9h', 'Ks'] as const, maxStates: 100 }
+    expect(() => exactMultiwayRangeAllInEv({ ...base, opponents: [
+      { id: 'villain', committed: 5, range: [{ cards: ['Kc', 'Kd'], weight: 1 }, { cards: ['Kd', 'Kc'], weight: 1 }] },
+    ] })).toThrow('Duplicate combo')
+    expect(() => exactMultiwayRangeAllInEv({ ...base, opponents: [
+      { id: 'villain', committed: 5, range: [{ cards: ['Kc', 'Kd'], weight: 1 }] },
+      { id: 'villain', committed: 5, range: [{ cards: ['Qc', 'Qd'], weight: 1 }] },
+    ] })).toThrow('seat')
+  })
 })

@@ -50,9 +50,14 @@ export function exactMultiwayRangeAllInEv(input: MultiwayRangeAllInInput): Multi
   const maxStates = input.maxStates ?? 250000
   if (board.length > 4 || new Set(board).size !== board.length || board.some(card => !validCard(card))) throw Error('Invalid range all-in board')
   if (!Number.isFinite(input.heroCommittedBefore) || input.heroCommittedBefore < 0 || input.opponents.length < 1) throw Error('Invalid range all-in state')
+  if (new Set(input.opponents.map(seat => seat.id)).size !== input.opponents.length || input.opponents.some(seat => seat.id === input.heroId)) throw Error('Duplicate range all-in seat')
   const known = new Set([...input.heroCards, ...board])
   if (input.heroCards.length !== 2 || new Set(input.heroCards).size !== 2 || [...known].some(card => !validCard(card))) throw Error('Invalid range all-in hero cards')
   if (input.opponents.some(seat => !seat.id || !Number.isFinite(seat.committed) || seat.committed < 0 || !seat.range.length)) throw Error('Invalid range all-in opponent')
+  for (const seat of input.opponents) {
+    const rangeKeys = seat.range.map(item => [...item.cards].sort().join(':'))
+    if (new Set(rangeKeys).size !== rangeKeys.length) throw Error(`Duplicate combo in range ${seat.id}`)
+  }
   const heroCommittedAfter = Math.max(...input.opponents.map(seat => seat.committed), 0)
   if (heroCommittedAfter < input.heroCommittedBefore) throw Error('Hero cannot be uncalled below prior contribution')
   const seats = [{ id: input.heroId, committed: heroCommittedAfter }, ...input.opponents.map(seat => ({ id: seat.id, committed: seat.committed }))]
