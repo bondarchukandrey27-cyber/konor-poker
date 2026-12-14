@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createMttSolverJob, solveMttPostflop, takeMttSolverAction, validateSolverDecisionEv, waitForMttSolverJob } from './mttSolverClient'
+import { createMttSolverJob, solveMttPostflop, takeMttSolverAction, validateSolverDecisionEv, validateSolverStepEv, waitForMttSolverJob } from './mttSolverClient'
 
 const request = {
   config_toml: 'board = "Qs Jh 2h"',
@@ -27,6 +27,15 @@ describe('MTT solver HTTP client', () => {
     expect(validateSolverDecisionEv(decision)).toBe(decision)
     expect(() => validateSolverDecisionEv({ ...decision, action_evs: [0] })).toThrow('complete EV coverage')
     expect(() => validateSolverDecisionEv({ ...decision, best_ev: 9 })).toThrow('best EV mismatch')
+  })
+
+  it('validates decisions embedded in solver steps before UI consumption', () => {
+    const step = { events: [], terminal: null, decision: {
+      actions: [{ kind: 'fold', amount_to: null }, { kind: 'call', amount_to: 2 }],
+      action_evs: [0, 1], ev_unit: 'bb' as const, best_ev: 1, action_ev_losses: [1, 0],
+    } } as any
+    expect(validateSolverStepEv(step)).toBe(step)
+    expect(() => validateSolverStepEv({ ...step, decision: { ...step.decision, action_evs: undefined } })).toThrow('complete EV coverage')
   })
 
   it('sends Telegram initData and posts the solve request', async () => {

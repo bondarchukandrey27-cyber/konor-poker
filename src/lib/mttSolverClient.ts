@@ -97,6 +97,14 @@ export function validateSolverDecisionEv(decision: MttSolverDecision): MttSolver
   return decision
 }
 
+export function validateSolverStepEv(step: MttSolverStep): MttSolverStep {
+  if (step.decision) validateSolverDecisionEv(step.decision)
+  for (const event of step.events) {
+    if (event.type === 'decision') validateSolverDecisionEv(event)
+  }
+  return step
+}
+
 type SolverJob =
   | { job_id: string; status: 'queued' | 'running' }
   | { job_id: string; status: 'succeeded'; result: MttSolverResult }
@@ -152,7 +160,10 @@ export async function waitForMttSolverJob(
     })
     const job = await readJson<SolverJob>(response)
 
-    if (job.status === 'succeeded') return job.result
+    if (job.status === 'succeeded') {
+      validateSolverStepEv(job.result.initial_step)
+      return job.result
+    }
     if (job.status === 'failed') throw new Error(job.error)
 
     await new Promise<void>((resolve, reject) => {
@@ -186,7 +197,7 @@ export async function takeMttSolverAction(
     cache: 'no-store',
     signal,
   })
-  return readJson<MttSolverStep>(response)
+  return validateSolverStepEv(await readJson<MttSolverStep>(response))
 }
 
 export async function closeMttSolverSession(sessionId: string): Promise<void> {
