@@ -246,3 +246,4 @@ Run `49053526878` завершён успешно: десять boards, две C
 - HTTP preflight smoke на том же сервисе прошёл с минимальным river tree: `decision=4`, `chance=0`, `fold=2`, `showdown=3`, `total=9`, `strategy_entries=8`, `estimated_peak_bytes=268435584`; процесс остановлен после ответа.
 - HTTP `/batch` smoke с двумя синтетическими hands вернул `iterations=2`, `hands=2` и числовые action EV `[0.75, 1.100000023841858, -1.0, -2.0]`; процесс остановлен после ответа. Значения получены от Rust solver API, не сгенерированы UI/LLM.
 - В `4f4016b` HTTP-клиент дополнительно валидирует EV каждого solver decision/event перед возвратом в UI: action count, finite EV, `bb`, best EV и losses.
+- После solver-client gate полный последовательный quality gate завершился без ошибок: **95 test files / 532 tests passed**; включены 10,000 префлоп-траекторий, 1,000 HU/3-way continuation paths, verified catalog exhaustion и solver client EV validation.
