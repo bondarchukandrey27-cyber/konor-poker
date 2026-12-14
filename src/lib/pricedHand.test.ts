@@ -26,6 +26,11 @@ it('plays 1000 hands via the interactive table entry points', async () => {
     for (let turn = 0; !game.hand.terminal; turn++) {
       if (turn > 64) throw Error('Stalled decision')
       expect(game.hand.nextPlayer).toBe(game.hero)
+      // A non-terminal state must never be treated as a skipped hand.  The
+      // pricing layer must expose at least one legal alternative before the
+      // caller can continue; terminal states are the only valid empty-term
+      // result.
+      expect(game.terms.length).toBeGreaterThan(0)
       expect(game.terms.map(t => t.action)).toEqual(multiwayLegalActions(game.hand))
       streets.add(game.hand.betting.street)
       const street = game.hand.betting.street
