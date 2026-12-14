@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { terminalTrainingAlternatives, terminalTrainingKey, pickUnseenTerminalTraining, validateTerminalTrainingRows } from './terminalTrainingQueue'
+import { terminalTrainingAlternatives, terminalTrainingDecision, terminalTrainingKey, pickUnseenTerminalTraining, validateTerminalTrainingRows } from './terminalTrainingQueue'
 import { validateTerminalBbV2Batch, type TerminalBbV2Row } from './terminalBbV2'
 
 const rows: TerminalBbV2Row[] = [
@@ -28,6 +28,15 @@ describe('exact terminal training queue', () => {
     expect(() => validateTerminalTrainingRows(rows)).not.toThrow()
     expect(() => validateTerminalTrainingRows([rows[0], rows[0]])).toThrow('Duplicate terminal training key')
     expect(() => validateTerminalTrainingRows([{ ...rows[0], callEv: Number.NaN }])).toThrow('complete EV coverage')
+  })
+
+  it('returns a provenance-first comparison for the selected action', () => {
+    const decision = terminalTrainingDecision(rows[0], 'fold')
+    expect(decision.selectedEvBb).toBe(0)
+    expect(decision.bestEvBb).toBe(3)
+    expect(decision.gapBb).toBe(3)
+    expect(decision.uncertain).toBe(false)
+    expect(decision.source).toBe('terminal-all-in-equity')
   })
 
   it('validates the published exact catalog, not just test fixtures', () => {

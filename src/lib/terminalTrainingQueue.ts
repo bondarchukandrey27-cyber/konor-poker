@@ -26,6 +26,23 @@ export function terminalTrainingAlternatives(row: TerminalBbV2Row) {
   ]
 }
 
+export function terminalTrainingDecision(row: TerminalBbV2Row, action: 'call' | 'fold') {
+  const alternatives = terminalTrainingAlternatives(row)
+  const selected = alternatives.find(option => option.action === action)!
+  const bestEvBb = Math.max(...alternatives.map(option => option.evBb))
+  const gapBb = bestEvBb - selected.evBb
+  return {
+    action,
+    selectedEvBb: selected.evBb,
+    bestEvBb,
+    gapBb,
+    errorBoundBb: selected.errorBoundBb,
+    uncertain: gapBb <= row.rounding * 2,
+    source: selected.source,
+    alternatives,
+  }
+}
+
 /** Validate the complete queue before exposing it to a trainer.  This keeps
  * a malformed catalog row from becoming a user-visible spot with a missing
  * alternative or provenance label. */
