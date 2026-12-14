@@ -215,4 +215,5 @@ Run `49053526878` завершён успешно: десять boards, две C
 - В коммите `3706c08` добавлена строгая provenance-проверка префлоп-пака: строки `exact`/`approximate` без непустого источника расчёта отклоняются до загрузки, а chart-only строки остаются `unavailable`.
 - В коммите `941764e` добавлен `assertCompleteEvCoverage` для continuation EV. Перед возвратом результата проверяются количество, порядок и идентичность всех legal actions, а также конечность EV и стандартной ошибки каждой альтернативы.
 - Независимый тест guard: 2 теста; targeted continuation suite: 11 тестов; TypeScript-проверка без ошибок. Предыдущая проверка 1000 HU/3-way траекторий сохраняет `23984` действий и числовую оценку каждой выданной альтернативы.
-- Текущий head ветки: `941764e`. Изменения отправлены в `codex/sharky-complete-ev`; main, Cloudflare и Production Supabase не изменялись.
+- Полный актуальный quality gate после исправления provenance-фикстур: **88 test files / 505 tests passed**; TypeScript без ошибок. В него входят 10,000 deterministic preflop trajectories, 1,000 priced HU/3-way postflop trajectories, exhaustive evaluator census и EV coverage guard.
+- Текущий head ветки: `b082766`. Изменения отправлены в `codex/sharky-complete-ev`; main, Cloudflare и Production Supabase не изменялись.
