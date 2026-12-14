@@ -51,6 +51,7 @@
      ,"math:v1:import-terminal": "vite-node --config vitest.config.ts scripts/import-terminal-bb-v2.ts"
      ,"math:v1:synthetic-push-fold": "vite-node --config vitest.config.ts scripts/generate-synthetic-push-fold.ts"
      ,"math:v1:coverage": "node scripts/report-ev-coverage.mjs"
+     ,"math:v1:preflop-model-benchmark": "vite-node --config vitest.config.ts scripts/benchmark-preflop-model.ts"
   },
   "dependencies": {
     "@opennextjs/cloudflare": "^1.20.20",
