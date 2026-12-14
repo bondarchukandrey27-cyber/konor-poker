@@ -209,3 +209,10 @@ Run `49053526878` завершён успешно: десять boards, две C
 - Не выполнено: импорт EV в пользовательские 10,000 ситуаций, массовый GTOpen solve, Cloudflare/Production deployment и изменения UI. Это намеренно исключено из ветки Math Engine V1.
 - Оборудование: i7-8550U, 8 GB RAM, MX150. Безопасный профиль — минимальные деревья и один foreground worker; широкие деревья должны проходить RAM preflight и выполняться пакетно после отдельного resource review.
 - Рекомендуемый следующий шаг: запуск `npm run math:v1:range-control`, затем `npm run math:v1:manifest -- <archive>`, затем reviewed import с обязательными `kind/unit/solver/version/model` в отдельный архив.
+
+## Контроль EV-покрытия продолжений, 2026-12-14
+
+- В коммите `3706c08` добавлена строгая provenance-проверка префлоп-пака: строки `exact`/`approximate` без непустого источника расчёта отклоняются до загрузки, а chart-only строки остаются `unavailable`.
+- В коммите `941764e` добавлен `assertCompleteEvCoverage` для continuation EV. Перед возвратом результата проверяются количество, порядок и идентичность всех legal actions, а также конечность EV и стандартной ошибки каждой альтернативы.
+- Независимый тест guard: 2 теста; targeted continuation suite: 11 тестов; TypeScript-проверка без ошибок. Предыдущая проверка 1000 HU/3-way траекторий сохраняет `23984` действий и числовую оценку каждой выданной альтернативы.
+- Текущий head ветки: `941764e`. Изменения отправлены в `codex/sharky-complete-ev`; main, Cloudflare и Production Supabase не изменялись.
