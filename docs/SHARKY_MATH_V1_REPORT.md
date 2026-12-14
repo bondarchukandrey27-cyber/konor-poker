@@ -216,5 +216,5 @@ Run `49053526878` завершён успешно: десять boards, две C
 - В коммите `941764e` добавлен `assertCompleteEvCoverage` для continuation EV. Перед возвратом результата проверяются количество, порядок и идентичность всех legal actions, а также конечность EV и стандартной ошибки каждой альтернативы.
 - Независимый тест guard: 2 теста; targeted continuation suite: 11 тестов; TypeScript-проверка без ошибок. Предыдущая проверка 1000 HU/3-way траекторий сохраняет `23984` действий и числовую оценку каждой выданной альтернативы.
 - Полный актуальный quality gate после нормализации continuation policy: **89 test files / 506 tests passed**; TypeScript без ошибок. В него входят 10,000 deterministic preflop trajectories, 1,000 priced HU/3-way postflop trajectories, exhaustive evaluator census и EV coverage guard.
-- Текущий head ветки: `034500c`. Изменения отправлены в `codex/sharky-complete-ev`; main, Cloudflare и Production Supabase не изменялись.
+- Текущий head ветки: `57e18f1`. Изменения отправлены в `codex/sharky-complete-ev`; main, Cloudflare и Production Supabase не изменялись.
 - В `e8b4fd2` continuation policy нормализует параметрические fold/aggression priors: отрицательная вероятность и масса, отличная от единицы, больше не попадают в Monte Carlo reach weights. Добавлен regression-тест на экстремальный профиль соперника.
