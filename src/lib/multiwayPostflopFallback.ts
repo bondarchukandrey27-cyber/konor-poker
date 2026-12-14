@@ -147,5 +147,9 @@ export function playMultiwayPostflopAction(hand: MultiwayPostflopHand, action: P
   }
 
   const next = nextActorAfter(betting, actor)
-  return { ...hand, betting, nextPlayer: next, terminal: next ? null : 'showdown' }
+  if (!next) {
+    const result = settle(betting, hand.board, hand.holeCards)
+    return { ...hand, ...result, nextPlayer: null }
+  }
+  return { ...hand, betting, nextPlayer: next, terminal: null }
 }
