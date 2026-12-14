@@ -1,5 +1,6 @@
 import { makeTreeKey, validateMathResult, type MathResult } from './mathEngineV1'
 import { exactTerminalAllInEv, type TerminalAllInInput } from './terminalAllInEv'
+import type { TerminalBbV2Row } from './terminalBbV2'
 
 /** Convert an exhaustive known-hand terminal calculation into the durable
  * Math Engine provenance contract. No strategy frequencies are inferred. */
@@ -25,6 +26,34 @@ export function terminalAllInToMathResult(input: TerminalAllInInput): MathResult
     ],
     decisionNodes: [{ nodeKey: 'terminal-root', actionEvs, actionFrequencies: { call: null, fold: null } }],
     completedAt,
+  }
+  validateMathResult(result)
+  return result
+}
+
+/** Import one validated terminal catalog row. The row already contains the
+ * exact equity-matrix result, so this adapter never recomputes or fabricates
+ * strategy frequencies. */
+export function terminalRowToMathResult(row: TerminalBbV2Row): MathResult {
+  const treeKey = makeTreeKey({ version: 2, source: 'terminal-bb-v2', row })
+  const actionEvs = { call: row.callEv, fold: row.foldEv }
+  const result: MathResult = {
+    schemaVersion: 'sharky-math-v1', treeKey,
+    solver: { name: 'terminal-all-in-equity', version: 'georgelipoker-equity-matrix/1' },
+    kind: 'exact', unit: 'bb', model: 'terminal-equity-matrix', simulations: null,
+    errorBoundBb: row.rounding, actionErrorBounds: { call: row.rounding, fold: 0 },
+    assumptions: [
+      'Validated terminal-bb-v2 row from the archived all-in state.',
+      '169x169 preflop equity matrix with chart-conditioned opponent range.',
+      `Decision pot ${row.pot} BB, call cost ${row.call} BB, uncalled return ${row.returned} BB.`,
+      'No strategy frequency is inferred from this terminal EV row.',
+    ],
+    actions: [
+      { action: 'call', ev: row.callEv, kind: 'exact', frequency: null },
+      { action: 'fold', ev: row.foldEv, kind: 'exact', frequency: null },
+    ],
+    decisionNodes: [{ nodeKey: 'terminal-root', actionEvs, actionFrequencies: { call: null, fold: null } }],
+    completedAt: new Date().toISOString(),
   }
   validateMathResult(result)
   return result
