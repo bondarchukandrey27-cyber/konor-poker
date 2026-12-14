@@ -180,7 +180,7 @@ export function continuationEv(hand: MultiwayPostflopHand, profiles: Profiles, s
     const terms = estimates.map(({action}) => {
       const evBb = action.kind === 'fold' ? 0 : value
       return { action, evBb, samples:runouts, runouts, effectiveSamples:mass**2/squared,
-        method:'model' as const, calculation:'exhaustive-multiway' as const, exactPayoff:action.kind==='fold',
+        method:'exact' as const, calculation:'exhaustive-multiway' as const, exactPayoff:action.kind==='fold',
         best, gapBb:Math.max(0,value)-evBb, gapErrorBb:0, standardErrorBb:0, uncertain:Math.abs(value)<1e-9 }
     })
     return assertEvProvenance(assertCompleteEvCoverage(estimates.map(({ action }) => action), terms))
@@ -258,7 +258,7 @@ export function continuationEv(hand: MultiwayPostflopHand, profiles: Profiles, s
     const differences = values.map((v,i) => estimates[best].values[i] - v)
     const gapErrorBb = standardError(differences, gapBb)
     const uncertain = !pairs && (effectiveSamples < 100 || gapErrorBb === 0 || gapBb <= 3 * gapErrorBb)
-    return { action, evBb, samples, effectiveSamples, method: 'model' as const,
+    return { action, evBb, samples, effectiveSamples, method: pairs ? 'exact' as const : 'model' as const,
       exactPayoff: action.kind === 'fold',
       best, gapBb, gapErrorBb, uncertain: gapBb <= 1e-9 || uncertain,
       runouts: shares ? samples*990 : pairs && turnAllIn ? samples * (unseen.length-2) : samples,

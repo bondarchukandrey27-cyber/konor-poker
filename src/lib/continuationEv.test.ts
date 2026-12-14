@@ -43,6 +43,7 @@ it('matches exhaustive river enumeration and analytic kicker counts', () => {
   const river = { ...hand, board, holeCards: { BB: hero } }
   const exhaustive = continuationEv(river, {}, 256, 319)[1]
   expect(exhaustive.calculation).toBe('exhaustive-river')
+  expect(exhaustive.method).toBe('exact')
   expect(exhaustive.evBb).toBeCloseTo(exact, 12)
   // Without observed actions a player's style conveys no information about
   // their cards. At this terminal node future policies cannot affect payoff.
@@ -151,6 +152,7 @@ it('enumerates 45,540 turn all-in runouts and returns uncalled excess', () => {
   const [fold,call] = continuationEv(turn, {}, 2, 9)
   expect(fold.evBb).toBe(0)
   expect(call.calculation).toBe('exhaustive-turn')
+  expect(call.method).toBe('exact')
   expect(call.runouts).toBe(45540)
   expect(call.evBb).toBe(8)
   expect(call.standardErrorBb).toBe(0)
@@ -167,6 +169,7 @@ it('samples folded blockers from their public line without peeking or claiming e
   const [SB, BB] = createOpponentPool()
   const result = continuationEv(facing, { SB, BB }, 256, 82)
   expect(result[1].calculation).toBe('monte-carlo')
+  expect(result[1].method).toBe('model')
   expect(result[1].effectiveSamples).toBeLessThan(256)
   expect(continuationEv({ ...facing, holeCards: { BTN: root.holeCards.BTN } }, { SB, BB }, 256, 82)).toEqual(result)
   const withoutFold = { ...facing, publicLine: facing.publicLine?.slice(0, 1) }
