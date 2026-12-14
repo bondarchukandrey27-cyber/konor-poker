@@ -76,6 +76,27 @@ export interface MttSolverStep {
   terminal: { kind: 'fold'; folder: number; pot: number } | { kind: 'showdown'; pot: number } | null
 }
 
+/** Reject a solver decision unless every exposed action has a numeric EV and
+ * the comparison fields agree with those values. Consumers may then safely
+ * render the action list without falling back to chart frequencies. */
+export function validateSolverDecisionEv(decision: MttSolverDecision): MttSolverDecision {
+  if (!Array.isArray(decision.actions) || !Array.isArray(decision.action_evs) ||
+      decision.action_evs.length !== decision.actions.length ||
+      decision.action_evs.some(value => !Number.isFinite(value)) || decision.ev_unit !== 'bb') {
+    throw new Error('Solver decision lacks complete EV coverage')
+  }
+  const best = Math.max(...decision.action_evs)
+  if (decision.best_ev !== undefined && Math.abs(decision.best_ev - best) > 1e-8) {
+    throw new Error('Solver decision best EV mismatch')
+  }
+  if (decision.action_ev_losses !== undefined &&
+      (decision.action_ev_losses.length !== decision.actions.length ||
+       decision.action_ev_losses.some((loss, index) => !Number.isFinite(loss) || Math.abs(loss - (best - decision.action_evs![index])) > 1e-8))) {
+    throw new Error('Solver decision EV loss mismatch')
+  }
+  return decision
+}
+
 type SolverJob =
   | { job_id: string; status: 'queued' | 'running' }
   | { job_id: string; status: 'succeeded'; result: MttSolverResult }
