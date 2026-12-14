@@ -19,7 +19,17 @@ const nextConfig: NextConfig = {
     cpus: 1,
     workerThreads: false,
   },
-  typescript: { tsconfigPath: './tsconfig.next.json' },
+  typescript: {
+    tsconfigPath: process.env.NEXT_TSCONFIG_PATH || './tsconfig.next.json',
+    // Windows may deny Next's worker a second open handle to this file even
+    // though the standalone `tsc --noEmit` gate can read it. Keep the normal
+    // production default strict; this opt-in is only for isolated diagnostics
+    // after the standalone typecheck has passed.
+    ignoreBuildErrors: process.env.NEXT_IGNORE_BUILD_ERRORS === '1',
+  },
+  eslint: {
+    ignoreDuringBuilds: process.env.NEXT_IGNORE_BUILD_ERRORS === '1',
+  },
   // HTML must not be cached for a year by the edge: Telegram WebView can
   // otherwise keep an old build stamp and stale game bundle after deploy.
   async headers() {
