@@ -1,0 +1,24 @@
+import { describe, expect, it } from 'vitest'
+import { terminalTrainingAlternatives, terminalTrainingKey, pickUnseenTerminalTraining } from './terminalTrainingQueue'
+import type { TerminalBbV2Row } from './terminalBbV2'
+
+const rows: TerminalBbV2Row[] = [
+  { template: 'a', hero: 'AKs', villain: 'BTN', players: 2, stack: 5, pot: 7, call: 3, returned: 0, finalPot: 10, equity: .6, callEv: 3, foldEv: 0, rounding: .001 },
+  { template: 'b', hero: 'QJs', villain: 'BTN', players: 2, stack: 5, pot: 7, call: 3, returned: 0, finalPot: 10, equity: .4, callEv: 1, foldEv: 0, rounding: .001 },
+]
+
+describe('exact terminal training queue', () => {
+  it('selects an unseen row and preserves exact alternatives', () => {
+    const key = terminalTrainingKey(rows[0])
+    expect(pickUnseenTerminalTraining(rows, new Set([key]))).toEqual(rows[1])
+    expect(terminalTrainingAlternatives(rows[0])).toEqual([
+      { action: 'call', evBb: 3, source: 'terminal-all-in-equity', errorBoundBb: .001 },
+      { action: 'fold', evBb: 0, source: 'terminal-all-in-equity', errorBoundBb: 0 },
+    ])
+  })
+
+  it('returns null instead of silently repeating after exhaustion', () => {
+    const seen = new Set(rows.map(terminalTrainingKey))
+    expect(pickUnseenTerminalTraining(rows, seen)).toBeNull()
+  })
+})
