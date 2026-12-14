@@ -1,14 +1,16 @@
 import { it, expect } from 'vitest'
 import river from './solverRiver.json'
+import rust from './rustRiver.json'
 import { verifyRiver } from './verifyRiver'
 import { importGTOpenNode } from './gtopenNode'
 import { actSolverRiver, dealSolverRiver } from './solverRiver'
 
-it('settles both seats, every river line and each response with finite node EVs', () => {
+it.each(['Rust','GTOpen'] as const)('settles both seats, every river line and each response for %s', (source) => {
   const actions = new Set<string>()
   for (const seat of [0, .99]) for (const opponent of [0, .9999999999]) {
     for (const first of [0,1]) for (const second of [0,1]) {
-      let game = dealSolverRiver(() => seat)
+      let game = dealSolverRiver(() => seat,source)
+      expect(game.hand.board).toEqual(source === 'Rust' ? rust.board : river.board)
       for (const i of [first,second]) {
         if (game.hand.terminal) break
         const term = game.terms[i]
@@ -24,6 +26,7 @@ it('settles both seats, every river line and each response with finite node EVs'
 })
 
 it('matches all 244 solver values by explicit conditional payoff summation', () => {
+  expect(verifyRiver(rust.board,rust.rows).actions).toBe(232)
   const report = verifyRiver(river.board, river.rows)
   expect(report.actions).toBe(244)
   expect(report.maxDeviation).toBeLessThan(2e-5)
