@@ -45,14 +45,12 @@ The test trainer already consumes the validated subset through `pickUnseenMttFul
 
 The same cataloger with `--limit=5000` currently finds 2,429 validated decisions available in the archive (50 preflop and 2,379 postflop). It does not pad the target with chart-only or synthetic rows.
 
-New synthetic push/fold control batch: `npm run math:v1:synthetic-push-fold` deterministically generates 100 unique heads-up decisions against an all-in. Each row recalculates call EV from the verified 169×169 equity matrix, a documented five-class villain range, a 1.5 BB decision pot and the effective stack; fold EV is zero. Output confirms 100 unique IDs and two priced actions per row. These are educational Model EV controls, not GTO/ICM results, and are not silently mixed into the original archive.
+The legacy synthetic push/fold generator and its 1,000/5,000-row Model EV packages are retained only as rejected controls. They are not GTO/ICM results, are not part of the main training pack, and must not be counted as exact EV coverage. The earlier 5,000-row package is explicitly excluded from user-facing training because its assumptions did not preserve the real decision pot and opponent contribution.
 
-The generator accepts `--count=N` up to the 5,000 target. `--count=1000` was executed successfully. A full `--count=5000` run also passed with 5,000 unique IDs, 5,000 unique strategic keys and two priced actions per row, using multiple documented villain-range variants, positions and stack depths.
-
-The 1,000-row package was materialized as `public/synthetic-push-fold-v1-1000.json` and protected by `loadSyntheticPushFoldBatch`/`validateSyntheticPushFoldBatch`. The loader rejects malformed, duplicate or unpriced actions before a test client can use the package. It remains explicitly Model EV and is not mixed with exact solver data.
+The corrected `npm run math:v1:synthetic-push-fold` path now uses `terminalMttPreflopEv` and the verified 169×169 equity matrix against actual archived all-in states. The current run produces `public/terminal-bb-v2.json` with 2,704 unique terminal rows, 1,613 positive Call EV rows, exact payoff fields, uncalled returns and rounding bounds. `validateTerminalBbV2Batch` is the only accepted loader for this catalog; it is separate from continuation/GTO data and is not silently mixed into the 10,000 chart-only pack.
 
 Local Next production builds are currently blocked by Windows `EPERM` when creating both `.next` and an alternate `NEXT_DIST_DIR`. This is an environment/workspace permission issue; the diagnostic `distDir` override is committed, and no generated build output was treated as valid.
 
-The same deterministic generator produced and committed `public/synthetic-push-fold-v1-5000.json` (5,000 unique strategic spots, 3.6 MB). The loader accepts this larger package by passing its URL explicitly; the 1,000-row URL remains the default for lightweight test runs.
+The old `public/synthetic-push-fold-v1-5000.json` remains an archival/rejected artifact for audit history. It is intentionally not loaded by the production training path.
 
 `pickUnseenSyntheticPushFold` provides the test trainer integration point: it consumes a persisted set of IDs, returns the next priced situation, and returns `null` after exhaustion rather than repeating silently.
