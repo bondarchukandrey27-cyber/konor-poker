@@ -21,3 +21,21 @@ export function terminalTrainingAlternatives(row: TerminalBbV2Row) {
     { action: 'fold' as const, evBb: row.foldEv, source: 'terminal-all-in-equity' as const, errorBoundBb: 0 },
   ]
 }
+
+/** Validate the complete queue before exposing it to a trainer.  This keeps
+ * a malformed catalog row from becoming a user-visible spot with a missing
+ * alternative or provenance label. */
+export function validateTerminalTrainingRows(rows: readonly TerminalBbV2Row[]): void {
+  const keys = new Set<string>()
+  for (const row of rows) {
+    const key = terminalTrainingKey(row)
+    if (keys.has(key)) throw new Error(`Duplicate terminal training key: ${key}`)
+    keys.add(key)
+    const alternatives = terminalTrainingAlternatives(row)
+    if (alternatives.length !== 2 || alternatives.some(option =>
+      !Number.isFinite(option.evBb) || option.source !== 'terminal-all-in-equity' ||
+      !Number.isFinite(option.errorBoundBb) || option.errorBoundBb < 0)) {
+      throw new Error(`Terminal training row lacks complete EV coverage: ${key}`)
+    }
+  }
+}

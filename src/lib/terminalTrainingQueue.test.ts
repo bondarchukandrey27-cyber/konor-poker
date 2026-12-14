@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { terminalTrainingAlternatives, terminalTrainingKey, pickUnseenTerminalTraining } from './terminalTrainingQueue'
+import { terminalTrainingAlternatives, terminalTrainingKey, pickUnseenTerminalTraining, validateTerminalTrainingRows } from './terminalTrainingQueue'
 import type { TerminalBbV2Row } from './terminalBbV2'
 
 const rows: TerminalBbV2Row[] = [
@@ -20,5 +20,11 @@ describe('exact terminal training queue', () => {
   it('returns null instead of silently repeating after exhaustion', () => {
     const seen = new Set(rows.map(terminalTrainingKey))
     expect(pickUnseenTerminalTraining(rows, seen)).toBeNull()
+  })
+
+  it('validates every exposed row before queueing it', () => {
+    expect(() => validateTerminalTrainingRows(rows)).not.toThrow()
+    expect(() => validateTerminalTrainingRows([rows[0], rows[0]])).toThrow('Duplicate terminal training key')
+    expect(() => validateTerminalTrainingRows([{ ...rows[0], callEv: Number.NaN }])).toThrow('complete EV coverage')
   })
 })
