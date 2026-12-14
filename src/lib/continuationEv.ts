@@ -8,6 +8,28 @@ type Profiles = Partial<Record<string, OpponentProfile>>
 const deck = [...'23456789TJQKA'].flatMap(rank => [...'cdhs'].map(s => rank + s))
 const visible = { preflop: 0, flop: 3, turn: 4, river: 5 }
 
+/** Every legal branch exposed by the betting engine must have one finite EV
+ * estimate.  This guard is deliberately independent of the estimator so a
+ * future solver/Monte-Carlo path cannot silently drop an alternative. */
+export function assertCompleteEvCoverage<T extends {
+  action: { kind: string; amountTo?: number }
+  evBb: number
+  standardErrorBb: number
+}>(legal: ReadonlyArray<T['action']>, terms: ReadonlyArray<T>): T[] {
+  if (terms.length !== legal.length) throw Error('Incomplete EV coverage')
+  for (let i = 0; i < legal.length; i++) {
+    const expected = legal[i]
+    const actual = terms[i]?.action
+    if (!actual || actual.kind !== expected.kind ||
+        ('amountTo' in expected || 'amountTo' in actual) &&
+          Math.abs((actual.amountTo ?? 0) - (expected.amountTo ?? 0)) > 1e-8 ||
+        !Number.isFinite(terms[i].evBb) || !Number.isFinite(terms[i].standardErrorBb)) {
+      throw Error('Incomplete EV coverage')
+    }
+  }
+  return [...terms]
+}
+
 // Educational continuation policy. PFR sets aggression, call propensity sets
 // willingness to defend. Only current public cards and the actor's own cards enter.
 export function continuationPolicy(state: BettingState, actor: string, cards: readonly string[], runout: readonly string[], profile?: OpponentProfile) {
@@ -133,12 +155,13 @@ export function continuationEv(hand: MultiwayPostflopHand, profiles: Profiles, s
     const value = masses.reduce((s,v,i)=>s+v*payouts[i],0)/mass
     if (!Number.isFinite(value) || !(squared>0)) throw Error('Invalid multiway posterior')
     const best = estimates.findIndex(e => e.action.kind === (value>0 ? 'call' : 'fold'))
-    return estimates.map(({action}) => {
+    const terms = estimates.map(({action}) => {
       const evBb = action.kind === 'fold' ? 0 : value
       return { action, evBb, samples:runouts, runouts, effectiveSamples:mass**2/squared,
         method:'model' as const, calculation:'exhaustive-multiway' as const, exactPayoff:action.kind==='fold',
         best, gapBb:Math.max(0,value)-evBb, gapErrorBb:0, standardErrorBb:0, uncertain:Math.abs(value)<1e-9 }
     })
+    return assertCompleteEvCoverage(estimates.map(({ action }) => action), terms)
   }
   const turnAllIn = board.length === 4 && hand.betting.seats.length === 2 && opponents[0]?.allIn
   const flopAllIn = board.length === 3 && hand.betting.seats.length === 2 && opponents[0]?.allIn
@@ -205,7 +228,7 @@ export function continuationEv(hand: MultiwayPostflopHand, profiles: Profiles, s
     const variance = values.reduce((acc,v,i) => acc + ((v - mean) * weights[i]) ** 2, 0) / sum ** 2
     return Math.sqrt(variance * samples / (samples - 1))
   }
-  return estimates.map(({ action, values }, index) => {
+  const terms = estimates.map(({ action, values }, index) => {
     const evBb = means[index]
     // All actions share the same hidden deal on each iteration. Use paired
     // differences to retain covariance when comparing the sample leader.
@@ -220,4 +243,5 @@ export function continuationEv(hand: MultiwayPostflopHand, profiles: Profiles, s
       calculation: shares ? 'exhaustive-flop' as const : pairs ? (turnAllIn ? 'exhaustive-turn' as const : 'exhaustive-river' as const) : 'monte-carlo' as const,
       standardErrorBb: standardError(values, evBb) }
   })
+  return assertCompleteEvCoverage(estimates.map(({ action }) => action), terms)
 }
