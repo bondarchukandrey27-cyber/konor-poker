@@ -41,7 +41,7 @@ export function validateTerminalBbV2Batch(value: unknown): TerminalBbV2Batch {
     if (Math.abs((item.callEv as number) - expected) > tolerance) throw Error(`Terminal EV equation mismatch at row ${index}`)
     return item as TerminalBbV2Row
   })
-  const keys = rows.map(row => JSON.stringify([row.template, row.hero, row.pot, row.call, row.finalPot]))
+  const keys = rows.map(row => JSON.stringify([row.template, row.hero, row.villain, row.players, row.stack, row.pot, row.call, row.returned, row.finalPot]))
   if (new Set(keys).size !== keys.length) throw Error('Duplicate terminal EV rows')
   return { version: 2, rows }
 }

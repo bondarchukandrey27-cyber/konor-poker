@@ -1,7 +1,11 @@
 import type { TerminalBbV2Row } from './terminalBbV2'
 
 export function terminalTrainingKey(row: TerminalBbV2Row): string {
-  return `${row.template}:${row.hero}:${row.pot}:${row.call}:${row.finalPot}`
+  // Include every strategic input that can change the decision.  A template
+  // may legitimately contain the same pot/call ledger for different player
+  // counts, stacks or villain positions; collapsing those rows would cause
+  // silent repeats in a persisted training sequence.
+  return JSON.stringify([row.template, row.hero, row.villain, row.players, row.stack, row.pot, row.call, row.returned, row.finalPot])
 }
 
 /** Select an exact terminal spot without repeating a persisted strategic key.
