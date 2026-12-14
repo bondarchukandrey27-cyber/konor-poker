@@ -34,7 +34,7 @@ export function terminalAllInToMathResult(input: TerminalAllInInput): MathResult
 /** Import one validated terminal catalog row. The row already contains the
  * exact equity-matrix result, so this adapter never recomputes or fabricates
  * strategy frequencies. */
-export function terminalRowToMathResult(row: TerminalBbV2Row): MathResult {
+export function terminalRowToMathResult(row: TerminalBbV2Row, completedAt = new Date().toISOString()): MathResult {
   const treeKey = makeTreeKey({ version: 2, source: 'terminal-bb-v2', row })
   const actionEvs = { call: row.callEv, fold: row.foldEv }
   const result: MathResult = {
@@ -53,14 +53,14 @@ export function terminalRowToMathResult(row: TerminalBbV2Row): MathResult {
       { action: 'fold', ev: row.foldEv, kind: 'exact', frequency: null },
     ],
     decisionNodes: [{ nodeKey: 'terminal-root', actionEvs, actionFrequencies: { call: null, fold: null } }],
-    completedAt: new Date().toISOString(),
+    completedAt,
   }
   validateMathResult(result)
   return result
 }
 
-export function terminalRowsToMathResults(rows: readonly TerminalBbV2Row[]): MathResult[] {
-  const results = rows.map(terminalRowToMathResult)
+export function terminalRowsToMathResults(rows: readonly TerminalBbV2Row[], completedAt = new Date().toISOString()): MathResult[] {
+  const results = rows.map(row => terminalRowToMathResult(row, completedAt))
   if (new Set(results.map(result => result.treeKey)).size !== results.length) throw Error('Duplicate terminal math tree keys')
   return results
 }

@@ -33,4 +33,11 @@ describe('terminal Math Engine adapter', () => {
     expect(results).toHaveLength(25)
     expect(new Set(results.map(result => result.treeKey)).size).toBe(25)
   })
+
+  it('keeps a reviewed batch timestamp deterministic when supplied', () => {
+    const rows = validateTerminalBbV2Batch(JSON.parse(readFileSync('public/terminal-bb-v2.json', 'utf8'))).rows.slice(0, 2)
+    const first = terminalRowsToMathResults(rows, '2026-12-14T00:00:00.000Z')
+    const second = terminalRowsToMathResults(rows, '2026-12-14T00:00:00.000Z')
+    expect(first).toEqual(second)
+  })
 })
