@@ -23,7 +23,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
-      - run: npm test -- --run --maxWorkers=1 --minWorkers=1
+      - run: npm test -- --maxWorkers=1
       - run: npm run audit:localization
       - run: npm run audit:preflop-pack
       - run: npm run audit:mtt-ev

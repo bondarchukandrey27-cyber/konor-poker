@@ -90,7 +90,7 @@ import {
   type MttSolverEvent,
   type MttSolverDecision,
 } from '@/lib/mttSolverClient'
-import { resolvePostflopChoice, PRIMARY_POSTFLOP_ACTIONS, type PrimaryPostflopAction } from '@/lib/postflopActionChoices'
+import { hasCompleteSolverEvs, resolvePricedPostflopChoice as resolvePostflopChoice, PRIMARY_POSTFLOP_ACTIONS, type PrimaryPostflopAction } from '@/lib/postflopActionChoices'
 import { buildSidePots, callAmount, settleSidePotsAtShowdown } from '@/lib/postflopBetting'
 import { chooseFallbackBotAction, completeFallbackBoard, fallbackActionFromSolver, fallbackBoard, playFallbackPostflop, postflopBehaviorScore, startFallbackPostflop, type FallbackPostflopHand } from '@/lib/mttPostflopFallback'
 import { assessActionEv, assessModelEv, assessStrategyFrequency, evHistoryFields, type EvHistoryFields } from '@/lib/strategyAssessment'
@@ -1466,6 +1466,8 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
     ) return
 
     const { decision: solverDecision, play } = solverSession
+    if (!exact || actualAction || !solverDecision.actions[selected] ||
+      !hasCompleteSolverEvs({ actions: solverDecision.node.actions, evs: solverDecision.action_evs })) return
     if (solverDecision.node.actions[selected]?.kind.toLowerCase() === 'fold') setBotRunning(false)
     const evAssessment = assessActionEv(solverDecision.action_evs, solverDecision.probabilities.map((p) => p / 100), selected, play.pot, exact)
     const assessment = evAssessment ?? assessStrategyFrequency(solverDecision.probabilities[selected] ?? 0, exact)
@@ -1476,7 +1478,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
     )
     const title = `${solverSession.spot?.heroPosition} vs ${solverSession.spot?.villainPosition} · ${play.street}`
 
-    setSolverSession((current) => current?.status === 'hero'
+    setSolverSession((current) => current === solverSession
       ? {
           ...current,
           status: 'verdict',
@@ -1513,6 +1515,8 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
       solverSession?.status !== 'hero' || !dynamic || !decision ||
       (!dynamic.sessionId && !solverSession.scripted) || !hand
     ) return
+    if (!exact || actualAction || !decision.actions[selected] ||
+      !hasCompleteSolverEvs({ actions: decision.actions, evs: decision.action_evs })) return
     if (decision.actions[selected]?.kind === 'fold') setBotRunning(false)
 
     const frequencyAssessment = assessStrategyFrequency((decision.frequencies[selected] ?? 0) * 100, exact)
@@ -1522,7 +1526,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
     const options = decision.actions.map((action) => dynamicActionLabel(action, t))
     const preview = previewSolverAction(dynamic.bets, decision, selected, actualAction)
     setSolverSession((current) => {
-      if (current?.status !== 'hero' || !current.dynamic?.step?.decision) return current
+      if (current !== solverSession || !current.dynamic?.step?.decision) return current
       let fallback = current.fallback
       if (current.scripted && fullHandScript &&
         !followsRecordedMttAction(current.scripted.events, current.scripted.nextIndex, decision.player, selected)) {
