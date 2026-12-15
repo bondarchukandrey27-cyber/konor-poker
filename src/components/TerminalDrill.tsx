@@ -32,13 +32,13 @@ export function TerminalDrill({ onActive }: { onActive: (active: boolean) => voi
     onActive(false)
   }}>{en ? 'Back to preflop' : 'До префлопу'}</button>
   if (!row) return <section><p>{en ? 'Training complete' : 'Тренування завершено'}</p>{back}</section>
-  return <section className="panel">
-    <strong>BB · {row.hero.slice(0,2).toUpperCase()}{row.hero.slice(2)} · {row.players}-max · {row.stack} BB</strong>
+  return <section className="panel club-drill">
+    <div className="club-drill-header"><strong>BB · {row.hero.slice(0,2).toUpperCase()}{row.hero.slice(2)} · {row.players}-max · {row.stack} BB</strong><span>{index+1}/{rows.length}</span></div>
     <p>{row.villain} {en ? 'shoves' : 'ол-ін'} {row.stack} BB · {en ? 'Pot' : 'Банк'} {row.pot} BB · BB ante 1</p>
-    {!answer ? <>
-      <button className="btn" onClick={() => setAnswer('fold')}>{en ? 'Fold' : 'Фолд'}</button>
-      <button className="btn btn--primary" onClick={() => setAnswer('call')}>{en ? 'Call' : 'Кол'} {row.call} BB</button>
-    </> : <div aria-live="polite">
+    {!answer ? <div className="actions decision-grid actions--row actions--count-2">
+      <button className="decision-button decision-button--fold" onClick={() => setAnswer('fold')}>{en ? 'Fold' : 'Фолд'}</button>
+      <button className="decision-button decision-button--call" onClick={() => setAnswer('call')}>{en ? 'Call' : 'Кол'} {row.call} BB</button>
+    </div> : <div aria-live="polite">
       <p>{answer === 'fold' ? '✓ ' : ''}{en ? 'Fold' : 'Фолд'} 0 BB · {answer === 'call' ? '✓ ' : ''}{en ? 'Call' : 'Кол'} {row.callEv.toFixed(4)} BB</p>
       <p>KONOR · {terminalReview(row, answer, en)}</p>
       <small>{en ? 'Returned' : 'Повернуто'} {row.returned} BB · {en ? 'Exact chipEV for this range' : 'Точний chipEV для цього діапазону'} ±{row.rounding.toFixed(6)} BB · {en ? 'No ICM' : 'Без ICM'}</small>

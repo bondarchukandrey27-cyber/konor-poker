@@ -16,3 +16,16 @@
 @keyframes xp-pop { from { opacity: 0; transform: translateY(8px) scale(.82); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @keyframes xp-fill { from { width: 0; } }
 @media (prefers-reduced-motion: reduce) { .gain { animation: none; } }
+
+.panel { color:#79e6ff; border-color:#3fafd080; background:linear-gradient(135deg,#0d2d43,#131f3b); }
+.gain { border-color:#55caff80; box-shadow:0 0 12px #29d8ff24; }
+.panel > small { color:#a4cfe4; }
+.track i { background:linear-gradient(90deg,#5274ff,#2de4ff); }
+
+.panel { color:#d5bd85; border-color:#786d52; background:#1b2d48; }
+.gain { border-color:#a39165; box-shadow:none; }
+.panel > small { color:#c9b88c; }
+.track i { background:#d5bd85; }
+
+.compact .track { writing-mode:horizontal-tb; transform:none; display:flex; align-items:flex-end; }
+.compact .track i { width:100%!important; height:var(--xp-fill,0%); animation:none; }

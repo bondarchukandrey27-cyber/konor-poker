@@ -5,6 +5,7 @@ on:
     branches:
       - 'codex/sharky-complete-ev'
       - 'codex/sharky-ev-completion'
+      - 'codex/chatgpt-club-v3-integrated'
   pull_request:
     branches:
       - 'codex/sharky-complete-ev'

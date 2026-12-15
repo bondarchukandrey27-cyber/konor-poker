@@ -111,3 +111,37 @@
 @media (prefers-reduced-motion: reduce) {
   .coach, .coachArt, .comment { animation: none !important; transition: none !important; }
 }
+
+/* Cyber art direction; the legacy vector remains the fallback layer. */
+.coach { --coach-accent: #5edcff; grid-template-columns: 70px minmax(0,1fr); gap: 10px; min-height: 90px; padding: 10px; margin-block: 8px; border: 1px solid #275678; border-radius: 15px; background: linear-gradient(125deg,#0b2037,#11132e 75%); box-shadow: inset 0 0 18px #29d8ff0b,0 4px 18px #0005; }
+.coach--green { --coach-accent: #48e5b3; border-color: #236c68; }
+.coach--yellow { --coach-accent: #ffcb75; border-color: #745b3d; }
+.coach--red { --coach-accent: #ff8a9e; border-color: #6d385c; }
+.portrait { width: 70px; height: 78px; border-color: #45b9ed; box-shadow: 0 0 10px #2acaff30; }
+.cyberPortrait { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.title { color: #effbff; letter-spacing: .10em; }
+.title span, .context, .evNote { color: #a1b5d0; }
+.comment { margin-top: 5px; color: #e4eefb; }
+.evPanel { border-color: #32506e; background: #080e20a8; }
+.evRow { grid-template-columns: minmax(0,1fr) minmax(42px,auto) minmax(63px,auto); }
+.evRowBest b { color: #54e0b5; }
+@media (min-width: 560px) { .coach { grid-template-columns: 86px minmax(0,1fr); } .portrait { width: 86px; height: 94px; } }
+@media (max-width: 370px) { .evRow { gap: 4px; font-size: .68rem; } }
+
+.coach { --coach-accent:#8db8ee; background:#1c2e49; border-color:#405776; box-shadow:none; }
+.coach--green { --coach-accent:#84b9a7; border-color:#52776b; }
+.coach--yellow { --coach-accent:#d5bd85; border-color:#827452; }
+.coach--red { --coach-accent:#ce8b9e; border-color:#805d73; }
+.portrait { border-color:#6681a4; box-shadow:none; }
+.evPanel { background:#15243c; border-color:#344d6c; }
+.evRowBest b { color:#84b9a7; }
+
+/* Compact club coach: expressions react to verdict, not hidden game state. */
+.coachArt { object-fit:cover; border-radius:9px; filter:none; }
+.coachDetails { margin-top:6px; font-size:.75rem; }
+.coachDetails summary,.evPanel summary { cursor:pointer; color:#b5c9e5; }
+.evPanel > summary { min-height:28px; display:flex; flex-wrap:wrap; align-items:center; margin:0; }
+.evPanel[open] > summary { margin-bottom:7px; }
+.coach { align-items:start; }
+.portrait { height:70px; }
+@media(prefers-reduced-motion:reduce){.coachArt{animation:none!important}}

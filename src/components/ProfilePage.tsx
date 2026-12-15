@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useLanguage } from '@/lib/i18n'
 import styles from './ProfilePage.module.css'
 import { TopNav } from './TopNav'
+import { clubPortraitUri } from '@/lib/clubPortrait'
 import { SeaCharacter } from './KonorCoach'
 import { careerStageForXp, rankRequirements, tournamentRecommendation } from '@/lib/playerProgress'
 import { challengesFor } from '@/lib/trainingChallenges'
@@ -25,7 +26,7 @@ interface Bucket {
 }
 interface ProfileResponse {
   profile: { display_name: string | null; username: string | null; avatar_url: string | null }
-  stats: Bucket & { accuracy: number | null; byPosition: Record<string, Bucket>; byStreet: Record<string, Bucket>; ratedDecisions: number; evLossBb: number; xp: number; rank: string; dailyDecisions?: number; weeklyCorrectDecisions?: number; ratingCounts: { green: number; yellow: number; red: number }; creatureCounts: { fish: number; octopus: number; dolphin: number; barracuda: number; shark: number }; archetype?: { name: string; decisions: number; aggression: number | null; participation: number | null } }
+  stats: Bucket & { accuracy: number | null; byPosition: Record<string, Bucket>; byStreet: Record<string, Bucket>; ratedDecisions: number; evLossBb: number; modelEvLossBb?: number; modelEvDecisions?: number; xp: number; rank: string; dailyDecisions?: number; weeklyCorrectDecisions?: number; ratingCounts: { green: number; yellow: number; red: number }; creatureCounts: { fish: number; octopus: number; dolphin: number; barracuda: number; shark: number }; archetype?: { name: string; decisions: number; aggression: number | null; participation: number | null } }
   tournaments?: { number: number; completedAt: string; hands: number; correct: number; wrong: number; evLossBb: number; handDetails: { id: string | number; date: string; correct: boolean | null; actions: unknown[] }[] }[]
 }
 
@@ -78,7 +79,7 @@ export function ProfilePage() {
       <TopNav active="profile" setupParams={new URLSearchParams()} />
       <section className="card">
         <div className={styles.profileHead}>
-          {data?.profile.avatar_url ? <img className={styles.avatar} src={data.profile.avatar_url} alt="" /> : <div className={`${styles.avatar} ${styles.avatarEmpty}`} aria-hidden>♠</div>}
+          {data?.profile.avatar_url ? <img className={styles.avatar} src={data.profile.avatar_url} alt="" /> : <img className={styles.avatar} src={clubPortraitUri('Hero')} alt="" />}
           <div>
             <h1>{data?.profile.display_name || t('Your profile')}</h1>
             {data?.profile.username && <p className="muted">@{data.profile.username}</p>}
@@ -86,9 +87,9 @@ export function ProfilePage() {
           </div>
         </div>
       </section>
-      <section className="card">
+      <details className="card club-tech"><summary>{language === 'ua' ? 'Про застосунок' : 'About the app'}</summary>
         <p className="muted">SHARKY {process.env.NEXT_PUBLIC_SHARKY_BUILD_COMMIT ?? 'local'} · {process.env.NEXT_PUBLIC_SHARKY_BUILD_DATE ?? 'local'} · Cloudflare Workers</p>
-      </section>
+      </details>
       {loading ? <section className="card"><p>{t('Loading history…')}</p></section>
         : error ? <section className="card"><p>{t(error)}</p></section>
           : !data ? <section className="card"><p>{t('No saved hands yet. Play a hand to start your statistics.')}</p></section>
@@ -98,6 +99,7 @@ export function ProfilePage() {
                 <div className={styles.stat}><strong>{data.stats.hands}</strong><span>{t('Played hands')}</span></div>
                 <div className={styles.stat}><strong>{data.stats.ratedDecisions}</strong><span>{t('Rated decisions')}</span></div>
                 <div className={styles.stat}><strong>{data.stats.evLossBb.toFixed(2)} BB</strong><span>{t('Verified EV loss')}</span></div>
+                <div className={styles.stat}><strong>{typeof data.stats.modelEvLossBb === 'number' && Number.isFinite(data.stats.modelEvLossBb) && (data.stats.modelEvDecisions ?? 0)>0 ? data.stats.modelEvLossBb.toFixed(2) + ' BB' : '—'}</strong><span>{language === 'ua' ? 'Оцінені втрати Model EV' : 'Estimated Model EV loss'} · {data.stats.modelEvDecisions ?? 0}</span></div>
               </section>
               <section className={`card ${styles.archetype}`}>
                 <h2>{t('Career progress')}</h2>
