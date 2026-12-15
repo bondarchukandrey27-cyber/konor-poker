@@ -131,11 +131,13 @@ export function continuationEv(hand: MultiwayPostflopHand, profiles: Profiles, s
     for (const step of hand.publicLine ?? []) {
       if (step.actor !== id) continue
       const observed = step.action
-      const likelihood = continuationPolicy(step.before, id, cards, board, profiles[id]).find(({ action }) =>
-        action.kind === observed.kind && (!('amountTo' in observed) ||
-          ('amountTo' in action && Math.abs(action.amountTo - observed.amountTo) < 1e-8)))
-      if (!likelihood) throw Error('Unmodelled action in public line')
-      weight *= likelihood.probability
+      const policy = continuationPolicy(step.before, id, cards, board, profiles[id])
+      const likelihood = policy.find(({ action }) => sameBettingAction(action, observed))
+      // An imported solver size may be outside the model's discrete menu.
+      // In that case condition on the observed aggression rather than
+      // inventing a probability for that specific size.
+      weight *= likelihood?.probability ?? policy.reduce((sum, { action, probability }) =>
+        sum + ('amountTo' in observed && 'amountTo' in action ? probability : 0), 0)
     }
     return weight
   }

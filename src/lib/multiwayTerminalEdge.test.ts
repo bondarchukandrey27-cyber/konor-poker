@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { multiwayLegalActions, playMultiwayPostflopAction, startMultiwayPostflop } from './multiwayPostflopFallback'
+import { multiwayLegalActions, startMultiwayPostflop } from './multiwayPostflopFallback'
 
 it('settles an all-in and folded-seat edge path with payouts', () => {
   const hand = startMultiwayPostflop({
@@ -27,8 +27,8 @@ it('settles the final actor after the only opponent has folded', () => {
     board: ['As','Kd','7c','2h','3s'], street: 'river', firstPlayer: 'SB',
     holeCards: { SB: ['Ah','Qh'], BB: ['Kc','Qc'] },
   })
-  const ended = playMultiwayPostflopAction(hand, { kind: 'check' })
-  expect(ended.terminal).toBe('uncontested')
-  expect(ended.payouts).toBeDefined()
-  expect(ended.betting.pot).toBe(0)
+  expect(hand.terminal).toBe('uncontested')
+  expect(hand.payouts?.payouts).toEqual({ SB: 6 })
+  expect(hand.betting.pot).toBe(0)
+  expect(multiwayLegalActions(hand)).toEqual([])
 })

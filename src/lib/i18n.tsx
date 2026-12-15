@@ -61,7 +61,7 @@ const ua: Record<string, string> = {
   'another legal line': 'інша дозволена лінія', 'this decision': 'поточній',
   'EV is unavailable for this decision.': 'EV для цього рішення недоступне.',
   'Decision EV': 'EV рішення', 'EV loss': 'Втрата EV', 'Best EV': 'Кращий EV', 'Your choice': 'Ваш вибір',
-  'Chip EV · BB (no ICM)': 'Chip EV · BB (без ICM)',
+  'Chip EV · BB (no ICM)': 'Chip EV · BB (без ICM)', 'Model EV': 'Модельний EV',
   'coach.ev.good': 'Чудово: дія {{action}} відрізняється від {{bestAction}} лише на {{loss}} BB chip EV.',
   'Personal Coach': 'Персональний тренер',
   'Training tournament · virtual opponents': 'Навчальний турнір · віртуальні суперники',

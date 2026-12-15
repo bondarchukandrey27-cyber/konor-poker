@@ -37,7 +37,7 @@ describe('multiway postflop fallback', () => {
   })
 
   it('settles a short-stack side pot using only eligible winners', () => {
-    let hand = startMultiwayPostflop({
+    const hand = startMultiwayPostflop({
       street: 'river',
       board: ['Qs', 'Jh', '2h', '4c', '5d'],
       firstPlayer: 'deep',
@@ -48,11 +48,8 @@ describe('multiway postflop fallback', () => {
       ],
       holeCards: { hero: ['As', 'Kd'], short: ['Ac', 'Kh'], deep: ['2c', '3c'] },
     })
-    // The first actor is already all-in; deep is the only live actor and can
-    // check through to showdown without inventing a further bet.
-    const check = multiwayLegalActions(hand).find((action) => action.kind === 'check')
-    expect(check).toBeDefined()
-    hand = playMultiwayPostflopAction(hand, check!)
+    // Deep has no opponent who can act and no pending call.
+    expect(multiwayLegalActions(hand)).toEqual([])
     expect(hand.terminal).toBe('showdown')
     expect(hand.payouts?.payouts.deep).toBeGreaterThan(0)
     expect(Object.values(hand.payouts?.payouts ?? {}).reduce((sum, value) => sum + value, 0)).toBeCloseTo(hand.payouts!.pots.reduce((sum, item) => sum + item.pot.amount, 0))

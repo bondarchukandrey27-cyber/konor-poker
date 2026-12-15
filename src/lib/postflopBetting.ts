@@ -4,6 +4,8 @@ export interface BettingSeat {
   id: string
   stack: number
   committed: number
+  /** Non-refundable ante chips included in committed and in the main pot. */
+  deadCommitted?: number
   streetCommitted: number
   folded?: boolean
   allIn?: boolean
@@ -62,14 +64,21 @@ import { determineMultiwayWinners } from './holdemEvaluator'
 /** Split total committed chips into the main pot and side pots. Folded seats
  * contribute to the amount but are never eligible to win it. */
 export function buildSidePots(state: Pick<BettingState, 'seats'>): SidePot[] {
-  const levels = [...new Set(state.seats.map((seat) => Math.max(0, seat.committed)).filter((amount) => amount > 0))].sort((a, b) => a - b)
+  const wagered = (seat: BettingSeat) => seat.committed - (seat.deadCommitted ?? 0)
+  const levels = [...new Set(state.seats.map(wagered).filter((amount) => amount > 0))].sort((a, b) => a - b)
   const pots: SidePot[] = []
   let previous = 0
   for (const cap of levels) {
-    const amount = state.seats.reduce((sum, seat) => sum + Math.max(0, Math.min(seat.committed, cap) - previous), 0)
-    const eligible = state.seats.filter((seat) => !seat.folded && seat.committed >= cap).map((seat) => seat.id)
+    const amount = state.seats.reduce((sum, seat) => sum + Math.max(0, Math.min(wagered(seat), cap) - previous), 0)
+    const eligible = state.seats.filter((seat) => !seat.folded && wagered(seat) >= cap).map((seat) => seat.id)
     if (amount > 0) pots.push({ amount, eligible, cap })
     previous = cap
+  }
+  const dead = state.seats.reduce((sum, seat) => sum + (seat.deadCommitted ?? 0), 0)
+  if (dead > 0) {
+    const active = state.seats.filter(seat => !seat.folded).map(seat => seat.id)
+    if (pots[0]?.eligible.length === active.length) pots[0].amount += dead
+    else pots.unshift({ cap: 0, amount: dead, eligible: active })
   }
   return pots
 }
@@ -301,11 +310,12 @@ export function advanceBettingStreet(state: BettingState): BettingState {
 
 /** Return chips above the second-highest total contribution after betting closes. */
 export function refundUncalledContribution(state: BettingState): BettingState {
-  const ranked = [...state.seats].sort((a, b) => b.committed - a.committed)
+  const wagered = (seat: BettingSeat) => seat.committed - (seat.deadCommitted ?? 0)
+  const ranked = [...state.seats].sort((a, b) => wagered(b) - wagered(a))
   const highest = ranked[0]
   const runnerUp = ranked[1]
   if (!highest || !runnerUp || highest.folded) return state
-  const excess = highest.committed - runnerUp.committed
+  const excess = wagered(highest) - wagered(runnerUp)
   if (excess <= 1e-9) return state
   const seats = state.seats.map((seat) => seat.id === highest.id
     ? { ...seat, committed: seat.committed - excess, streetCommitted: Math.max(0, seat.streetCommitted - excess), stack: seat.stack + excess }

@@ -86,6 +86,10 @@ export interface EvHistoryFields {
   selected_ev_bb?: number
   ev_loss_bb?: number
   ev_source?: string
+  ev_standard_errors_bb?: number[]
+  ev_gap_standard_error_bb?: number
+  ev_samples?: number
+  ev_effective_samples?: number
   solver_node_id?: string
 }
 

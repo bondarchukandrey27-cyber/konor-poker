@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - 'codex/sharky-complete-ev'
+      - 'codex/sharky-ev-completion'
   pull_request:
     branches:
       - 'codex/sharky-complete-ev'

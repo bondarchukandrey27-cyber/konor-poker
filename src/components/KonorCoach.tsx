@@ -33,7 +33,7 @@ export function KonorCoach({ message, personalAdvice, rating = 'unavailable', co
   evActions?: { label: string; ev: number; frequency?: number; selected: boolean; error?: number }[]
   evLoss?: number
   evUnavailable?: boolean
-  evSource?: 'all-in-equity' | 'preflop-full-hand-model'
+  evSource?: 'all-in-equity' | 'preflop-full-hand-model' | 'postflop-continuation-model'
   hidden?: boolean
 }) {
   if (hidden) return null
@@ -113,7 +113,7 @@ export function KonorCoach({ message, personalAdvice, rating = 'unavailable', co
             </div>
           })}
         </div>
-        <p className={styles.evNote}>{t('Chip EV · BB (no ICM)')}{evSource === 'all-in-equity' && <> · All-in EV · <a href="https://georgelipoker.com/data" target="_blank" rel="noreferrer">George Li, georgelipoker.com</a> (CC BY 4.0)</>}{evSource === 'preflop-full-hand-model' && <> · Model EV · Monte Carlo continuation</>}</p>
+        <p className={styles.evNote}>{t('Chip EV · BB (no ICM)')}{evSource === 'all-in-equity' && <> · All-in EV · <a href="https://georgelipoker.com/data" target="_blank" rel="noreferrer">George Li, georgelipoker.com</a> (CC BY 4.0)</>}{evSource === 'preflop-full-hand-model' && <> · Model EV · Monte Carlo continuation</>}{evSource === 'postflop-continuation-model' && <> · {t('Model EV')} · Monte Carlo</>}</p>
       </div>}
       {evUnavailable && <p className={styles.evNote}>{t('EV is unavailable for this decision.')}</p>}
     </div>

@@ -18,11 +18,14 @@ export interface UnifiedHandState {
 
 const positionOrder: Position[] = ['SB', 'BB', 'UTG', 'UTG1', 'UTG2', 'LJ', 'HJ', 'CO', 'BTN']
 
-function randomBoard(preflop: MttHandState, rng: Rng, count: 3 | 5): string[] {
+export function completeUnifiedBoard(preflop: MttHandState, rng: Rng, prefix: readonly string[] = []): string[] {
   const used = new Set(preflop.seats.flatMap(seat => seat.cards.map(card => `${card.rank}${card.suit}`)))
-  const deck = DECK.map(card => `${card.rank}${card.suit}`).filter(card => !used.has(card))
-  const board: string[] = []
-  for (let i = 0; i < count; i++) {
+  const fullDeck = DECK.map(card => `${card.rank}${card.suit}`)
+  if (prefix.length > 5 || new Set(prefix).size !== prefix.length ||
+    prefix.some(card => used.has(card) || !fullDeck.includes(card))) throw new Error('Invalid existing board')
+  const deck = fullDeck.filter(card => !used.has(card) && !prefix.includes(card))
+  const board = [...prefix]
+  while (board.length < 5) {
     if (!deck.length) throw new Error('No unseen cards remain for the board')
     const index = Math.min(deck.length - 1, Math.floor(rng() * deck.length))
     board.push(deck.splice(index, 1)[0])
@@ -47,6 +50,7 @@ export function transitionPreflopToPostflop(
   preflop: MttHandState,
   profiles: Readonly<Record<string, OpponentProfile>> = {},
   rng: Rng = Math.random,
+  boardPrefix: readonly string[] = [],
 ): UnifiedHandState {
   if (!preflop.ended || preflop.unsupportedReason ||
     (preflop.endReason !== 'preflop-complete' && preflop.endReason !== 'all-in')) {
@@ -59,11 +63,12 @@ export function transitionPreflopToPostflop(
   // street controls which cards are visible to decisions; retaining the
   // remaining cards avoids redealing or losing turn/river cards when the
   // existing postflop ledger advances streets.
-  const board = randomBoard(preflop, rng, 5)
+  const board = completeUnifiedBoard(preflop, rng, boardPrefix)
   const bettingSeats = preflop.seats.map(seat => ({
     id: seat.position,
     stack: seat.remainingStack,
     committed: seat.committed,
+    deadCommitted: seat.position === 'BB' ? Math.min(1, Math.max(0, seat.committed - seat.streetCommitted)) : 0,
     streetCommitted: 0,
     folded: seat.folded,
     allIn: seat.allIn,

@@ -52,6 +52,7 @@ function creditPayouts(state: BettingState, payouts: Record<string, number>): Be
     ...seat,
     stack: seat.stack + (payouts[seat.id] ?? 0),
     committed: 0,
+    deadCommitted: 0,
     streetCommitted: 0,
     allIn: false,
   }))
@@ -106,8 +107,11 @@ export function startMultiwayPostflop(input: MultiwayPostflopInput): MultiwayPos
   const ordered = start < 0
     ? betting.seats
     : betting.seats.slice(start).concat(betting.seats.slice(0, start))
-  const nextPlayer = ordered.find((seat) => !seat.folded && !seat.allIn && seat.stack > 0)?.id ?? null
-  if (!nextPlayer) {
+  const canAct = ordered.filter((seat) => !seat.folded && !seat.allIn && seat.stack > 0)
+  const nextPlayer = canAct[0]?.id ?? null
+  const loneSeatOwes = canAct.length === 1 && canAct[0].streetCommitted <
+    Math.max(...betting.seats.filter(seat => !seat.folded).map(seat => seat.streetCommitted)) - 1e-9
+  if (!nextPlayer || activeSeats(betting).length <= 1 || (canAct.length === 1 && !loneSeatOwes && board.length === 5)) {
     const result = settle(betting, board, holeCards)
     return { ...result, board, holeCards, nextPlayer: null }
   }
