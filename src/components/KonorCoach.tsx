@@ -21,7 +21,7 @@ export function SeaCharacter({ species, label }: { species: SeaRating; label?: s
 }
 
 /** SHARKY is an original, illustrated poker coach; expression changes preserve the same portrait. */
-export function KonorCoach({ message, personalAdvice, rating = 'unavailable', coachTier, position, street, action, frequency, evActions, evLoss, evUnavailable, evSource }: {
+export function KonorCoach({ message, personalAdvice, rating = 'unavailable', coachTier, position, street, action, frequency, evActions, evLoss, evUnavailable, evSource, hidden = false }: {
   message: string
   personalAdvice?: string | null
   rating?: CoachRating
@@ -30,11 +30,13 @@ export function KonorCoach({ message, personalAdvice, rating = 'unavailable', co
   street?: string
   action?: string
   frequency?: number
-  evActions?: { label: string; ev: number; frequency: number; selected: boolean }[]
+  evActions?: { label: string; ev: number; frequency?: number; selected: boolean; error?: number }[]
   evLoss?: number
   evUnavailable?: boolean
-  evSource?: 'all-in-equity'
+  evSource?: 'all-in-equity' | 'preflop-full-hand-model'
+  hidden?: boolean
 }) {
+  if (hidden) return null
   const { t } = useLanguage()
   const id = useId().replace(/:/g, '')
   const displayRating: CoachRating = coachTier
@@ -52,7 +54,7 @@ export function KonorCoach({ message, personalAdvice, rating = 'unavailable', co
           : (frequency ?? 0) >= 10 ? 'dolphin' : 'octopus')
 
   return <section className={`card ${styles.coach} ${styles[`coach--${displayRating}`]}`} aria-live="polite" key={`${position}-${street}-${action}-${displayRating}-${coachTier ?? ''}`}>
-    <div className={styles.portrait} aria-label="SHARKY poker coach portrait" role="img">
+    <div className={styles.portrait} aria-label={t('SHARKY poker coach portrait')} role="img">
       <svg className={`${styles.coachArt} ${styles[`mood--${mood}`]}`} viewBox="0 0 220 200" aria-hidden="true">
         <defs>
           <linearGradient id={`${id}-bg`} x2="1" y2="1"><stop stopColor="#213c55"/><stop offset=".55" stopColor="#15283d"/><stop offset="1" stopColor="#0b1725"/></linearGradient>
@@ -106,12 +108,12 @@ export function KonorCoach({ message, personalAdvice, rating = 'unavailable', co
             const rowClass = [styles.evRow, row.selected && styles.evRowChosen, best && styles.evRowBest].filter(Boolean).join(' ')
             return <div key={row.label} className={rowClass}>
               <span>{row.label}{row.selected ? <i>{t('Your choice')}</i> : null}{best ? <i>{t('Best EV')}</i> : null}</span>
-              <small>{row.frequency.toFixed(1)}%</small>
+              <small>{row.frequency === undefined ? '—' : `${row.frequency.toFixed(1)}%`}{row.error !== undefined ? ` ±${row.error.toFixed(2)}` : ''}</small>
               <b>{row.ev >= 0 ? '+' : ''}{row.ev.toFixed(2)} BB</b>
             </div>
           })}
         </div>
-        <p className={styles.evNote}>{t('Chip EV · BB (no ICM)')}{evSource === 'all-in-equity' && <> · All-in EV · <a href="https://georgelipoker.com/data" target="_blank" rel="noreferrer">George Li, georgelipoker.com</a> (CC BY 4.0)</>}</p>
+        <p className={styles.evNote}>{t('Chip EV · BB (no ICM)')}{evSource === 'all-in-equity' && <> · All-in EV · <a href="https://georgelipoker.com/data" target="_blank" rel="noreferrer">George Li, georgelipoker.com</a> (CC BY 4.0)</>}{evSource === 'preflop-full-hand-model' && <> · Model EV · Monte Carlo continuation</>}</p>
       </div>}
       {evUnavailable && <p className={styles.evNote}>{t('EV is unavailable for this decision.')}</p>}
     </div>

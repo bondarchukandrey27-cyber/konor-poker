@@ -1,9 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
-import { applyPostflopChoiceToLedger, choosePrimaryPostflopAction, resolvePostflopChoice } from './postflopActionChoices'
+import { applyPostflopChoiceToLedger, choosePrimaryPostflopAction, resolvePostflopChoice, resolvePricedPostflopChoice } from './postflopActionChoices'
 
 describe('primary postflop actions', () => {
+  it.each(['flop', 'turn', 'river'] as const)('exposes only a fully priced solver node on %s', (street) => {
+    const node = { actions: [{ kind: 'check' }, { kind: 'bet', amount_to: 5 }],
+      frequencies: [0.5, 0.5], street, pot: 10, bets: [0, 0] as const,
+      stacks: [20, 20] as const, heroPlayer: 0 as const, choice: 'check-call' as const }
+    expect(resolvePricedPostflopChoice(node).index).toBeNull()
+    expect(resolvePricedPostflopChoice({ ...node, evs: [3.4, NaN] }).index).toBeNull()
+    expect(resolvePricedPostflopChoice({ ...node, evs: [3.4, 3.5] }).index).toBe(0)
+  })
   it('uses only exact actions from the current solver node', () => {
     const actions = [{ kind: 'fold' }, { kind: 'call' }, { kind: 'raise' }, { kind: 'raise' }]
     const frequencies = [0.1, 0.2, 0.3, 0.4]

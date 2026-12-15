@@ -1,8 +1,10 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { BoardCards, HoleCards } from './HoleCards'
 import { KonorCoach, type SeaRating } from './KonorCoach'
+import { KonorAIAsk } from './KonorAIAsk'
 import { RangeGrid } from './RangeGrid'
 import { TableDiagram } from './TableDiagram'
 import {
@@ -12,6 +14,7 @@ import {
   playMttBotAction,
   replayRecordedMttBotAction,
   rewindMttHandBeforeRecordedActions,
+  mttAggressiveTarget,
   type MttHandSetup,
   type MttHandState,
   type MttActionRecord,
@@ -21,11 +24,15 @@ import {
 import { loadMttRanges, type MttRangeType } from '@/lib/mttRanges'
 import { PLAYER_COUNTS, POSITION_LABELS, positionsFor, type PlayerCount, type Position } from '@/lib/positions'
 import { resolveActions, type Action } from '@/lib/range'
-import { gradeIndex, type Grade } from '@/lib/trainer'
+import type { Grade } from '@/lib/trainer'
 import type { Stack } from '@/lib/scenarios'
 import { cardLabel, type Card } from '@/lib/cards'
 import { actionLabel } from '@/lib/fullHands'
 import { useLanguage } from '@/lib/i18n'
+import { readStoredXp, writeStoredXp, xpForDecision } from '@/lib/playerProgress'
+import { mergeCareerAchievementStats, newAchievementReward } from '@/lib/careerAchievements'
+import { recordChallengeDecision } from '@/lib/trainingChallenges'
+import { playPokerSound, triggerHaptic } from '@/lib/haptics'
 import {
   loadMttTournamentCatalog,
   nextTournamentCursor,
@@ -36,6 +43,7 @@ import {
   recordTournamentHand,
   readTournamentProgress,
   tournamentTotals,
+  tournamentHandCount,
   type TournamentProgress,
   tournamentStorageKey,
   type TournamentSelection,
@@ -44,10 +52,13 @@ import { summarizeTournament, achievementsFor } from '@/lib/tournamentAnalytics'
 import {
   loadMttFullHand,
   loadMttFullHandIndex,
+  loadMttFullHandPreflopEvIndex,
   followsRecordedMttAction,
   nextMttFullHandSolverStep,
   pickMttFullHand,
+  pickUnseenMttFullHandPreflopEvNode,
   type MttFullHandScript,
+  type MttFullHandPreflopEvIndex,
 } from '@/lib/mttFullHands'
 import {
   advanceSolverPlay,
@@ -60,6 +71,7 @@ import {
   type SolverActionOverride,
 } from '@/lib/solverPlay'
 import { getMttSolverNode } from '@/lib/solver'
+import { classifyPostflopTexture } from '@/lib/postflopTexture'
 import {
   prepareMttSolverHand,
   solverCardsForPosition,
@@ -78,21 +90,42 @@ import {
   type MttSolverEvent,
   type MttSolverDecision,
 } from '@/lib/mttSolverClient'
-import { resolvePostflopChoice, PRIMARY_POSTFLOP_ACTIONS, type PrimaryPostflopAction } from '@/lib/postflopActionChoices'
-import { callAmount } from '@/lib/postflopBetting'
-import { chooseFallbackBotAction, completeFallbackBoard, fallbackActionFromSolver, fallbackBoard, fallbackLegalActions, playFallbackPostflop, startFallbackPostflop, type FallbackPostflopHand } from '@/lib/mttPostflopFallback'
-import { assessActionEv, assessStrategyFrequency, evHistoryFields, type EvHistoryFields } from '@/lib/strategyAssessment'
-import { loadPreflopEquityTable, terminalMttPreflopEv, type PreflopEquityTable, type MttTerminalEv } from '@/lib/mttPreflopEv'
+import { hasCompleteSolverEvs, resolvePricedPostflopChoice as resolvePostflopChoice, PRIMARY_POSTFLOP_ACTIONS, type PrimaryPostflopAction } from '@/lib/postflopActionChoices'
+import { buildSidePots, callAmount, settleSidePotsAtShowdown } from '@/lib/postflopBetting'
+import { chooseFallbackBotAction, completeFallbackBoard, fallbackActionFromSolver, fallbackBoard, playFallbackPostflop, postflopBehaviorScore, startFallbackPostflop, type FallbackPostflopHand } from '@/lib/mttPostflopFallback'
+import { assessActionEv, assessModelEv, assessStrategyFrequency, evHistoryFields, type EvHistoryFields } from '@/lib/strategyAssessment'
+import { loadPreflopEquityTable, type PreflopEquityTable, type MttTerminalEv } from '@/lib/mttPreflopEv'
+import { resolvePricedPreflopEv } from '@/lib/mttPreflopEvGate'
+import { currentPreflopPrice, runPreflopModelEv, type PricedPreflopNode } from '@/lib/preflopModelWorkerClient'
+import type { PreflopModelResult } from '@/lib/preflopModelEv'
 import { botDelayMs, readBotSpeed, saveBotSpeed, type BotSpeed } from '@/lib/botPacing'
 import { mergePersonalEvents, personalDecisionFromAction, personalEventsFromHands, readPersonalStore, selectPersonalTip, writePersonalStore, type PersonalCoachStore } from '@/lib/personalCoach'
+import { evReadyPreflopSituations, loadPreflopTrainingPack, type PreflopTrainingPack } from '@/lib/preflopTrainingLibrary'
+import { classifyPreflopErrors, type PreflopTrainingSituation } from '@/lib/preflopTraining'
+import { matchesTrainingEvent, prioritizeForTrainingEvent } from '@/lib/preflopDifficulty'
+import { planImproved, recordAdaptiveEvent, unseenCorrectiveSituationIds, type AdaptivePreflopProgress, type AdaptivePreflopPlan } from '@/lib/adaptivePreflop'
+import { dealPreflopTrainingSituation, filterUnseenTrainingSituations, nextTrainingPackIndex, trainingCandidateCount } from '@/lib/preflopTrainingDeal'
+import { createOpponentPool, observeOpponent, opponentEffectiveSample, opponentNote, opponentStorageKey, resetOpponentMemory, type OpponentProfile } from '@/lib/intelligentOpponents'
+import { adaptPreflopRange, adaptiveRangeExplanation, type AdaptiveRangeMode } from '@/lib/adaptiveRanges'
+import { bossIdForTrainingMode, bossOpponents } from '@/lib/bossOpponents'
+import { modeStackOverrides, trainingModeRules } from '@/lib/trainingModes'
+import { postflopRangeWeights } from '@/lib/postflopRangeData'
+import { readTrainingEventProgress, trainingEvents, trainingWeekKey } from '@/lib/trainingEvents'
+import { XpGain } from './XpGain'
+import {
+  multiwayLegalActions,
+  playMultiwayPostflopAction,
+  startMultiwayPostflop,
+  type MultiwayPostflopHand,
+} from '@/lib/multiwayPostflopFallback'
 
 const STACKS: Stack[] = [5, 10, 20, 40, 100]
 
 interface Verdict {
-  ev?: MttTerminalEv
+  ev?: MttTerminalEv | PreflopModelResult
   decision: MttDecision
   action: Action
-  grade: Grade
+  grade: Grade | null
 }
 
 type SolverStatus = 'checking' | 'loading' | 'bot' | 'hero' | 'verdict' | 'fallback-verdict' | 'advancing' | 'complete' | 'unsupported'
@@ -150,6 +183,7 @@ interface SolverSession {
     winner?: Position | 'split'
   }
 }
+
 
 type SolverBets = { ip: number; oop: number }
 
@@ -325,11 +359,15 @@ function displayCard(text: string): Card {
   }
 }
 
-export function MttTrainer() {
+export type TrainingMode = 'academy' | 'career' | 'duel' | 'rush' | 'exam'
+
+export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
   const { t, language } = useLanguage()
-  const coachStrategyMessage = (tier: SeaRating | null, action: string, frequency: number, preferred: string, preferredFrequency: number, approximate = false) => {
+  const searchParams = useSearchParams()
+  const replayHandId = searchParams.get('replayHand')
+  const coachStrategyMessage = (tier: SeaRating | null, action: string, frequency: number, preferred: string, preferredFrequency: number, approximate = false, street = '') => {
     if (approximate) return t('The available strategy uses a nearby bet size. Your actual size changes the price to call, so compare its purpose rather than treating the displayed frequency as an exact score.')
-    if (!tier) return t('Consider the price of a call, your position, and which stronger and weaker hands would continue. This decision has no measured EV.')
+    if (!tier) return t('coach.noev.specific', { action, preferred: preferred || t('another legal line'), street: street || t('this decision') })
     const key = preferredFrequency > frequency + 0.05 ? `coach.${tier}.alternative` : `coach.${tier}`
     return t(key, { action, frequency: frequency.toFixed(1), preferred, preferredFrequency: preferredFrequency.toFixed(1) })
   }
@@ -338,46 +376,144 @@ export function MttTrainer() {
     const key = share <= 0.05 ? 'coach.ev.good' : share <= 0.15 ? 'coach.ev.close' : 'coach.ev.leak'
     return t(key, { action, bestAction, loss: loss.toFixed(2) })
   }
-  const [players, setPlayers] = useState<PlayerCount>(8)
+  // Modes share the same legal engine but start from distinct tournament
+  // constraints.  The stack profile is deliberately passed into the engine
+  // (rather than only changing labels) so every mode produces a different
+  // decision environment while preserving the supported 6/8-player seats.
+  const modeRules = trainingModeRules(mode)
+  const [players, setPlayers] = useState<PlayerCount>(modeRules.players)
   const [rangeType, setRangeType] = useState<MttRangeType>('gto')
   const [seat, setSeat] = useState<Position | 'random'>('random')
   const [ranges, setRanges] = useState<MttRangeSets>({})
   const [loadedRangeType, setLoadedRangeType] = useState<MttRangeType | null>(null)
   const [loading, setLoading] = useState(true)
+  const [showWelcome, setShowWelcome] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [hand, setHand] = useState<MttHandState | null>(null)
   const [handAnimationId, setHandAnimationId] = useState(0)
   const [verdict, setVerdict] = useState<Verdict | null>(null)
+  const [sessionXp, setSessionXp] = useState(0)
+  const [completedTournamentCount, setCompletedTournamentCount] = useState(0)
+  const [eventProgress, setEventProgress] = useState(0)
   const [equityTable, setEquityTable] = useState<PreflopEquityTable | null>(null)
+  const [pricedModelNode, setPricedModelNode] = useState<PricedPreflopNode | null>(null)
+  const [preflopModelLoading, setPreflopModelLoading] = useState(false)
+  const [preflopPack, setPreflopPack] = useState<PreflopTrainingPack | null>(null)
+  const [preflopPackState, setPreflopPackState] = useState<'loading' | 'ready' | 'unavailable'>('loading')
+  const [preflopEvIndex, setPreflopEvIndex] = useState<MttFullHandPreflopEvIndex | null>(null)
+  const [preflopSituation, setPreflopSituation] = useState<PreflopTrainingSituation | null>(null)
+  const [adaptivePlan, setAdaptivePlan] = useState<AdaptivePreflopPlan | null>(null)
+  const [adaptiveOutcome, setAdaptiveOutcome] = useState<'improved' | 'needs-more' | null>(null)
+  const [opponents, setOpponents] = useState<OpponentProfile[]>(() => createOpponentPool())
+  const [selectedOpponentPosition, setSelectedOpponentPosition] = useState<Position | null>(null)
+  const [adaptiveRangeMode, setAdaptiveRangeMode] = useState<AdaptiveRangeMode>('base')
+  const adaptiveProgressRef = useRef<AdaptivePreflopProgress>({ events: [], completedPlans: [] })
+  const adaptivePracticeEventsRef = useRef<AdaptivePreflopProgress['events']>([])
   useEffect(() => {
     let cancelled = false
     loadPreflopEquityTable().then((table) => { if (!cancelled) setEquityTable(table) }).catch(() => { /* EV remains unavailable. */ })
     return () => { cancelled = true }
   }, [])
+  useEffect(() => {
+    try {
+      setShowWelcome(window.localStorage.getItem('sharky-onboarding-v1') !== '1')
+      setSessionXp(readStoredXp(window.localStorage))
+      setSoundEnabled(window.localStorage.getItem('sharky-sound-enabled-v1') !== '0')
+      const storedTournaments = Number(window.localStorage.getItem('sharky-completed-tournaments-v1') ?? 0)
+      if (Number.isSafeInteger(storedTournaments) && storedTournaments >= 0) setCompletedTournamentCount(storedTournaments)
+    } catch { /* XP animation still works for this session. */ }
+  }, [])
+  useEffect(() => {
+    let cancelled = false
+    loadPreflopTrainingPack().then((pack) => { if (!cancelled) { setPreflopPack(pack); setPreflopPackState('ready') } }).catch(() => { if (!cancelled) setPreflopPackState('unavailable') })
+    return () => { cancelled = true }
+  }, [])
+  useEffect(() => {
+    let cancelled = false
+    loadMttFullHandPreflopEvIndex().then((index) => { if (!cancelled) setPreflopEvIndex(index) }).catch(() => { if (!cancelled) setPreflopEvIndex(null) })
+    return () => { cancelled = true }
+  }, [])
   const [solverSession, setSolverSession] = useState<SolverSession | null>(null)
+  const [multiwayPostflop, setMultiwayPostflop] = useState<MultiwayPostflopHand | null>(null)
+  const [postflopChartWeights, setPostflopChartWeights] = useState<Map<string, import('@/lib/range').ActionWeights> | null>(null)
   const [fullHandScript, setFullHandScript] = useState<MttFullHandScript | null>(null)
   const [tournamentSelection, setTournamentSelection] = useState<TournamentSelection | null>(null)
   const [completedTournament, setCompletedTournament] = useState<{ selection: TournamentSelection; progress: TournamentProgress } | null>(null)
   const [personalAdvice, setPersonalAdvice] = useState<string | null>(null)
+  const [aiCoachAnswer, setAiCoachAnswer] = useState<string | null>(null)
   const personalStoreRef = useRef<PersonalCoachStore>({ events: [], total: 0 })
   const personalUserRef = useRef('local')
   const personalHandIdRef = useRef('')
   const [scriptPreflopIndex, setScriptPreflopIndex] = useState(0)
   const [preflopReplay, setPreflopReplay] = useState<{ actions: MttActionRecord[]; index: number; initial?: boolean; target?: MttHandState } | null>(null)
   const [botSpeed, setBotSpeed] = useState<BotSpeed>('normal')
+  const [soundEnabled, setSoundEnabled] = useState(true)
   const botSpeedRef = useRef<BotSpeed>('normal')
+  const dealGenerationRef = useRef(0)
+  // PlayPage keeps MttTrainer mounted while the user switches modes. Reset
+  // the active hand and force a fresh deal so the new mode's constraints are
+  // applied immediately instead of only on a full page reload.
+  useEffect(() => {
+    dealGenerationRef.current += 1
+    setPlayers(modeRules.players)
+    setHand(null)
+    setVerdict(null)
+    setSolverSession(null)
+    setFullHandScript(null)
+    setTournamentSelection(null)
+    setPreflopSituation(null)
+    setPreflopReplay(null)
+    setMultiwayPostflop(null)
+    initialDealKeyRef.current = null
+  }, [mode])
+  useEffect(() => {
+    // Invalidate a deal started with the previous table size before the
+    // post-update deal effect runs.
+    dealGenerationRef.current += 1
+    initialDealKeyRef.current = null
+  }, [players])
   useEffect(() => { try { setBotSpeed(readBotSpeed(window.localStorage)) } catch { /* Keep normal speed. */ } }, [])
   useEffect(() => { try { window.localStorage.removeItem('sharky-mtt-opponent-notes-v1') } catch { /* Training works without browser storage. */ } }, [])
   useEffect(() => { botSpeedRef.current = botSpeed }, [botSpeed])
+  useEffect(() => {
+    const active = trainingEvents().find((event) => event.id === modeRules.eventId)
+      ?? trainingEvents().find((event) => event.active)
+    if (!active) return
+    try { setEventProgress(readTrainingEventProgress(window.localStorage, active.id, new Date(), active.target)) } catch { /* Continue without persistence. */ }
+  }, [mode])
   const [botRunning, setBotRunning] = useState(false)
   const savedHandRef = useRef<MttHandState | null>(null)
   const fullHandActionsRef = useRef<MttActionRecord[]>([])
+  const preflopPackLastIdRef = useRef<string | null>(null)
+  const preflopPackDealtRef = useRef<Set<string>>(new Set())
   const observedPersonalActionRef = useRef<string | null>(null)
+  const aiCoachRequestRef = useRef<string | null>(null)
   useEffect(() => {
     const telegram = (window as Window & { Telegram?: { WebApp?: { initData?: string; initDataUnsafe?: { user?: { id?: number } } } } }).Telegram?.WebApp
     const userId = telegram?.initData && telegram.initDataUnsafe?.user?.id ? String(telegram.initDataUnsafe.user.id) : 'local'
     personalUserRef.current = userId
+    try {
+      const cursorKey = `sharky-preflop-pack-cursor-v2:${userId}`
+      const lastKey = `sharky-preflop-pack-last-v2:${userId}`
+      const storedCursor = Number(window.localStorage.getItem(cursorKey))
+      preflopPackCursorRef.current = Number.isSafeInteger(storedCursor) && storedCursor >= 0 ? storedCursor : Math.floor(Math.random() * 10_000)
+      preflopPackLastIdRef.current = window.localStorage.getItem(lastKey)
+      const dealtRaw = window.localStorage.getItem(`sharky-preflop-pack-dealt-v1:${userId}`)
+      if (dealtRaw) {
+        const parsed = JSON.parse(dealtRaw)
+        if (Array.isArray(parsed)) preflopPackDealtRef.current = new Set(parsed.filter((id): id is string => typeof id === 'string'))
+      }
+    } catch { preflopPackCursorRef.current = Math.floor(Math.random() * 10_000) }
     try { personalStoreRef.current = readPersonalStore(window.localStorage, userId) } catch { /* Training works without browser storage. */ }
+    try {
+      const raw = window.localStorage.getItem(`sharky-adaptive-preflop-v1:${userId}`)
+      if (raw) {
+        const restored = JSON.parse(raw) as AdaptivePreflopProgress
+        adaptiveProgressRef.current = restored
+        if (restored.plan) setAdaptivePlan(restored.plan)
+      }
+    } catch { /* Adaptive progress starts empty if storage is unavailable. */ }
+    try { const raw = window.localStorage.getItem(opponentStorageKey(userId)); if (raw) setOpponents(JSON.parse(raw) as OpponentProfile[]) } catch { /* Keep stable defaults. */ }
     if (!telegram?.initData) return
     let cancelled = false
     fetch('/api/history?coach=1', { headers: { 'X-Telegram-Init-Data': telegram.initData } })
@@ -390,17 +526,58 @@ export function MttTrainer() {
       }).catch(() => { /* Local observations remain available. */ })
     return () => { cancelled = true }
   }, [])
+  const observedActionRef = useRef<string | null>(null)
+  useEffect(() => {
+    const record = hand?.actionHistory.at(-1)
+    if (!hand || !record || record.position === hand.hero || observedActionRef.current === `${personalHandIdRef.current}:${hand.actionHistory.length}`) return
+    observedActionRef.current = `${personalHandIdRef.current}:${hand.actionHistory.length}`
+    setOpponents((current) => {
+      const index = hand.seats.findIndex((seat) => seat.position === record.position)
+      if (index < 0) return current
+      const profile = current[index % current.length]
+      const next = current.map((item) => item.id === profile.id ? observeOpponent(item, { opponentId: item.id, userId: personalUserRef.current, tournamentKey: activeTournamentKeyRef.current ?? 'training', position: record.position, action: record.action, scenario: record.scenario, opportunity: true, source: preflopSituation ? 'training' : 'natural', at: Date.now() }) : item)
+      try { window.localStorage.setItem(opponentStorageKey(personalUserRef.current), JSON.stringify(next)) } catch { /* Continue in memory. */ }
+      return next
+    })
+  }, [hand, preflopSituation])
+  useEffect(() => {
+    if (!completedTournament) return
+    setOpponents((current) => current.map(resetOpponentMemory))
+  }, [completedTournament])
   const tournamentCursorRef = useRef(new Map<string, number>())
   const activeTournamentKeyRef = useRef<string | null>(null)
   const advancingHandRef = useRef(false)
   const dynamicSolvePromisesRef = useRef(new WeakMap<object, ReturnType<typeof solveMttPostflop>>())
   const activeDynamicSolvesRef = useRef(new Set<object>())
 
+  // Static exported postflop nodes contain the complete combo strategy. Keep
+  // that exact node available for a RangeGrid; dynamic Rust sessions expose
+  // only the dealt combo and therefore must not be expanded into a fake chart.
+  useEffect(() => {
+    const line = solverSession?.play?.line
+    if (!line || solverSession?.dynamic) { setPostflopChartWeights(null); return }
+    let cancelled = false
+    void getMttSolverNode(line).then((node) => {
+      if (!cancelled) setPostflopChartWeights(node ? postflopRangeWeights(node) : null)
+    }).catch(() => { if (!cancelled) setPostflopChartWeights(null) })
+    return () => { cancelled = true }
+  }, [solverSession?.play?.line, solverSession?.dynamic])
+
   const setup: MttHandSetup = useMemo(() => ({
     players,
     rangeType,
+    stacks: modeStackOverrides(mode, players),
     seat: seat === 'random' ? undefined : seat,
-  }), [players, rangeType, seat])
+    // The live table may continue legal multiway preflop branches.  Solver
+    // and batch generators keep their default heads-up-only safety gate.
+    allowMultiway: true,
+    opponents: Object.fromEntries(positionsFor(players).filter((position) => position !== (seat === 'random' ? undefined : seat)).map((position, index) => {
+      const profile = opponents[index % opponents.length]
+      const bossId = bossIdForTrainingMode(mode)
+      const unlocked = bossOpponents(sessionXp, completedTournamentCount).find((boss) => boss.id === bossId)?.unlocked ?? false
+      return [position, index === 0 && unlocked ? { ...profile, bossId } : profile]
+    })),
+  }), [players, rangeType, seat, opponents, mode, sessionXp, completedTournamentCount])
 
   useEffect(() => {
     let cancelled = false
@@ -426,41 +603,192 @@ export function MttTrainer() {
       })
       .catch((err: Error) => {
         if (cancelled) return
-        setError(err.message)
+        setError(replayHandId ? (language === 'en' ? 'Could not replay this saved hand.' : 'Не вдалося відтворити цю збережену роздачу.') : err.message)
         setLoading(false)
       })
 
     return () => {
       cancelled = true
     }
-  }, [rangeType])
+  }, [rangeType, replayHandId, language])
 
   const deal = useCallback(async (advance = false) => {
     if (STACKS.some((stack) => !ranges[stack])) return
+    const generation = dealGenerationRef.current
+    const stillCurrent = () => generation === dealGenerationRef.current
 
     try {
       personalHandIdRef.current = crypto.randomUUID()
       setPersonalAdvice(null)
+      setAiCoachAnswer(null)
+      setSelectedOpponentPosition(null)
+      setMultiwayPostflop(null)
+      setPreflopSituation(null)
+      preflopPackBoundHandRef.current = null
       setFullHandScript(null)
       setScriptPreflopIndex(0)
       setPreflopReplay(null)
+      if (replayHandId && !advance) {
+        try {
+          const script = await loadMttFullHand(replayHandId)
+          if (!stillCurrent()) return
+          setTournamentSelection(null)
+          setFullHandScript(script)
+          fullHandActionsRef.current = []
+          setHandAnimationId((id) => id + 1)
+          const firstState = script.preflop.decisions[0]?.state ?? script.preflop.completed
+          const initialActions = firstState.actionHistory.filter((item) => item.position !== firstState.hero)
+          if (initialActions.length && botSpeedRef.current !== 'skip') {
+            setHand(rewindMttHandBeforeRecordedActions(firstState))
+            setPreflopReplay({ actions: initialActions, index: 0, initial: true, target: firstState })
+          } else setHand(firstState)
+          setVerdict(null)
+          setSolverSession(null)
+          setError(null)
+          savedHandRef.current = null
+          return
+        } catch {
+          setError(t('Could not replay this saved hand.'))
+          return
+        }
+      }
+      // The 10k training catalogue currently contains chart-only rows. When
+      // no row has verified EV yet, deal the separately indexed exact
+      // terminal Full Hand nodes instead of presenting an unpriced decision.
+      // Each node is persisted per user so a reload cannot repeat a completed
+      // mathematical spot.
+      const compatibleExactIndex = preflopEvIndex
+        ? { ...preflopEvIndex, nodes: preflopEvIndex.nodes.filter((node) => node.players === players && (seat === 'random' || node.hero === seat)) }
+        : null
+      if (mode === 'academy' && (!preflopPack || evReadyPreflopSituations(preflopPack).length === 0) && compatibleExactIndex?.nodes.length) {
+        let consumed = new Set<string>()
+        try {
+          const raw = window.localStorage.getItem(`sharky-full-hand-ev-dealt-v1:${personalUserRef.current}`)
+          const parsed = raw ? JSON.parse(raw) : []
+          if (Array.isArray(parsed)) consumed = new Set(parsed.filter((value): value is string => typeof value === 'string'))
+        } catch { /* Continue with an in-memory archive cursor. */ }
+        const skipped = new Set<string>()
+        const start = Math.floor(Math.random() * Math.max(1, compatibleExactIndex.nodes.length))
+        for (let offset = 0; offset < compatibleExactIndex.nodes.length; offset += 1) {
+          const node = pickUnseenMttFullHandPreflopEvNode(compatibleExactIndex, new Set([...consumed, ...skipped]), start + offset)
+          if (!node) break
+          const nodeKey = `${node.handId}:${node.decisionIndex}`
+          try {
+            const script = await loadMttFullHand(node.handId)
+            const exact = script.preflop.decisions[node.decisionIndex]
+            if (!exact?.ev || exact.ev.source !== 'terminal-all-in-equity') { skipped.add(nodeKey); continue }
+            if (!stillCurrent()) return
+            consumed.add(nodeKey)
+            try { window.localStorage.setItem(`sharky-full-hand-ev-dealt-v1:${personalUserRef.current}`, JSON.stringify([...consumed])) } catch { /* Keep the archive available in memory. */ }
+            setTournamentSelection(null)
+            setFullHandScript(script)
+            fullHandActionsRef.current = []
+            setScriptPreflopIndex(node.decisionIndex)
+            setHandAnimationId((id) => id + 1)
+            setHand(exact.state)
+            setVerdict(null)
+            setSolverSession(null)
+            setError(null)
+            savedHandRef.current = null
+            return
+          } catch { skipped.add(nodeKey) /* Skip a malformed archive node and try the next one. */ }
+        }
+        setError(language === 'en' ? 'All verified preflop EV spots have been completed.' : 'Усі перевірені префлоп-ситуації з EV вже пройдено.')
+        return
+      }
+      if (mode === 'academy' && (!preflopPack || evReadyPreflopSituations(preflopPack).length === 0) && preflopEvIndex && !compatibleExactIndex?.nodes.length) {
+        setError(language === 'en' ? 'No verified EV spot matches this table size and seat.' : 'Немає перевіреної EV-ситуації для цього столу та позиції.')
+        return
+      }
+      // The verified 10k pack contains tournament spots for 6/8/9-max.
+      // Duel must use the live heads-up engine instead of silently importing
+      // a multiway spot whose positions and seat count cannot match BTN/BB.
+      if (rangeType === 'gto' && preflopPack && mode !== 'duel') {
+        const correctiveRequested = Boolean(adaptivePlan?.similarSituationIds.length)
+        const plannedIds = adaptivePlan ? unseenCorrectiveSituationIds(adaptivePlan, preflopPack.situations, preflopPackDealtRef.current) : []
+        const planned = plannedIds.length ? preflopPack.situations.filter((item) => plannedIds.includes(item.id)) : []
+        if (correctiveRequested && planned.length === 0) {
+          setError(t('The corrective training situation could not be dealt without changing its chart or cards.'))
+          return
+        }
+        const eventId = modeRules.eventId ?? trainingEvents().find((event) => event.active)?.id
+        const pool = planned.length ? planned : prioritizeForTrainingEvent(filterUnseenTrainingSituations(preflopPack.situations, preflopPackDealtRef.current), eventId)
+        if (!planned.length && pool.length === 0) {
+          setError(t('All available preflop situations have already been completed. Start a new training cycle to review them again.'))
+          return
+        }
+        // Try a small deterministic window of pack entries. A single hard-to-deal
+        // combination must not silently eject the user back to the old random catalog.
+        // Sample a wider deterministic window so the large verified pack is
+        // actually visible in play even when several entries are hard to deal
+        // with the current range/seat combination. Corrective plans stay
+        // strict: they must use their assigned situation only.
+        // Corrective practice must not fail because the first assigned entry is
+        // hard to deal for the current random card order. Try every assigned
+        // situation (up to the plan size) before reporting that the plan cannot
+        // be dealt; ordinary play keeps its bounded window for responsiveness.
+        const candidates = trainingCandidateCount(planned.length, pool.length)
+        for (let candidateIndex = 0; candidateIndex < candidates; candidateIndex++) {
+          const cursor = preflopPackCursorRef.current++
+          let selected = pool[nextTrainingPackIndex(cursor, pool.length, planned.length > 0)]
+          if (selected && !planned.length && selected.id === preflopPackLastIdRef.current && pool.length > 1) {
+            selected = pool[nextTrainingPackIndex(cursor + 1, pool.length, false)]
+          }
+          const training = selected ? dealPreflopTrainingSituation(selected, ranges, Math.random, planned.length ? 3000 : 120) : null
+          if (!training) continue
+          setTournamentSelection(null)
+          setHandAnimationId((id) => id + 1)
+          setHand(training.hand)
+          setVerdict(null)
+          setSolverSession(null)
+          setError(null)
+          savedHandRef.current = null
+          preflopPackLastIdRef.current = selected.id
+          // Corrective situations also come from the unseen set. Mark every
+          // successfully dealt spot immediately so a reload or abandoned
+          // corrective series cannot silently return the same strategic spot.
+          preflopPackDealtRef.current.add(selected.id)
+          try {
+            window.localStorage.setItem(`sharky-preflop-pack-cursor-v2:${personalUserRef.current}`, String(preflopPackCursorRef.current))
+            window.localStorage.setItem(`sharky-preflop-pack-last-v2:${personalUserRef.current}`, selected.id)
+            window.localStorage.setItem(`sharky-preflop-pack-dealt-v1:${personalUserRef.current}`, JSON.stringify([...preflopPackDealtRef.current]))
+          } catch { /* Training remains available without browser storage. */ }
+          return
+        }
+        if (planned.length) {
+          setError(t('The corrective training situation could not be dealt without changing its chart or cards.'))
+          return
+        }
+      }
       if (rangeType === 'gto') {
         try {
           const catalog = await loadMttTournamentCatalog()
+          if (!stillCurrent()) return
           const key = tournamentKey(players, seat)
           let stored = tournamentCursorRef.current.get(key) ?? 0
+          let completedStored = false
           if (!tournamentCursorRef.current.has(key)) {
             try { stored = readTournamentCursor(window.localStorage, key) } catch { /* Continue in memory. */ }
+            try { completedStored = window.localStorage.getItem(`sharky-mtt-completed-v1:${key}`) === String(stored) } catch { /* Continue in memory. */ }
           }
-          const cursor = advance && activeTournamentKeyRef.current === key
+          const cursor = (advance && activeTournamentKeyRef.current === key) || completedStored
             ? nextTournamentCursor(catalog, key, stored)
             : stored
-          const selected = selectTournamentHand(catalog, players, seat, cursor)
+          // Each mode has a real training focus. Career follows the rotating event;
+          // the other modes pin a compatible catalog slice instead of only changing
+          // the label in the UI.
+          const modeEvent = modeRules.eventId
+          const activeEventId = modeEvent ?? trainingEvents().find((event) => event.active)?.id
+          const selected = selectTournamentHand(catalog, players, seat, cursor, activeEventId)
           if (selected) {
             const script = await loadMttFullHand(selected.handId)
+            if (!stillCurrent()) return
             tournamentCursorRef.current.set(key, selected.cursor)
             activeTournamentKeyRef.current = key
-            try { window.localStorage.setItem(tournamentStorageKey(key), String(selected.cursor)) } catch { /* Training still works without local storage. */ }
+            try {
+              window.localStorage.setItem(tournamentStorageKey(key), String(selected.cursor))
+              window.localStorage.removeItem(`sharky-mtt-completed-v1:${key}`)
+            } catch { /* Training still works without local storage. */ }
             setTournamentSelection(selected)
             setFullHandScript(script)
             fullHandActionsRef.current = []
@@ -477,17 +805,27 @@ export function MttTrainer() {
             savedHandRef.current = null
             return
           }
+          const catalogCount = tournamentHandCount(catalog, key, activeEventId)
+          // Heads-up Duel intentionally has no exported 50-hand tournament
+          // deck yet; it must fall through to the live engine rather than
+          // presenting an incorrect "deck complete" error for count=0.
+          if (catalogCount > 0 && cursor >= catalogCount) {
+            setError(t('This training tournament deck is complete. Start a new tournament cycle to review these hands again.'))
+            return
+          }
         } catch {
           // Keep the existing saved-hand selection available if the optional tournament catalog cannot load.
         }
         try {
           const index = await loadMttFullHandIndex()
+          if (!stillCurrent()) return
           const chosen = pickMttFullHand(index, {
             players,
             ...(seat === 'random' ? {} : { hero: seat }),
           })
           if (chosen) {
             const script = await loadMttFullHand(chosen.id)
+            if (!stillCurrent()) return
             activeTournamentKeyRef.current = null
             setTournamentSelection(null)
             setFullHandScript(script)
@@ -524,13 +862,18 @@ export function MttTrainer() {
       setHand(null)
       setError(err instanceof Error ? err.message : 'Could not generate a hand.')
     }
-  }, [ranges, setup, rangeType, players, seat])
+  }, [ranges, setup, rangeType, players, seat, preflopPack, preflopEvIndex, adaptivePlan, t, replayHandId, mode, language])
+
+  const initialDealKeyRef = useRef<string | null>(null)
 
   useEffect(() => {
     if (!loading && loadedRangeType === rangeType && !error && Object.keys(ranges).length === 5) {
+      const key = `${mode}:${players}:${rangeType}:${loadedRangeType}:${preflopPack ? 'pack' : 'catalog'}:${preflopEvIndex?.nodes.length ?? 0}:${Object.keys(ranges).sort().join(',')}`
+      if (initialDealKeyRef.current === key) return
+      initialDealKeyRef.current = key
       deal(false)
     }
-  }, [loading, loadedRangeType, rangeType, error, ranges, deal])
+  }, [loading, loadedRangeType, rangeType, error, ranges, preflopPack, preflopEvIndex, deal, mode, players])
 
   useEffect(() => {
     if (!botRunning || !hand || hand.ended) {
@@ -555,6 +898,65 @@ export function MttTrainer() {
     return () => window.clearTimeout(timer)
   }, [botRunning, hand, botSpeed, setup, ranges])
 
+  // Multiway preflop branches do not have a verified heads-up Solver node,
+  // but they can still continue through a fully legal postflop fallback.
+  // Start that session after preflop completion instead of finalizing the
+  // hand immediately.  The mathematical status remains explicitly
+  // educational/no-EV; the betting ledger and showdown evaluator stay exact.
+  useEffect(() => {
+    if (!hand?.ended || hand.validFlop || multiwayPostflop) return
+    if (hand.endReason !== 'preflop-complete' && hand.endReason !== 'all-in') return
+    const active = hand.seats.filter((seat) => seat.enteredPot && !seat.folded)
+    if (active.length < 3) return
+    const flop = (dealMttPostflopFlop(hand) ?? []).map(cardLabel)
+    const blocked = hand.seats.flatMap((seat) => seat.cards.map((card) => `${card.rank}${card.suit}`))
+    const board = completeFallbackBoard(flop, blocked)
+    const first = active.find((seat) => !seat.allIn)?.position ?? active[0]?.position
+    if (!first) return
+    try {
+      setMultiwayPostflop(startMultiwayPostflop({
+        street: 'flop',
+        board,
+        firstPlayer: first,
+        seats: hand.seats.map((seat) => ({
+          id: seat.position,
+          stack: seat.remainingStack,
+          committed: seat.committed,
+          streetCommitted: 0,
+          folded: seat.folded,
+          allIn: seat.allIn,
+        })),
+        holeCards: Object.fromEntries(hand.seats.map((seat) => [seat.position, seat.cards.map((card) => `${card.rank}${card.suit}`)])),
+      }))
+    } catch {
+      // If a malformed deal ever reaches this boundary, preserve the normal
+      // hand-completion path rather than blocking the table.
+      setMultiwayPostflop(null)
+    }
+  }, [hand, multiwayPostflop])
+
+  useEffect(() => {
+    if (!multiwayPostflop || multiwayPostflop.terminal || !hand || multiwayPostflop.nextPlayer === hand.hero) return
+    const timer = window.setTimeout(() => {
+      setMultiwayPostflop((current) => {
+        if (!current || current.terminal || !current.nextPlayer || current.nextPlayer === hand.hero) return current
+        const legal = multiwayLegalActions(current)
+        const profile = setup.opponents?.[current.nextPlayer as Position]
+        const seat = current.betting.seats.find((item) => item.id === current.nextPlayer)
+        const due = seat ? Math.max(0, Math.max(...current.betting.seats.map((item) => item.streetCommitted)) - seat.streetCommitted) : 0
+        const score = postflopBehaviorScore(profile, current.betting.street, { stack: seat?.stack, pot: current.betting.pot, facingBet: due })
+        const action = score >= 0.12
+          ? legal.find((item) => item.kind === 'raise' || item.kind === 'bet' || item.kind === 'allin')
+            ?? legal.find((item) => item.kind === 'call' || item.kind === 'check')
+          : legal.find((item) => item.kind === 'check')
+            ?? legal.find((item) => item.kind === 'call')
+            ?? legal.find((item) => item.kind === 'fold')
+        return action ? playMultiwayPostflopAction(current, action) : current
+      })
+    }, botDelayMs(botSpeed))
+    return () => window.clearTimeout(timer)
+  }, [multiwayPostflop, hand, setup, botSpeed])
+
   // A completed heads-up MTT preflop hand may continue through the one
   // postflop spot currently present in the Rust export.
   useEffect(() => {
@@ -576,14 +978,14 @@ export function MttTrainer() {
         setSolverSession({
           status: 'unsupported',
           actions: [],
-          message: 'This hand is not a heads-up postflop spot with MTT ranges available.',
+          message: t('This hand is not a heads-up postflop spot with MTT ranges available.'),
         })
         return
       }
       setSolverSession({
         status: 'loading',
         actions: [],
-        message: 'Building an experimental postflop strategy for this MTT hand…',
+        message: t('Building an experimental postflop strategy for this MTT hand…'),
         dynamic: {
           request,
           flop: flop.map((card) => `${card.rank}${card.suit}`),
@@ -701,7 +1103,7 @@ export function MttTrainer() {
           ? {
               ...current,
               status: 'unsupported',
-              message: err instanceof Error ? err.message : 'This solver line is unavailable.',
+              message: t('This solver line is unavailable.'),
             }
           : current)
       }
@@ -812,7 +1214,7 @@ export function MttTrainer() {
     const timer = window.setTimeout(() => {
       setSolverSession((current) => {
         if (current?.status !== 'bot' || current.fallback !== fallback || !current.dynamic) return current
-        const action = chooseFallbackBotAction(fallback)
+        const action = chooseFallbackBotAction(fallback, setup.opponents?.[current.dynamic.villainPosition])
         const next = playFallbackPostflop(fallback, bot, action)
         const winner = fullHandScript?.postflop.result?.winner
         const showdownWinner = winner === 'split' ? 'split'
@@ -826,7 +1228,7 @@ export function MttTrainer() {
       })
     }, botDelayMs(botSpeed))
     return () => window.clearTimeout(timer)
-  }, [solverSession, botSpeed, fullHandScript])
+  }, [solverSession, botSpeed, fullHandScript, setup])
 
   useEffect(() => {
     if (solverSession?.status !== 'bot' || !solverSession.scripted || !solverSession.dynamic) return
@@ -867,6 +1269,28 @@ export function MttTrainer() {
     () => hand ? getMttHeroDecision(hand, setup, ranges) : null,
     [hand, setup, ranges],
   )
+
+  const preflopPackBoundHandRef = useRef<string | null>(null)
+  const preflopPackCursorRef = useRef(0)
+  useEffect(() => {
+    if (!preflopPack || !hand || !decision || preflopPackBoundHandRef.current === personalHandIdRef.current) return
+    const evReadySituations = evReadyPreflopSituations(preflopPack)
+    if (evReadySituations.length === 0) {
+      // The source pack currently contains chart-only rows. Do not bind one
+      // to a live hand and make it look like a numerically evaluated spot.
+      setPreflopSituation(null)
+      preflopPackBoundHandRef.current = personalHandIdRef.current
+      return
+    }
+    const stack = STACKS.reduce((best, candidate) => Math.abs(candidate - hand.seats[hand.toAct ?? 0].remainingStack) < Math.abs(best - hand.seats[hand.toAct ?? 0].remainingStack) ? candidate : best, STACKS[0])
+    const exact = evReadySituations.filter((item) => item.stack === stack && item.hero === decision.position && item.scenario === decision.scenario && item.hand === hand.seats[hand.toAct ?? 0].hand)
+    const compatible = exact.length ? exact : evReadySituations.filter((item) => item.stack === stack && item.hero === decision.position && item.scenario === decision.scenario)
+    const candidate = compatible.length ? compatible[preflopPackCursorRef.current++ % compatible.length] : undefined
+    if (candidate) {
+      preflopPackBoundHandRef.current = personalHandIdRef.current
+      setPreflopSituation(candidate)
+    }
+  }, [preflopPack, hand, decision])
 
   const hero = hand?.seats.find((s) => s.position === hand.hero)
 
@@ -964,26 +1388,57 @@ export function MttTrainer() {
       })
   }, [hand, hero, rangeType, players, solverSession, fullHandScript, tournamentSelection])
 
-  const answer = useCallback((action: Action) => {
+  const preflopModelResult = currentPreflopPrice(pricedModelNode, hand, setup, ranges)
+  const answer = useCallback((action: Action, raiseTarget?: number) => {
     if (!hand || !decision || verdict) return
+    const exactEv = resolvePricedPreflopEv(fullHandScript, hand, setup, ranges, decision, equityTable)
+    const modelAlternatives = preflopModelResult?.alternatives ?? []
+    const modelIndex = modelAlternatives.findIndex((item) => item.action === action)
+    const actionIndex = exactEv ? exactEv.actions.indexOf(action) : modelIndex
+    if ((!exactEv && !preflopModelResult) || actionIndex < 0) return
+    if (!exactEv && action === 'raise' && raiseTarget !== undefined && raiseTarget !== modelAlternatives[modelIndex].amountTo) return
+    const modelEvs = modelAlternatives.map((item) => item.evBb)
+    const evAssessment = exactEv
+      ? assessActionEv(exactEv.action_evs, exactEv.frequencies, actionIndex, exactEv.pot)
+      : assessModelEv(modelEvs, actionIndex, Math.max(0.01, hand.pot), modelAlternatives.map((item) => item.standardErrorBb))
+    if (!evAssessment) return
+    triggerHaptic(action === 'fold' ? 'warning' : 'light')
+    playPokerSound(action === 'fold' ? 'warning' : 'action')
     if (action === 'fold') setBotRunning(false)
 
+    const strategyAvailable = decision.strategyAvailable !== false
     const weights = decision.weights
-    const ev = equityTable ? terminalMttPreflopEv(hand, setup, ranges, decision, equityTable) ?? undefined : undefined
-    const evAssessment = ev ? assessActionEv(ev.action_evs, ev.frequencies, ev.actions.indexOf(action), ev.pot) : null
-    const grade = evAssessment?.grade ?? gradeIndex([weights.raise * 100, weights.call * 100, weights.fold * 100], action === 'raise' ? 0 : action === 'call' ? 1 : 2)
+    const grade = evAssessment.grade
+    if (strategyAvailable && preflopPack && preflopSituation) {
+      const progress = recordAdaptiveEvent(adaptiveProgressRef.current, { situationId: preflopSituation.id, scenario: decision.scenario, position: decision.position, hand: hero?.hand ?? preflopSituation.hand, action, frequency: weights[action], exact: true }, preflopPack.situations)
+      adaptiveProgressRef.current = progress
+      if (progress.plan) {
+        if (!adaptivePlan || adaptivePlan.patternKey !== progress.plan.patternKey) {
+          setAdaptivePlan(progress.plan)
+          adaptivePracticeEventsRef.current = []
+          setAdaptiveOutcome(null)
+        } else {
+          const practice = [...adaptivePracticeEventsRef.current, { situationId: preflopSituation.id, scenario: decision.scenario, position: decision.position, hand: hero?.hand ?? preflopSituation.hand, action, frequency: weights[action], exact: true }].slice(-12)
+          adaptivePracticeEventsRef.current = practice
+          if (practice.length >= 6) setAdaptiveOutcome(planImproved(adaptivePlan, practice) ? 'improved' : 'needs-more')
+        }
+      }
+      try { window.localStorage.setItem(`sharky-adaptive-preflop-v1:${personalUserRef.current}`, JSON.stringify(progress)) } catch { /* Continue without persistence. */ }
+    }
 
     if (fullHandScript) {
       try {
-        const next = applyMttHeroActionStep(hand, setup, ranges, action, grade)
+        const next = applyMttHeroActionStep(hand, setup, ranges, action, grade, raiseTarget)
         const chosenAction = next.actionHistory.at(-1)
-        if (chosenAction && ev) Object.assign(chosenAction, evHistoryFields(ev.action_evs, ev.frequencies, ev.actions.indexOf(action), ev.pot, ev.source), { solver_node_id: ev.node_key })
+        if (chosenAction && exactEv) Object.assign(chosenAction, evHistoryFields(exactEv.action_evs, exactEv.frequencies, actionIndex, exactEv.pot, exactEv.source), { solver_node_id: exactEv.node_key })
+        if (chosenAction && !exactEv && preflopModelResult) Object.assign(chosenAction, { action_evs: modelEvs, selected_action: actionIndex, decision_pot_bb: Math.max(0.01, hand.pot), best_ev_bb: Math.max(...modelEvs), selected_ev_bb: modelEvs[actionIndex], ev_loss_bb: evAssessment.loss, ev_source: preflopModelResult.source })
         if (chosenAction) {
+          Object.assign(chosenAction, { street: 'preflop', scenario: decision.scenario, grade, strategy_frequency: strategyAvailable ? weights[action] : undefined, preflop_error_categories: strategyAvailable ? classifyPreflopErrors({ scenario: decision.scenario, hero: decision.position, actionWeights: weights }) : [] })
           Object.assign(chosenAction, { personal_coach_event_id: `${personalHandIdRef.current}:preflop:${fullHandActionsRef.current.length}` })
           fullHandActionsRef.current.push(chosenAction)
         }
         setHand(next)
-        setVerdict({ decision, action, grade, ev })
+        setVerdict({ decision, action, grade, ev: exactEv ?? preflopModelResult ?? undefined })
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Could not record this action.')
       }
@@ -991,16 +1446,17 @@ export function MttTrainer() {
     }
 
     try {
-      const next = applyMttHeroActionStep(hand, setup, ranges, action, grade)
+      const next = applyMttHeroActionStep(hand, setup, ranges, action, grade, raiseTarget)
       const chosenAction = next.actionHistory.at(-1)
-      if (chosenAction) Object.assign(chosenAction, { personal_coach_event_id: `${personalHandIdRef.current}:preflop:${next.actionHistory.filter((item) => item.position === next.hero).length - 1}` })
-      if (chosenAction && ev) Object.assign(chosenAction, evHistoryFields(ev.action_evs, ev.frequencies, ev.actions.indexOf(action), ev.pot, ev.source), { solver_node_id: ev.node_key })
+      if (chosenAction) Object.assign(chosenAction, { street: 'preflop', scenario: decision.scenario, grade, strategy_frequency: weights[action], preflop_error_categories: classifyPreflopErrors({ scenario: decision.scenario, hero: decision.position, actionWeights: weights }), personal_coach_event_id: `${personalHandIdRef.current}:preflop:${next.actionHistory.filter((item) => item.position === next.hero).length - 1}` })
+      if (chosenAction && exactEv) Object.assign(chosenAction, evHistoryFields(exactEv.action_evs, exactEv.frequencies, actionIndex, exactEv.pot, exactEv.source), { solver_node_id: exactEv.node_key })
+      if (chosenAction && !exactEv && preflopModelResult) Object.assign(chosenAction, { action_evs: modelEvs, selected_action: actionIndex, decision_pot_bb: Math.max(0.01, hand.pot), best_ev_bb: Math.max(...modelEvs), selected_ev_bb: modelEvs[actionIndex], ev_loss_bb: evAssessment.loss, ev_source: preflopModelResult.source })
       setHand(next)
-      setVerdict({ decision, action, grade, ev })
+      setVerdict({ decision, action, grade, ev: exactEv ?? preflopModelResult ?? undefined })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not apply action.')
     }
-  }, [hand, decision, verdict, setup, ranges, fullHandScript, equityTable])
+  }, [hand, decision, verdict, setup, ranges, fullHandScript, equityTable, preflopModelResult, preflopPack, preflopSituation, hero, adaptivePlan])
 
   const answerSolver = useCallback((selected: number, actualAction?: SolverActionOverride, exact = true) => {
     if (
@@ -1010,6 +1466,8 @@ export function MttTrainer() {
     ) return
 
     const { decision: solverDecision, play } = solverSession
+    if (!exact || actualAction || !solverDecision.actions[selected] ||
+      !hasCompleteSolverEvs({ actions: solverDecision.node.actions, evs: solverDecision.action_evs })) return
     if (solverDecision.node.actions[selected]?.kind.toLowerCase() === 'fold') setBotRunning(false)
     const evAssessment = assessActionEv(solverDecision.action_evs, solverDecision.probabilities.map((p) => p / 100), selected, play.pot, exact)
     const assessment = evAssessment ?? assessStrategyFrequency(solverDecision.probabilities[selected] ?? 0, exact)
@@ -1020,7 +1478,7 @@ export function MttTrainer() {
     )
     const title = `${solverSession.spot?.heroPosition} vs ${solverSession.spot?.villainPosition} · ${play.street}`
 
-    setSolverSession((current) => current?.status === 'hero'
+    setSolverSession((current) => current === solverSession
       ? {
           ...current,
           status: 'verdict',
@@ -1049,12 +1507,16 @@ export function MttTrainer() {
   }, [solverSession])
 
   const answerDynamicSolver = useCallback((selected: number, actualAction?: SolverActionOverride, exact = true) => {
+    triggerHaptic(actualAction?.kind === 'fold' ? 'warning' : 'light')
+    playPokerSound(actualAction?.kind === 'fold' ? 'warning' : actualAction?.kind === 'allin' ? 'street' : 'action')
     const dynamic = solverSession?.dynamic
     const decision = dynamic?.step?.decision
     if (
       solverSession?.status !== 'hero' || !dynamic || !decision ||
-      (!dynamic.sessionId && !solverSession.scripted)
+      (!dynamic.sessionId && !solverSession.scripted) || !hand
     ) return
+    if (!exact || actualAction || !decision.actions[selected] ||
+      !hasCompleteSolverEvs({ actions: decision.actions, evs: decision.action_evs })) return
     if (decision.actions[selected]?.kind === 'fold') setBotRunning(false)
 
     const frequencyAssessment = assessStrategyFrequency((decision.frequencies[selected] ?? 0) * 100, exact)
@@ -1064,13 +1526,14 @@ export function MttTrainer() {
     const options = decision.actions.map((action) => dynamicActionLabel(action, t))
     const preview = previewSolverAction(dynamic.bets, decision, selected, actualAction)
     setSolverSession((current) => {
-      if (current?.status !== 'hero' || !current.dynamic?.step?.decision) return current
+      if (current !== solverSession || !current.dynamic?.step?.decision) return current
       let fallback = current.fallback
       if (current.scripted && fullHandScript &&
         !followsRecordedMttAction(current.scripted.events, current.scripted.nextIndex, decision.player, selected)) {
         const starting = startFallbackPostflop({ street: decision.street as 'flop' | 'turn' | 'river',
           pot: decision.pot, bets: [current.dynamic.bets.oop, current.dynamic.bets.ip],
-          stacks: decision.stacks, heroPlayer: decision.player, board: fullHandScript.board })
+          stacks: decision.stacks, heroPlayer: decision.player, board: fullHandScript.board,
+          holeCards: [current.dynamic.heroPosition, current.dynamic.villainPosition].map((position) => hand.seats.find((seat) => seat.position === position)?.cards.map((card) => `${card.rank}${card.suit}`) ?? []) as [string[], string[]] })
         const solverAction = decision.actions[selected]
         const action = solverAction && fallbackActionFromSolver(starting, solverAction.kind, solverAction.amount_to)
         if (!action) return current
@@ -1113,78 +1576,6 @@ export function MttTrainer() {
     })
   }, [solverSession, fullHandScript])
 
-  const answerLegalWithoutSolverSize = useCallback((kind: string, amountTo?: number) => {
-    if (solverSession?.status !== 'hero' || !hand) return
-    const currentStreet = solverSession.dynamic?.step?.decision?.street ?? solverSession.play?.street ?? 'flop'
-    const title = `${hand.hero} · ${currentStreet}`
-    setSolverSession((current) => {
-      if (current?.status !== 'hero') return current
-      const heroPlayer: 0 | 1 = current.dynamic ? current.dynamic.heroIsOop ? 0 : 1 : hand.hero === 'BB' ? 0 : 1
-      const bets = current.dynamic?.bets ?? current.play?.bets ?? { oop: 0, ip: 0 }
-      const side: 'oop' | 'ip' = heroPlayer === 0 ? 'oop' : 'ip'
-      const available = current.dynamic?.stacks[heroPlayer] ?? Math.max(0,
-        (hand.seats.find((seat) => seat.position === hand.hero)?.remainingStack ?? 0) - (current.play?.invested[side] ?? 0))
-      const villainPosition = current.dynamic?.villainPosition ?? current.spot?.villainPosition ?? hand.seats.find((seat) => seat.position !== hand.hero && seat.enteredPot && !seat.folded)?.position ?? 'BB'
-      const stacks: [number, number] = current.dynamic?.stacks ?? [0, 1].map((player) => {
-        const position = player === heroPlayer ? hand.hero : villainPosition
-        const seat = hand.seats.find((item) => item.position === position)
-        const invested = current.play?.invested[player === 0 ? 'oop' : 'ip'] ?? 0
-        return Math.max(0, (seat?.remainingStack ?? 0) - invested)
-      }) as [number, number]
-      stacks[heroPlayer] = current.dynamic?.stacks[heroPlayer] ?? available
-      const board = fullHandScript?.board ?? current.spot?.board ?? current.dynamic?.board ?? current.dynamic?.flop ?? []
-      const blocked = hand.seats.flatMap((seat) => seat.cards.map((card) => `${card.rank}${card.suit}`))
-      const fallback = startFallbackPostflop({ street: currentStreet as 'flop' | 'turn' | 'river',
-        pot: current.dynamic?.pot ?? current.play?.pot ?? hand.pot, bets: [bets.oop, bets.ip], stacks,
-        heroPlayer, board: completeFallbackBoard(board, blocked) })
-      const action = fallbackLegalActions(fallback, heroPlayer).find((candidate) => candidate.kind === kind &&
-        (!('amountTo' in candidate) || amountTo === undefined || Math.abs(candidate.amountTo - amountTo) < 1e-6))
-      if (!action) return current
-      const next = playFallbackPostflop(fallback, heroPlayer, action)
-      const baseDynamic = current.dynamic ?? { flop: board.slice(0, 3), bets, pot: fallback.betting.pot, stacks,
-        heroPosition: hand.hero, villainPosition, heroIsOop: heroPlayer === 0 }
-      const winner = fullHandScript?.postflop.result?.winner
-      const showdownWinner = winner === 'split' ? 'split'
-        : winner === 'hero' ? baseDynamic.heroPosition
-          : winner === 'villain' ? baseDynamic.villainPosition : undefined
-      return {
-        ...current, dynamic: displayFallbackHand(baseDynamic, next, showdownWinner), fallback: next,
-        scripted: undefined, play: undefined, decision: undefined, status: 'fallback-verdict', verdict: undefined,
-        actions: [...current.actions, {
-          personal_coach_event_id: `${personalHandIdRef.current}:postflop:${current.actions.length}`,
-          action_kind: kind, street: currentStreet, title,
-          selected: 'amountTo' in action ? `${kind} to ${action.amountTo.toFixed(1)} BB` : kind,
-          expected: '', grade: null, probabilities: [], options: [],
-        }],
-        message: undefined,
-      }
-    })
-  }, [solverSession, hand, fullHandScript])
-
-  const answerFallbackAction = useCallback((choice: PrimaryPostflopAction) => {
-    setSolverSession((current) => {
-      if (current?.status !== 'hero' || !current.fallback || !current.dynamic) return current
-      const fallback = current.fallback
-      const actions = fallbackLegalActions(fallback, fallback.heroPlayer)
-      const action = actions.find((item) => choice === 'fold' ? item.kind === 'fold'
-        : choice === 'check-call' ? item.kind === 'check' || item.kind === 'call'
-          : item.kind === 'bet' || item.kind === 'raise') ?? (choice === 'bet-raise' ? actions.find((item) => item.kind === 'allin') : undefined)
-      if (!action) return current
-      const next = playFallbackPostflop(fallback, fallback.heroPlayer, action)
-      return { ...current, fallback: next, dynamic: displayFallbackHand(current.dynamic, next,
-        fullHandScript?.postflop.result?.winner === 'split' ? 'split'
-          : fullHandScript?.postflop.result?.winner === 'hero' ? current.dynamic.heroPosition
-            : fullHandScript?.postflop.result?.winner === 'villain' ? current.dynamic.villainPosition : undefined),
-        status: 'fallback-verdict', actions: [...current.actions, {
-          personal_coach_event_id: `${personalHandIdRef.current}:postflop:${current.actions.length}`,
-          action_kind: action.kind, street: fallback.betting.street,
-          title: `${current.dynamic.heroPosition} · ${fallback.betting.street}`,
-          selected: 'amountTo' in action ? `${action.kind} to ${action.amountTo.toFixed(1)} BB` : action.kind,
-          expected: '', grade: null, probabilities: [], options: [],
-        }] }
-    })
-  }, [fullHandScript])
-
   const continueSolver = useCallback(() => {
     const dynamic = solverSession?.dynamic
     if (solverSession?.status === 'fallback-verdict' && solverSession.fallback) {
@@ -1201,7 +1592,7 @@ export function MttTrainer() {
             status: current.fallback.terminal ? 'complete'
               : current.fallback.nextPlayer === current.fallback.heroPlayer ? 'hero' : 'bot',
             dynamic: displayFallbackHand(current.dynamic, current.fallback,
-              fullHandScript?.postflop.result?.winner === 'split' ? 'split'
+              current.fallback.showdownWinner === 'hero' ? current.dynamic.heroPosition : current.fallback.showdownWinner === 'villain' ? current.dynamic.villainPosition : current.fallback.showdownWinner === 'split' ? 'split' : fullHandScript?.postflop.result?.winner === 'split' ? 'split'
                 : fullHandScript?.postflop.result?.winner === 'hero' ? current.dynamic.heroPosition
                   : fullHandScript?.postflop.result?.winner === 'villain' ? current.dynamic.villainPosition : undefined),
             scripted: undefined, verdict: undefined,
@@ -1273,6 +1664,31 @@ export function MttTrainer() {
   const finalizeCurrentHand = useCallback(() => {
     if (advancingHandRef.current) return
     advancingHandRef.current = true
+    const latestAction = [...fullHandActionsRef.current, ...(solverSession?.actions ?? [])].at(-1)
+    const latestGrade = latestAction?.grade ?? null
+    const handXp = xpForDecision(latestGrade, latestAction?.ev_loss_bb, latestAction?.strategy_frequency)
+    const challengeReward = recordChallengeDecision(window.localStorage, new Date(), latestGrade, latestAction && 'street' in latestAction ? latestAction.street : 'preflop')
+    setSessionXp((value) => {
+      const next = value + handXp + challengeReward.rewardXp
+      writeStoredXp(window.localStorage, next)
+      return next
+    })
+    const activeEvent = trainingEvents().find((event) => event.id === modeRules.eventId)
+      ?? trainingEvents().find((event) => event.active)
+    const eventSpot = preflopSituation ?? (verdict?.decision ? { scenario: verdict.decision.scenario, hero: verdict.decision.position, stack: verdict.decision.effectiveStack } : null)
+    if (activeEvent && eventSpot && matchesTrainingEvent(eventSpot, activeEvent.id)) {
+      const week = trainingWeekKey()
+      setEventProgress((value) => {
+        const next = Math.min(activeEvent.target, value + 1)
+        if (value < activeEvent.target && next === activeEvent.target) setSessionXp((xp) => {
+          const total = xp + activeEvent.rewardXp
+          writeStoredXp(window.localStorage, total)
+          return total
+        })
+        try { window.localStorage.setItem(`sharky-event-progress-v1:${activeEvent.id}:${week}`, String(next)) } catch { /* Event remains available in memory. */ }
+        return next
+      })
+    }
     if (tournamentSelection) {
       const grades = [...fullHandActionsRef.current, ...(solverSession?.actions ?? [])].map((item) => item.grade)
       const result = hand?.endReason === 'hero-fold' || solverSession?.actions.at(-1)?.action_kind === 'fold'
@@ -1288,12 +1704,42 @@ export function MttTrainer() {
       try { progress = recordTournamentHand(window.localStorage, tournamentSelection, grades, result, { evLossBb, decisions: decisionRecords }) }
       catch { progress = readTournamentProgress({ getItem: () => null }, tournamentSelection) }
       if (tournamentSelection.handNumber === tournamentSelection.handCount) {
+        try { window.localStorage.setItem(`sharky-mtt-completed-v1:${tournamentKey(players, seat)}`, String(tournamentSelection.cursor)) } catch { /* Continue without browser storage. */ }
+        const summary = summarizeTournament(progress)
+        const achievementStats = {
+          hands: summary.played,
+          decisions: summary.correct + summary.partial + summary.wrong,
+          correctDecisions: summary.correct,
+          completedTournaments: completedTournamentCount + 1,
+          byStreet: Object.fromEntries(Object.entries(summary.byStreet).map(([street, value]) => [street, { decisions: value.decisions, correctDecisions: value.correct }])) as Record<string, { decisions: number; correctDecisions: number }>,
+        }
+        let previouslyEarned: string[] = []
+        let previousAchievementStats = { hands: 0, decisions: 0, correctDecisions: 0, completedTournaments: 0, byStreet: {} as Record<string, { decisions: number; correctDecisions: number }> }
+        try {
+          const stored = JSON.parse(window.localStorage.getItem('sharky-career-achievements-v1') ?? '[]')
+          previouslyEarned = Array.isArray(stored) ? stored.filter((id): id is string => typeof id === 'string') : []
+          const storedStats = JSON.parse(window.localStorage.getItem('sharky-career-achievement-stats-v1') ?? 'null')
+          if (storedStats && typeof storedStats === 'object') previousAchievementStats = storedStats
+        } catch { previouslyEarned = []; previousAchievementStats = { hands: 0, decisions: 0, correctDecisions: 0, completedTournaments: 0, byStreet: {} } }
+        const cumulativeAchievementStats = mergeCareerAchievementStats(previousAchievementStats, achievementStats)
+        const reward = newAchievementReward(cumulativeAchievementStats, previouslyEarned)
+        if (reward.ids.length > 0) {
+          try { window.localStorage.setItem('sharky-career-achievements-v1', JSON.stringify([...new Set([...previouslyEarned, ...reward.ids])])) } catch { /* Keep the reward in memory. */ }
+          setSessionXp((xp) => { const total = xp + reward.xp; writeStoredXp(window.localStorage, total); return total })
+        }
+        try { window.localStorage.setItem('sharky-career-achievement-stats-v1', JSON.stringify(cumulativeAchievementStats)) } catch { /* Keep cumulative progress in memory. */ }
         setCompletedTournament({ selection: tournamentSelection, progress })
+        setCompletedTournamentCount((count) => {
+          const next = count + 1
+          try { window.localStorage.setItem('sharky-completed-tournaments-v1', String(next)) } catch { /* Keep the current session progress. */ }
+          return next
+        })
         return
       }
+      try { window.localStorage.setItem(`sharky-mtt-completed-v1:${tournamentKey(players, seat)}`, String(tournamentSelection.cursor)) } catch { /* Continue without browser storage. */ }
     }
     void deal(true).finally(() => { advancingHandRef.current = false })
-  }, [tournamentSelection, solverSession, hand, deal])
+  }, [tournamentSelection, solverSession, hand, deal, completedTournamentCount])
 
   const continueHand = useCallback(() => {
     if (!hand) return
@@ -1334,10 +1780,17 @@ export function MttTrainer() {
           status: 'complete',
           actions: [],
           message: result
-            ? `All-in before the flop · ${result.winner === 'split' ? 'Split pot' : result.winner === 'hero' ? 'Hero wins' : 'Opponent wins'} · ${result.heroHand} vs ${result.villainHand}`
-            : 'All-in before the flop · result unavailable.',
+            ? language === 'ua'
+              ? `Олл-ін префлоп · ${result.winner === 'split' ? 'банк поділено' : result.winner === 'hero' ? 'герой перемагає' : 'суперник перемагає'} · ${result.heroHand} проти ${result.villainHand}`
+              : `All-in before the flop · ${result.winner === 'split' ? 'Split pot' : result.winner === 'hero' ? 'Hero wins' : 'Opponent wins'} · ${result.heroHand} vs ${result.villainHand}`
+            : t('All-in before the flop · result unavailable.'),
           dynamic: {
             flop: fullHandScript.board.slice(0, 3),
+            // A preflop all-in is already terminal: expose the complete
+            // runout and its actual street so the table cannot render a
+            // river label with only three board cards.
+            board: fullHandScript.board,
+            currentStreet: 'river',
             step: {
               events: [{ type: 'deal', street: 'river', card: fullHandScript.board.at(-1) ?? '', board: fullHandScript.board }],
               decision: null,
@@ -1383,7 +1836,7 @@ export function MttTrainer() {
           villainPosition: fullHandScript.villain,
           heroIsOop: heroPlayer === 0,
         },
-        message: 'Precomputed MTT solver strategy',
+        message: t('Precomputed MTT solver strategy'),
       })
       return
     }
@@ -1391,6 +1844,13 @@ export function MttTrainer() {
     if (hand.ended) {
       setBotRunning(false)
       setVerdict(null)
+
+      // Multiway settlement remains available in the engine, but the current
+      // UI must not hand Hero an unpriced fallback branch. Until verified EV
+      // rows exist for every legal multiway action, finish the preflop shell
+      // rather than exposing an action without mathematical evaluation.
+      const needsMultiwayPostflop = false
+      if (needsMultiwayPostflop && (!multiwayPostflop || !multiwayPostflop.terminal)) return
 
       if (
         hand.validFlop &&
@@ -1421,7 +1881,7 @@ export function MttTrainer() {
     } else {
       setBotRunning(true)
     }
-  }, [hand, botSpeed, setup, ranges, solverSession, fullHandScript, verdict, scriptPreflopIndex, preflopReplay, finalizeCurrentHand])
+  }, [hand, botSpeed, setup, ranges, solverSession, fullHandScript, verdict, scriptPreflopIndex, preflopReplay, finalizeCurrentHand, multiwayPostflop])
 
   useEffect(() => {
     if (!preflopReplay || !hand || !fullHandScript) return
@@ -1533,10 +1993,29 @@ export function MttTrainer() {
         .map((s) => [s.position, s.lastAction!]),
     ) as Partial<Record<Position, string>>
   }, [hand])
+  const opponentSeatNames = useMemo(() => {
+    if (!hand) return undefined
+    const map: Partial<Record<Position, string>> = {}
+    hand.seats.filter((seat) => seat.position !== hand.hero).forEach((seat, index) => { map[seat.position] = opponents[index % opponents.length]?.nickname })
+    map[hand.hero] = t('You')
+    return map
+  }, [hand, opponents, t])
+  const selectedOpponent = selectedOpponentPosition ? opponents[hand ? Math.max(0, hand.seats.filter((seat) => seat.position !== hand.hero).findIndex((seat) => seat.position === selectedOpponentPosition)) % opponents.length : 0] : null
+  const adaptiveSnapshot = useMemo(() => {
+    if (!selectedOpponent || !decision) return null
+    const scenario = decision.scenario === 'open' ? 'open-vs-blinds' : decision.scenario === 'vs-3bet' ? 'three-bet' : 'bb-defense'
+    return adaptPreflopRange(resolveActions(decision.entry.range), selectedOpponent, { scenario, heroPosition: decision.position, villainPosition: selectedOpponentPosition ?? decision.villain ?? 'BB', stack: decision.effectiveStack })
+  }, [selectedOpponent, decision, selectedOpponentPosition])
 
   const chartWeights = useMemo(
-    () => verdict ? resolveActions(verdict.decision.entry.range) : null,
-    [verdict],
+    () => {
+      if (preflopSituation) {
+        const entry = ranges[preflopSituation.stack as Stack]?.find((item) => item.id === preflopSituation.chartId)
+        if (entry) return resolveActions(entry.range)
+      }
+      return verdict ? resolveActions(verdict.decision.entry.range) : null
+    },
+    [preflopSituation, ranges, verdict],
   )
 
   const participants = hand?.seats.filter((s) => s.enteredPot && !s.folded).length ?? 0
@@ -1550,7 +2029,7 @@ export function MttTrainer() {
     ? (solverSession.dynamic.board ?? solverSession.dynamic.step?.decision?.board ?? solverSession.dynamic.step?.events.reduce(
         (board, event) => event.type === 'deal' ? event.board : board,
         solverSession.dynamic.flop,
-      ) ?? solverSession.dynamic.flop).map(displayCard)
+      ) ?? solverSession.dynamic.flop).slice(0, ({ flop: 3, turn: 4, river: 5 } as Record<string, number>)[solverSession.dynamic.currentStreet ?? 'flop'] ?? 3).map(displayCard)
     : solverSession?.play
       ? solverSession.play.board.slice(
         0,
@@ -1561,6 +2040,7 @@ export function MttTrainer() {
             : solverSession.play.street === 'turn' ? 4 : 5,
       ).map(displayCard)
       : []
+  const shownBoardTexture = useMemo(() => classifyPostflopTexture(shownBoard.map(cardLabel)), [shownBoard])
   const solverActorPosition = solverActor
     ? solverSession?.dynamic
       ? (solverActor === 'oop') === solverSession.dynamic.heroIsOop
@@ -1606,11 +2086,67 @@ export function MttTrainer() {
     setPersonalAdvice(tip?.message ?? null)
     try { writePersonalStore(window.localStorage, personalUserRef.current, store) } catch { /* In-memory advice still works. */ }
   }, [verdict, solverSession, hand, language])
+  // KONOR intervenes only for a meaningful mistake or a detected pattern;
+  // ordinary correct decisions stay quiet and do not consume an AI request.
+  useEffect(() => {
+    if (!verdict || verdict.decision.strategyAvailable === false || (verdict.grade === 'correct' && !adaptivePlan && !adaptiveOutcome)) return
+    const initData = (window as Window & { Telegram?: { WebApp?: { initData?: string } } }).Telegram?.WebApp?.initData ?? ''
+    if (!initData) return
+    const key = `${personalHandIdRef.current}:${verdict.action}:${adaptivePlan?.patternKey ?? ''}:${adaptiveOutcome ?? ''}:${language}`
+    if (aiCoachRequestRef.current === key) return
+    aiCoachRequestRef.current = key
+    const hero = hand?.seats.find((seat) => seat.position === hand.hero)
+    const coachStreet = solverSession?.dynamic?.step?.decision?.street
+      ?? solverSession?.fallback?.betting.street
+      ?? 'preflop'
+    const coachBoard = shownBoard.map(cardLabel)
+    const question = language === 'en'
+      ? 'Explain this decision specifically: identify the strategic reason, the preferred alternative, and one personal adjustment. Do not invent EV or frequencies.'
+      : 'Поясни це рішення конкретно: назви стратегічну причину, кращу альтернативу та одну персональну рекомендацію. Не вигадуй EV або частоти.'
+    void fetch('/api/konor/coach', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-telegram-init-data': initData },
+      body: JSON.stringify({ question, context: {
+        // Serialize cards before sending the context. Passing Card objects would
+        // produce `[object Object]` in deterministic fallbacks and gives the
+        // model an ambiguous hand description. The same symbols are used by the
+        // table, so the explanation always refers to the actual visible cards.
+        language, street: coachStreet, cards: hero?.cards?.map(cardLabel) ?? [], board: coachBoard, position: verdict.decision.position,
+        stack: hero?.remainingStack, pot: hand?.pot, action: verdict.action,
+        scenario: verdict.decision.scenario, baseStrategy: verdict.decision.weights,
+        ev: verdict.ev, evConfidence: verdict.ev ? 'exact' : 'unavailable',
+        errors: personalAdvice ?? '', program: adaptivePlan?.patternKey ?? '',
+      } }),
+    }).then(async (response) => {
+      const data = await response.json() as { answer?: unknown }
+      if (typeof data.answer === 'string' && data.answer.trim()) setAiCoachAnswer(data.answer.trim())
+    }).catch(() => { /* The deterministic coach remains visible. */ })
+  }, [verdict, adaptivePlan, adaptiveOutcome, language, hand, personalAdvice, solverSession, shownBoard])
   const solverPreview = solverSession?.play && solverSession.status === 'verdict' && solverSession.verdict && solverSession.decision
     ? previewSolverPlayAction(solverSession.play.bets, solverSession.decision, solverSession.verdict.selected, solverSession.verdict.actualAction)
     : undefined
   const dynamicPot = dynamic?.pot
   const tablePot = dynamicPot ?? (solverSession?.play ? solverSession.play.pot + (solverPreview?.added ?? 0) : hand?.pot ?? 0)
+  const sidePots = useMemo(() => {
+    if (!hand || !hand.seats.some((seat) => seat.allIn)) return []
+    return buildSidePots({ seats: hand.seats.map((seat) => ({
+      id: seat.position, stack: seat.remainingStack, committed: seat.committed,
+      streetCommitted: seat.streetCommitted, folded: seat.folded, allIn: seat.allIn,
+    })) })
+  }, [hand])
+  const sidePotSettlement = useMemo(() => {
+    if (!hand?.ended || sidePots.length === 0) return null
+    const board = fullHandScript?.board
+      ?? solverSession?.fallback?.board
+      ?? solverSession?.dynamic?.board
+      ?? solverSession?.play?.board
+      ?? []
+    const cardsBySeat = Object.fromEntries(hand.seats.map((seat) => [
+      seat.position,
+      seat.cards.map((card) => `${card.rank}${card.suit}`),
+    ]))
+    return settleSidePotsAtShowdown(sidePots, cardsBySeat, board)
+  }, [hand, sidePots, fullHandScript, solverSession])
   const allInPositions = useMemo(() => new Set<Position>([
     ...(hand?.seats.filter((seat) => seat.allIn).map((seat) => seat.position) ?? []),
     ...Object.entries(stacks).filter(([, stack]) => typeof stack === 'number' && stack <= 0.0001).map(([position]) => position as Position),
@@ -1620,17 +2156,49 @@ export function MttTrainer() {
   const dynamicFrequencies = dynamicDecision?.frequencies ?? []
   const staticFrequencies = staticDecision?.probabilities.map((frequency) => frequency / 100) ?? []
   const preflopEv = verdict?.ev
+  // Use the same validated result for readiness, buttons and the action handler.
+  const pricedPreflopEv = useMemo(
+    () => resolvePricedPreflopEv(fullHandScript, hand, setup, ranges, decision, equityTable),
+    [fullHandScript, hand, setup, ranges, decision, equityTable],
+  )
+  useEffect(() => {
+    if (!hand || !decision || verdict || pricedPreflopEv || hand.ended) {
+      setPricedModelNode(null)
+      setPreflopModelLoading(false)
+      return
+    }
+    const controller = new AbortController()
+    setPreflopModelLoading(true)
+    const seed = hand.actionHistory.length * 7919 + hand.seats.reduce((sum, item) => sum + item.remainingStack + item.streetCommitted, 0)
+    runPreflopModelEv(hand, setup, ranges, setup.opponents ?? {}, 256, seed, controller.signal)
+      .then((result) => { if (!controller.signal.aborted) setPricedModelNode({ hand, setup, ranges, result }) })
+      .catch(() => { if (!controller.signal.aborted) setPricedModelNode(null) })
+      .finally(() => { if (!controller.signal.aborted) setPreflopModelLoading(false) })
+    return () => controller.abort()
+  }, [hand, decision, verdict, pricedPreflopEv, setup, ranges])
+  const preflopEvActions = useMemo(() => new Set<Action>(pricedPreflopEv?.actions ?? preflopModelResult?.alternatives.map((item) => item.action) ?? []), [pricedPreflopEv, preflopModelResult])
+  const preflopActionEvReady = preflopEvActions.size > 0
+  const preflopAggressiveLabel = useMemo(() => {
+    if (!hand || !decision) return t('Raise')
+    const target = mttAggressiveTarget(hand, setup, decision)
+    return target === null ? t('Raise') : `${t('Raise')} ${target.toFixed(1)} BB`
+  }, [hand, decision, setup, t])
+  const exactVerdictEv = preflopEv && 'action_evs' in preflopEv ? preflopEv : null
+  const modelVerdictEv = preflopEv && 'alternatives' in preflopEv ? preflopEv : null
   const preflopEvAssessment = preflopEv && verdict
-    ? assessActionEv(preflopEv.action_evs, preflopEv.frequencies, preflopEv.actions.indexOf(verdict.action), preflopEv.pot)
+    ? exactVerdictEv
+      ? assessActionEv(exactVerdictEv.action_evs, exactVerdictEv.frequencies, exactVerdictEv.actions.indexOf(verdict.action), exactVerdictEv.pot)
+      : modelVerdictEv
+        ? assessModelEv(modelVerdictEv.alternatives.map((item) => item.evBb), modelVerdictEv.alternatives.findIndex((item) => item.action === verdict.action), Math.max(0.01, hand?.pot ?? 0), modelVerdictEv.alternatives.map((item) => item.standardErrorBb))
+        : null
     : null
-  const preflopEvRows = preflopEvAssessment && preflopEv ? preflopEv.actions.map((action, index) => ({
-    label: t(action[0].toUpperCase() + action.slice(1)), ev: preflopEv.action_evs[index],
-    frequency: preflopEv.frequencies[index] * 100, selected: action === verdict?.action,
-  })) : undefined
-  const preflopEvMessage = preflopEvAssessment && preflopEv && verdict
-    ? coachEvMessage(t(verdict.action[0].toUpperCase() + verdict.action.slice(1)),
-      t(preflopEv.actions[preflopEv.action_evs.indexOf(preflopEv.best_ev)] === 'call' ? 'Call' : 'Fold'),
-      preflopEvAssessment.loss, preflopEv.pot)
+  const preflopEvRows = preflopEvAssessment && verdict ? (exactVerdictEv
+    ? exactVerdictEv.actions.map((action, index) => ({ label: t(action[0].toUpperCase() + action.slice(1)), ev: exactVerdictEv.action_evs[index], frequency: exactVerdictEv.frequencies[index] * 100, selected: action === verdict.action }))
+    : modelVerdictEv?.alternatives.map((item) => ({ label: t(item.action[0].toUpperCase() + item.action.slice(1)), ev: item.evBb, frequency: undefined, error: item.standardErrorBb, selected: item.action === verdict.action }))) : undefined
+  const preflopEvMessage = preflopEvAssessment && verdict && preflopEv
+    ? modelVerdictEv
+      ? `${language === 'ua' ? 'Модельний EV повної роздачі' : 'Full-hand model EV'}: ${language === 'ua' ? 'похибка' : 'error'} ±${modelVerdictEv.alternatives.find((item) => item.action === verdict.action)?.errorBoundBb.toFixed(2) ?? '—'} BB.`
+      : coachEvMessage(t(verdict.action[0].toUpperCase() + verdict.action.slice(1)), t(exactVerdictEv?.actions[exactVerdictEv.action_evs.indexOf(exactVerdictEv.best_ev)] === 'call' ? 'Call' : 'Fold'), preflopEvAssessment.loss, exactVerdictEv?.pot ?? 0)
     : null
   const staticCoachDecision = solverSession?.decision
   const staticCoachAssessment = staticCoachDecision && solverSession?.verdict && solverSession.play
@@ -1662,16 +2230,112 @@ export function MttTrainer() {
   const dynamicCoachMessage = dynamicCoachEvLoss !== undefined && dynamicCoachDecision && solverSession?.verdict && dynamicCoachBestIndex >= 0
     ? coachEvMessage(dynamicActionLabel(dynamicCoachDecision.actions[solverSession.verdict.selected], t), dynamicActionLabel(dynamicCoachDecision.actions[dynamicCoachBestIndex], t), dynamicCoachEvLoss, dynamicCoachDecision.pot)
     : null
+  const activeTrainingEvent = useMemo(
+    () => trainingEvents().find((event) => event.id === modeRules.eventId)
+      ?? trainingEvents().find((event) => event.active),
+    [mode],
+  )
+  const preflopEvReadyCount = preflopPack ? evReadyPreflopSituations(preflopPack).length : null
+  const activeBoss = useMemo(() => {
+    const bossId = bossIdForTrainingMode(mode)
+    return bossOpponents(sessionXp, completedTournamentCount).find((boss) => boss.id === bossId) ?? null
+  }, [mode, sessionXp, completedTournamentCount])
+  const fallbackCoachMessage = useMemo(() => {
+    if (!solverSession?.fallback || !hand || !hero) return null
+    const street = solverSession.fallback.betting.street
+    const action = solverSession.actions.at(-1)?.selected ?? ''
+    const boardText = shownBoard.length ? shownBoard.join(' ') : language === 'ua' ? 'ще немає борду' : 'no board yet'
+    const handText = hero.cards.map((card) => displayCard(cardLabel(card))).join(' ')
+    const pot = solverSession.fallback.betting.pot.toFixed(1)
+    const texture = classifyPostflopTexture(shownBoard.map(cardLabel))
+    const textureUa: Record<string, string> = { dry: 'сухий', dynamic: 'динамічний', monotone: 'монотонний', paired: 'спарений', 'flush-draw': 'з флеш-дро', 'straight-draw': 'зі стріт-дро' }
+    const textureText = texture.length ? (language === 'ua' ? texture.map((item) => textureUa[item] ?? item).join(', ') : texture.join(', ')) : language === 'ua' ? 'ще не визначена' : 'not classified'
+    const due = callAmount(solverSession.fallback.betting, String(solverSession.fallback.heroPlayer))
+    const potOdds = due > 0 ? due / Math.max(0.01, solverSession.fallback.betting.pot + due) : 0
+    if (language === 'ua') return `KONOR: ${street === 'flop' ? 'Флоп' : street === 'turn' ? 'Терн' : 'Рівер'} · ${handText}. Борд ${boardText} (${textureText}). Твоя дія: ${action || '—'}. Банк ${pot} BB${due > 0 ? `, колл ${due.toFixed(1)} BB (потрібно близько ${(potOdds * 100).toFixed(0)}% еквіті)` : ', ти можеш чекнути'}. Точний EV для цієї fallback-гілки недоступний; оцінка спирається на легальність, ціну колла та текстуру борду.`
+    return `KONOR: ${street} · ${handText}. Board ${boardText} (${textureText}). Your action: ${action || '—'}. Pot ${pot} BB${due > 0 ? `, call ${due.toFixed(1)} BB (about ${(potOdds * 100).toFixed(0)}% equity required)` : ', you can check'}. Exact EV is unavailable for this fallback branch; the explanation uses legality, call price and board texture.`
+  }, [solverSession, hand, hero, shownBoard, language])
+  const displayedAction = [...fullHandActionsRef.current, ...(solverSession?.actions ?? [])].at(-1)
+  const handXp = xpForDecision(verdict?.grade ?? displayedAction?.grade ?? null, verdict?.ev && 'action_ev_losses' in verdict.ev ? verdict.ev.action_ev_losses[verdict.ev.actions.indexOf(verdict.action)] : displayedAction?.ev_loss_bb, verdict ? verdict.decision.weights[verdict.action] : displayedAction?.strategy_frequency)
+  const dynamicHasEnabledAction = useMemo(() => {
+    if (!dynamicDecision || !solverSession?.dynamic) return false
+    return PRIMARY_POSTFLOP_ACTIONS.some((choice) => resolvePostflopChoice({
+      actions: dynamicDecision.actions,
+      frequencies: dynamicFrequencies,
+      evs: dynamicDecision.action_evs,
+      choice,
+      street: dynamicDecision.street as 'flop' | 'turn' | 'river',
+      pot: dynamicDecision.pot,
+      bets: [solverSession.dynamic!.bets.oop, solverSession.dynamic!.bets.ip],
+      stacks: dynamicDecision.stacks,
+      heroPlayer: dynamicDecision.player,
+    }).index !== null)
+  }, [dynamicDecision, dynamicFrequencies, solverSession?.dynamic])
+  const staticHasEnabledAction = useMemo(() => {
+    if (!staticDecision || !solverSession?.play || !hand) return false
+    return PRIMARY_POSTFLOP_ACTIONS.some((choice) => resolvePostflopChoice({
+      actions: staticDecision.node.actions,
+      frequencies: staticFrequencies,
+      evs: staticDecision.action_evs,
+      choice,
+      street: solverSession.play!.street,
+      pot: solverSession.play!.pot,
+      bets: [solverSession.play!.bets.oop, solverSession.play!.bets.ip],
+      stacks: [stacks.BB ?? 0, stacks.BTN ?? 0],
+      heroPlayer: hand.hero === 'BB' ? 0 : 1,
+    }).index !== null)
+  }, [staticDecision, staticFrequencies, solverSession?.play, hand, stacks.BB, stacks.BTN])
   if (loading) {
     return <section className="card"><p>{t('Loading MTT {{type}} ranges…', { type: rangeType.toUpperCase() })}</p></section>
   }
 
+  if (mode === 'academy' && preflopPack && preflopEvReadyCount === 0 && !preflopEvIndex?.nodes.length) {
+    return <section className="card" role="status" aria-live="polite">
+      <div className="range-card__head">
+        <div className="range-card__title">
+          <h2>{language === 'ua' ? 'Префлоп-розрахунки в черзі' : 'Preflop calculations queued'}</h2>
+          <span>{language === 'ua' ? 'Неперевірені рішення не видаються.' : 'Unverified decisions are not dealt.'}</span>
+        </div>
+        <span className="pill">EV</span>
+      </div>
+      <p>{language === 'ua'
+        ? 'У вихідному пакеті немає ситуацій з exact або documented approximate EV. Префлоп-тренування відновиться після додавання перевірених вузлів; це не підмінюється частотами чарту.'
+        : 'The source pack contains no situations with exact or documented approximate EV. Preflop training will resume after verified nodes are added; chart frequencies are not used as a substitute.'}</p>
+      <p className="editor__help">{language === 'ua' ? 'Гра за столом і доступні solver-вузли залишаються без змін.' : 'Table play and available solver nodes remain available.'}</p>
+    </section>
+  }
+
+  if (mode === 'academy' && preflopPackState !== 'ready' && !preflopEvIndex?.nodes.length) {
+    return <section className="card" role="status" aria-live="polite">
+      <div className="range-card__head">
+        <div className="range-card__title">
+          <h2>{preflopPackState === 'loading' ? (language === 'ua' ? 'Завантаження EV-пака' : 'Loading EV pack') : (language === 'ua' ? 'EV-пак недоступний' : 'EV pack unavailable')}</h2>
+          <span>{language === 'ua' ? 'Неперевірені рішення не видаються.' : 'Unverified decisions are not dealt.'}</span>
+        </div>
+        <span className="pill">EV</span>
+      </div>
+      <p>{preflopPackState === 'loading'
+        ? (language === 'ua' ? 'Очікую локальний пакет ситуацій із підтвердженим EV.' : 'Waiting for the local situation pack with verified EV.')
+        : (language === 'ua' ? 'Локальний пакет EV не завантажився. Гра за столом доступна в режимі «Грати».' : 'The local EV pack did not load. Table play remains available in Play mode.')}</p>
+    </section>
+  }
+
   if (error && !hand) {
+    const tournamentDeckComplete = error.includes('training tournament deck') || error.includes('Колоду навчального турніру')
     return (
       <section className="card">
         <h2>{t('MTT error')}</h2>
         <p>{error}</p>
-        <button className="btn btn--primary" onClick={() => void deal(false)}>{t('Try again')}</button>
+        {tournamentDeckComplete
+          ? <button className="btn btn--primary" onClick={() => {
+            const key = tournamentKey(players, seat)
+            tournamentCursorRef.current.set(key, 0)
+            activeTournamentKeyRef.current = null
+            try { window.localStorage.setItem(tournamentStorageKey(key), '0'); window.localStorage.removeItem(`sharky-mtt-completed-v1:${key}`) } catch { /* Keep reset in memory. */ }
+            setError(null)
+            void deal(false)
+          }}>{t('Start a new tournament cycle')}</button>
+          : <button className="btn btn--primary" onClick={() => void deal(false)}>{t('Try again')}</button>}
       </section>
     )
   }
@@ -1702,19 +2366,39 @@ export function MttTrainer() {
     </section>
   }
 
+  const selectedOpponentConfidence = selectedOpponent
+    ? opponentEffectiveSample(selectedOpponent) >= 20 ? t('Established confidence')
+      : opponentEffectiveSample(selectedOpponent) >= 5 ? t('Developing confidence')
+        : t('Low confidence')
+    : ''
+
   return (
     <>
+      {showWelcome && !hand && <section className="card onboarding-card" role="dialog" aria-labelledby="sharky-welcome-title">
+        <div className="range-card__head"><div className="range-card__title"><h2 id="sharky-welcome-title">{language === 'ua' ? 'Вітаємо у SHARKY' : 'Welcome to SHARKY'}</h2><span>{language === 'ua' ? 'KONOR поруч під час кожного рішення.' : 'KONOR stays with you through every decision.'}</span></div></div>
+        <p>{language === 'ua' ? 'Грай за столом, отримуй XP за підтверджені якісні рішення та виконуй тематичні події. Після важливих помилок KONOR покаже конкретну причину й наступний крок.' : 'Play at the table, earn XP for confirmed quality decisions and complete themed events. After meaningful mistakes, KONOR explains the exact reason and next step.'}</p>
+        <button className="btn btn--primary" onClick={() => { setShowWelcome(false); try { window.localStorage.setItem('sharky-onboarding-v1', '1') } catch { /* Optional onboarding preference. */ } void deal(false) }}>{language === 'ua' ? 'Почати першу роздачу' : 'Start the first hand'}</button>
+      </section>}
       <section className="card">
         <div className="range-card__head">
           <div className="range-card__title">
             <h2>{t('MTT Trainer')}</h2>
-            <span>{t('Preflop uses MTT {{type}} charts. Heads-up hands outside the exported spot can try an experimental generated postflop solve.', { type: rangeType.toUpperCase() })}</span>
+            <span>{rangeType.toUpperCase()} · {players}-max · {language === 'ua' ? 'турнірний стіл' : 'tournament table'}</span>
           </div>
           <span className="pill">{players}-max</span>
         </div>
 
         {hand && hero && (
           <>
+            {activeBoss && <details className={`event-strip event-strip--compact${activeBoss.unlocked ? ' event-strip--complete' : ''}`}>
+              <summary>♛ {language === 'ua' ? `Випробування: ${activeBoss.nickname}` : `Challenge: ${activeBoss.nickname}`}</summary>
+              <div role="status">
+              <span>{activeBoss.unlocked
+                ? (language === 'ua' ? ({ 'Range Architect': 'Перевіряє дисципліновану побудову діапазонів на різних позиціях.', 'Pressure Engine': 'Перевіряє рішення проти постійної агресії.', 'Final Table Fox': 'Перевіряє стабільність у складних турнірних ситуаціях.' } as Record<string, string>)[activeBoss.title] : activeBoss.description)
+                : (language === 'ua' ? `Розблокування: ${activeBoss.requiredXp} XP і ${activeBoss.requiredTournaments} завершених турніри.` : `Unlocks at ${activeBoss.requiredXp} XP and ${activeBoss.requiredTournaments} completed tournaments.`)}</span>
+              <small>{language === 'ua' ? `Прогрес: ${sessionXp}/${activeBoss.requiredXp} XP · ${completedTournamentCount}/${activeBoss.requiredTournaments} турніри` : `Progress: ${sessionXp}/${activeBoss.requiredXp} XP · ${completedTournamentCount}/${activeBoss.requiredTournaments} tournaments`}</small>
+              </div>
+            </details>}
             <div className="range-card__head">
               <div className="range-card__title">
                 <h2>
@@ -1738,13 +2422,13 @@ export function MttTrainer() {
                   {solverSession?.dynamic
                     ? t('{{hero}} vs {{villain}} · generated flop{{message}}', { hero: solverSession.dynamic.heroPosition, villain: solverSession.dynamic.villainPosition, message: '' })
                     : solverSession?.spot
-                    ? t('{{hero}} vs {{villain}} · {{street}} · supported board Q♠ J♥ 2♥', { hero: solverSession.spot.heroPosition, villain: solverSession.spot.villainPosition, street: t(solverSession.play?.street ?? 'flop') })
+                    ? t('{{hero}} vs {{villain}} · {{street}} · supported board {{board}}', { hero: solverSession.spot.heroPosition, villain: solverSession.spot.villainPosition, street: t(solverSession.play?.street ?? 'flop'), board: (solverSession.spot.board ?? []).map(displayCard).join(' ') })
                     : solverSession?.message
                       ? t('Review this hand using its pot, position and action history')
                       : hand.ended
                     ? hand.endReason
                     : preflopReplay ? t('Bots acting…') : decision
-                      ? `${decision.scenario}${decision.villain ? ` · vs ${decision.villain}` : ''} · ${decision.effectiveStack} BB effective`
+                      ? `${t(decision.scenario)}${decision.villain ? ` · ${language === 'ua' ? 'проти' : 'vs'} ${decision.villain}` : ''} · ${decision.effectiveStack} BB ${t('effective')}`
                       : t('Waiting for action')}
                 </span>
               </div>
@@ -1755,6 +2439,8 @@ export function MttTrainer() {
               <strong>{tournamentName(tournamentSelection.number)}</strong>
               <span>{t('Training tournament · virtual opponents')}</span>
             </div>}
+            {activeTrainingEvent && <div className={`event-strip${eventProgress >= activeTrainingEvent.target ? ' event-strip--complete' : ''}`} aria-live="polite"><strong>★ {language === 'ua' ? ({ 'BB Defense Week': 'Тиждень захисту BB', 'Short Stack Sprint': 'Спринт коротких стеків', 'Against Aggression': 'Проти агресії', 'Final Table Focus': 'Фокус фінального столу' } as Record<string, string>)[activeTrainingEvent.title] : activeTrainingEvent.title}</strong><span>{eventProgress >= activeTrainingEvent.target ? (language === 'ua' ? 'Подію завершено — нагороду отримано.' : 'Event complete — reward claimed.') : language === 'ua' ? ({ 'BB Defense Week': 'Тренуй захист великого блайнда', 'Short Stack Sprint': 'Тренуй рішення push/fold', 'Against Aggression': 'Тренуй відповіді на рейзи й 3-бети', 'Final Table Focus': 'Тренуй рішення під турнірним тиском' } as Record<string, string>)[activeTrainingEvent.title] : activeTrainingEvent.description}</span><small>{language === 'ua' ? `Ціль: ${eventProgress}/${activeTrainingEvent.target} · Нагорода: ${activeTrainingEvent.rewardXp} XP` : `Goal: ${eventProgress}/${activeTrainingEvent.target} · Reward: ${activeTrainingEvent.rewardXp} XP`}</small><progress className="event-strip__progress" max={activeTrainingEvent.target} value={Math.min(activeTrainingEvent.target, eventProgress)} aria-label={language === 'ua' ? 'Прогрес події' : 'Event progress'} /></div>}
+            {mode === 'academy' && preflopEvReadyCount === 0 && <div className="event-strip" role="status" aria-live="polite"><strong>{preflopEvIndex?.nodes.length ? (language === 'ua' ? 'Перевірені префлоп-вузли доступні' : 'Verified preflop nodes available') : (language === 'ua' ? 'Префлоп-розрахунки в черзі' : 'Preflop calculations queued')}</strong><span>{preflopEvIndex?.nodes.length ? (language === 'ua' ? `${preflopEvIndex.nodes.length} exact terminal-вузлів видаються окремо від chart-only пакета.` : `${preflopEvIndex.nodes.length} exact terminal nodes are dealt separately from the chart-only pack.`) : (language === 'ua' ? 'У вихідному пакеті поки немає ситуацій із підтвердженим EV. Неперевірені chart-only рішення не видаються.' : 'The source pack currently has no situations with verified EV. Unverified chart-only decisions are not dealt.')}</span><small>{language === 'ua' ? 'Непідтверджені частоти чарту не використовуються як EV.' : 'Unverified chart frequencies are not used as EV.'}</small></div>}
 
             <div className="score" style={{ marginBottom: 12 }}>
               <div className="score__item">
@@ -1771,8 +2457,10 @@ export function MttTrainer() {
               </div>
             </div>
 
+            <div className="table-stage">
             <TableDiagram
               players={players}
+              language={language}
               hero={hand.hero}
               villain={solverSession?.dynamic?.villainPosition ?? solverSession?.spot?.villainPosition ?? decision?.villain ?? verdict?.decision.villain}
               bets={bets}
@@ -1780,26 +2468,64 @@ export function MttTrainer() {
               acting={solverActorPosition ?? (hand.toAct === null ? undefined : hand.seats[hand.toAct]?.position)}
               folded={folded}
               labels={dynamic?.lastBotAction ? { ...labels, [dynamic.lastBotAction.position]: dynamic.lastBotAction.label } : labels}
-              seatNames={tournamentSelection ? { ...tournamentSelection.names, [hand.hero]: t('You') } : undefined}
+              seatNames={opponentSeatNames}
               fixedSeatLayout={!!tournamentSelection}
               pot={tablePot}
               street={street}
+              board={shownBoard.map(cardLabel)}
               animationKey={handAnimationId}
               winner={winner}
               allIn={allInPositions}
+              sidePots={sidePots}
+              clickable={new Set(hand.seats.filter((seat) => seat.position !== hand.hero).map((seat) => seat.position))}
+              selected={selectedOpponentPosition ?? undefined}
+              onSeatClick={(position) => setSelectedOpponentPosition((current) => current === position ? null : position)}
             />
+            {hand.ended && <div className="table-xp-indicator"><XpGain compact amount={handXp} totalXp={sessionXp} /></div>}
+            </div>
+            {!selectedOpponentPosition && <p className="editor__help" style={{ marginTop: 6 }}>{t('Tap an opponent avatar to inspect notes and adaptive ranges.')}</p>}
+            {selectedOpponent && selectedOpponentPosition && <p className="editor__help" style={{ marginTop: 6 }}>{t('Opponent confidence')}: {selectedOpponentConfidence}</p>}
+            {selectedOpponent && selectedOpponentPosition && <div className="card" role="dialog" style={{ marginTop: 10, position: 'relative' }}><button type="button" aria-label={t('Close')} className="btn" style={{ position: 'absolute', top: 6, right: 6, minWidth: 32, padding: '4px 8px' }} onClick={() => setSelectedOpponentPosition(null)}>×</button><strong>{selectedOpponent.nickname}</strong><p>{opponentNote(selectedOpponent, selectedOpponentPosition, language)}</p><small>{selectedOpponent.stats.observedHands} {t('observations')} · VPIP {selectedOpponent.stats.observedHands ? Math.round(selectedOpponent.stats.vpip / selectedOpponent.stats.observedHands * 100) : '—'}% · PFR {selectedOpponent.stats.observedHands ? Math.round(selectedOpponent.stats.pfr / selectedOpponent.stats.observedHands * 100) : '—'}%</small><small style={{ display: 'block', marginTop: 4 }}>3-Bet {selectedOpponent.stats.threeBetOpportunities ? Math.round(selectedOpponent.stats.threeBet / selectedOpponent.stats.threeBetOpportunities * 100) : '—'}% · Fold to 3-Bet {selectedOpponent.stats.foldToThreeBetOpportunities ? Math.round(selectedOpponent.stats.foldToThreeBet / selectedOpponent.stats.foldToThreeBetOpportunities * 100) : '—'}% · Call {selectedOpponent.stats.callOpportunities ? Math.round(selectedOpponent.stats.calls / selectedOpponent.stats.callOpportunities * 100) : '—'}%</small>{adaptiveSnapshot ? <><p>{adaptiveRangeExplanation(adaptiveSnapshot, language)}</p><div className="actions">{(['base', 'adapted', 'difference'] as const).map((mode) => <button key={mode} className={`btn ${adaptiveRangeMode === mode ? 'btn--primary' : ''}`} onClick={() => setAdaptiveRangeMode(mode)}>{t(mode === 'base' ? 'Base' : mode === 'adapted' ? 'Adapted' : 'Difference')}</button>)}</div><RangeGrid weights={adaptiveRangeMode === 'adapted' ? adaptiveSnapshot.adapted : adaptiveRangeMode === 'difference' ? adaptiveSnapshot.delta : adaptiveSnapshot.base} comparison={adaptiveSnapshot.delta} highlight={hero?.hand} mode={adaptiveRangeMode} /></> : <p className="editor__help">{t('Adaptive range is unavailable until this opponent has enough relevant observations. The base chart remains unchanged.')}</p>}</div>}
 
-            <div className="field" style={{ marginTop: 10, marginBottom: 8 }}>
-              <div className="field__label">{t('Bot speed')}</div>
-              <div className="actions">
+            <details className="speed-control">
+              <summary>{t('Bot speed')}: {t(botSpeed === 'normal' ? 'Normal' : botSpeed === 'fast' ? 'Fast' : 'Skip')}</summary>
+              <div className="actions" style={{ marginTop: 8 }}>
                 {([['normal', t('Normal')], ['fast', t('Fast')], ['skip', t('Skip')]] as const).map(([speed, label]) => (
                   <button key={speed} type="button" className={`btn ${botSpeed === speed ? 'btn--primary' : ''}`} onClick={() => { setBotSpeed(speed); try { saveBotSpeed(window.localStorage, speed) } catch { /* keep current speed */ } }}>{label}</button>
                 ))}
               </div>
-            </div>
+            </details>
 
-            {shownBoard.length > 0 && <BoardCards cards={shownBoard} animationKey={handAnimationId} />}
-            <HoleCards key={handAnimationId} cards={hero.cards} folded={hero.folded} />
+            {shownBoard.length > 0 && <><BoardCards cards={shownBoard} animationKey={handAnimationId} language={language} />{shownBoardTexture.length > 0 && <p className="editor__help" style={{ marginTop: 6 }} role="status" aria-live="polite">{t('Board texture')}: {shownBoardTexture.map((item) => t(item)).join(' · ')}</p>}</>}
+            <HoleCards key={handAnimationId} cards={hero.cards} folded={hero.folded} language={language} />
+
+            {multiwayPostflop && (
+              <div className="card multiway-postflop-panel" role="region" aria-live="polite" style={{ marginTop: 12 }}>
+                <div className="field__label">{language === 'ua' ? 'Multiway постфлоп' : 'Multiway postflop'} · {multiwayPostflop.betting.street}</div>
+                <div className="actions" aria-label={language === 'ua' ? 'Борд' : 'Board'}>
+                  {multiwayPostflop.board.slice(0, multiwayPostflop.betting.street === 'flop' ? 3 : multiwayPostflop.betting.street === 'turn' ? 4 : 5).map((card) => <span className="card" key={card}>{card}</span>)}
+                </div>
+                <p className="editor__help">{(() => {
+                  const settledPot = multiwayPostflop.payouts?.pots.reduce((sum, item) => sum + item.pot.amount, 0)
+                  const displayedPot = multiwayPostflop.terminal && settledPot !== undefined ? settledPot : multiwayPostflop.betting.pot
+                  return language === 'ua'
+                    ? `Банк ${displayedPot.toFixed(1)} BB${multiwayPostflop.terminal ? ' · банк розподілено.' : ''} · точний EV для цієї мультивей-ветки недоступний.`
+                    : `Pot ${displayedPot.toFixed(1)} BB${multiwayPostflop.terminal ? ' · pot distributed.' : ''} · exact EV is unavailable for this multiway fallback.`
+                })()}</p>
+                {!multiwayPostflop.terminal && multiwayPostflop.nextPlayer === hand.hero && (
+                  <div className="verdict" role="status">
+                    <span>{language === 'ua'
+                      ? 'Перевірений EV для цієї мультивей-гілки недоступний, тому дії приховано. Ситуація не оцінюється.'
+                      : 'Verified EV is unavailable for this multiway branch, so actions are hidden. This spot is not graded.'}</span>
+                    <button type="button" className="btn btn--primary verdict__next" onClick={finalizeCurrentHand}>
+                      {language === 'ua' ? 'Пропустити ситуацію' : 'Skip situation'}
+                    </button>
+                  </div>
+                )}
+                {multiwayPostflop.terminal && multiwayPostflop.payouts && <div className="editor__help" role="status"><strong>{language === 'ua' ? 'Підтверджені виплати' : 'Confirmed payouts'}</strong>{multiwayPostflop.payouts.pots.map((item, index) => <span key={`${item.pot.cap}-${index}`} style={{ display: 'block' }}>{index === 0 ? (language === 'ua' ? 'Основний банк' : 'Main pot') : `${language === 'ua' ? 'Побічний банк' : 'Side pot'} ${index}`} · {item.winners.join(', ')} · {Object.entries(item.shares).map(([id, amount]) => `${id} ${amount.toFixed(1)} BB`).join(', ')}</span>)}</div>}
+                {multiwayPostflop.terminal && <button type="button" className="btn btn--primary multiway-postflop__next" onClick={finalizeCurrentHand}>{language === 'ua' ? 'Наступна роздача' : 'Next hand'}</button>}
+              </div>
+            )}
 
             {solverSession?.status === 'hero' && dynamicDecision && (
               <>
@@ -1814,10 +2540,9 @@ export function MttTrainer() {
                     return <button
                       key={choice}
                       className={`btn decision-button decision-button--${choice === 'fold' ? 'fold' : choice === 'check-call' ? 'call' : 'raise'}`}
-                      disabled={!resolved.legal}
+                      disabled={!resolved.legal || resolved.index === null}
                       onClick={() => {
                         if (resolved.index !== null) answerDynamicSolver(resolved.index)
-                        else if (resolved.fallback) answerLegalWithoutSolverSize(resolved.fallback.kind, 'amountTo' in resolved.fallback ? resolved.fallback.amountTo : undefined)
                       }}
                     >{primaryActionLabel(choice, dynamicDecision.actions, t,
                       Math.min(solverSession.dynamic!.stacks[dynamicDecision.player], Math.max(0,
@@ -1826,6 +2551,7 @@ export function MttTrainer() {
                   })}
                 </div>
                 <p className="editor__help">{t('Experimental MTT solve using ranges reconstructed from this hand’s preflop actions. Payout pressure (ICM) is not included yet.')}</p>
+                {!dynamicHasEnabledAction && <div className="verdict" role="status"><span>{language === 'ua' ? 'Перевіреного EV для цієї гілки немає, тому непідтверджені дії вимкнено.' : 'Verified EV is unavailable for this branch, so unpriced actions are disabled.'}</span><button className="btn btn--primary verdict__next" onClick={finalizeCurrentHand}>{language === 'ua' ? 'Пропустити ситуацію' : 'Skip situation'}</button></div>}
               </>
             )}
 
@@ -1842,10 +2568,9 @@ export function MttTrainer() {
                     return <button
                       key={choice}
                       className={`btn decision-button decision-button--${choice === 'fold' ? 'fold' : choice === 'check-call' ? 'call' : 'raise'}`}
-                      disabled={!resolved.legal}
+                      disabled={!resolved.legal || resolved.index === null}
                       onClick={() => {
                         if (resolved.index !== null) answerSolver(resolved.index)
-                        else if (resolved.fallback) answerLegalWithoutSolverSize(resolved.fallback.kind, 'amountTo' in resolved.fallback ? resolved.fallback.amountTo : undefined)
                       }}
                     >{primaryActionLabel(choice, staticDecision.node.actions, t,
                       Math.min(stacks[hand.hero] ?? 0, Math.max(0, hand.hero === 'BB'
@@ -1853,31 +2578,26 @@ export function MttTrainer() {
                         : solverSession.play!.bets.oop - solverSession.play!.bets.ip)))}</button>
                   })}
                 </div>
-                <p className="editor__help">{t('This solver line is for the GTO BTN vs BB 17 BB spot on Q♠ J♥ 2♥.')}</p>
+                <p className="editor__help">{language === 'ua'
+                  ? `Ця solver-гілка використовує фактичний борд ${shownBoard.map((card) => displayCard(cardLabel(card))).join(' ') || '—'}. Доступні лише дії з підтвердженим EV.`
+                  : `This solver branch uses the actual board ${shownBoard.map((card) => displayCard(cardLabel(card))).join(' ') || '—'}. Only actions with verified EV are enabled.`}</p>
+                {!staticHasEnabledAction && <div className="verdict" role="status"><span>{language === 'ua' ? 'Перевіреного EV для цієї гілки немає, тому непідтверджені дії вимкнено.' : 'Verified EV is unavailable for this branch, so unpriced actions are disabled.'}</span><button className="btn btn--primary verdict__next" onClick={finalizeCurrentHand}>{language === 'ua' ? 'Пропустити ситуацію' : 'Skip situation'}</button></div>}
               </>
             )}
 
             {solverSession?.status === 'hero' && solverSession.fallback && (
-              <div className={`actions decision-grid ${decisionGridClass(3)}`} style={{ marginTop: 16 }}>
-                {PRIMARY_POSTFLOP_ACTIONS.map((choice) => {
-                  const legal = fallbackLegalActions(solverSession.fallback!, solverSession.fallback!.heroPlayer)
-                  const available = choice === 'fold' ? legal.some((action) => action.kind === 'fold')
-                    : choice === 'check-call' ? legal.some((action) => action.kind === 'check' || action.kind === 'call')
-                      : legal.some((action) => action.kind === 'bet' || action.kind === 'raise' || action.kind === 'allin')
-                  return <button key={choice} className={`btn decision-button decision-button--${choice === 'fold' ? 'fold' : choice === 'check-call' ? 'call' : 'raise'}`}
-                    disabled={!available} onClick={() => answerFallbackAction(choice)}
-                  >{primaryActionLabel(choice, legal, t, callAmount(solverSession.fallback!.betting, String(solverSession.fallback!.heroPlayer)))}</button>
-                })}
-              </div>
+              <>
+              <div className="verdict" role="status"><span>{language === 'ua' ? 'Перевіреного EV для цієї постфлоп-гілки немає, тому дії приховано. Це рішення не оцінюється.' : 'Verified EV is unavailable for this postflop branch, so actions are hidden and this spot is not graded.'}</span><button className="btn btn--primary verdict__next" onClick={finalizeCurrentHand}>{language === 'ua' ? 'Пропустити ситуацію' : 'Skip situation'}</button></div>
+              </>
             )}
 
             {solverSession?.status === 'fallback-verdict' && solverSession.fallback && (
               <>
-                <KonorCoach rating="unavailable" personalAdvice={personalAdvice}
+                <KonorCoach hidden={modeRules.coachHiddenUntilEnd && !hand.ended} rating="unavailable" personalAdvice={personalAdvice}
                   action={solverSession.actions.at(-1)?.selected} position={solverSession.dynamic?.heroPosition ?? hand.hero}
                   street={solverSession.fallback.betting.street} evUnavailable
-                  message={t('Consider the price of a call, your position, and which stronger and weaker hands would continue. This decision has no measured EV.')} />
-                {!solverSession.fallback.terminal && <div className="verdict"><button className="btn btn--primary verdict__next" onClick={continueSolver}>{t('Continue this hand')}</button></div>}
+                  message={fallbackCoachMessage ?? coachStrategyMessage(null, solverSession.actions.at(-1)?.selected ?? '', 0, '', 0, false, solverSession.fallback.betting.street)} />
+                <div className="verdict"><button className="btn btn--primary verdict__next" onClick={solverSession.fallback.terminal ? finalizeCurrentHand : continueSolver}>{solverSession.fallback.terminal ? t('Next hand') : t('Continue this hand')}</button></div>
               </>
             )}
 
@@ -1886,7 +2606,7 @@ export function MttTrainer() {
               <div className="verdict">
                 <button className="btn btn--primary verdict__next" onClick={continueSolver}>{t('Continue this hand')}</button>
               </div>
-              <KonorCoach
+              <KonorCoach hidden={modeRules.coachHiddenUntilEnd && !hand.ended}
                 personalAdvice={personalAdvice}
                 rating={solverSession.verdict.tier ? (solverSession.verdict.tier === 'shark' || solverSession.verdict.tier === 'barracuda' ? 'green' : solverSession.verdict.tier === 'fish' ? 'red' : 'yellow') : 'unavailable'}
                 coachTier={solverSession.verdict.tier}
@@ -1905,6 +2625,7 @@ export function MttTrainer() {
                 evActions={dynamicCoachEvRows || undefined}
                 evLoss={dynamicCoachEvRows ? dynamicCoachEvLoss : undefined}
               />
+              <KonorAIAsk context={{ street: solverSession.dynamic.step?.decision?.street ?? 'flop', action: solverSession.actions.at(-1)?.selected, board: shownBoard, pot: solverSession.dynamic.step?.decision?.pot ?? solverSession.dynamic.pot, position: solverSession.dynamic.heroPosition }} />
               </>
             )}
 
@@ -1913,7 +2634,7 @@ export function MttTrainer() {
               <div className="verdict">
                 <button className="btn btn--primary verdict__next" onClick={continueSolver}>{t('Continue along solver line')}</button>
               </div>
-              <KonorCoach
+              <KonorCoach hidden={modeRules.coachHiddenUntilEnd && !hand.ended}
                 personalAdvice={personalAdvice}
                 rating={solverSession.verdict.tier ? (solverSession.verdict.tier === 'shark' || solverSession.verdict.tier === 'barracuda' ? 'green' : solverSession.verdict.tier === 'fish' ? 'red' : 'yellow') : 'unavailable'}
                 coachTier={solverSession.verdict.tier}
@@ -1932,12 +2653,30 @@ export function MttTrainer() {
                   solverSession.verdict.approximate,
                 )}
               />
+              <KonorAIAsk context={{ street: solverSession.play.street, action: solverSession.actions.at(-1)?.selected, board: shownBoard, pot: solverSession.play.pot, position: solverSession.spot?.heroPosition ?? hand.hero }} />
+              {postflopChartWeights && postflopChartWeights.size > 0 && (
+                <section className="card" style={{ marginTop: 14 }}>
+                  <div className="range-card__head">
+                    <div className="range-card__title">
+                      <h2>{t('Postflop solver range')}</h2>
+                      <span>{solverSession.play.street} · {(solverSession.spot?.board ?? []).join(' ')}</span>
+                    </div>
+                  </div>
+                  <p className="editor__help"><strong>{t('Data confidence')}:</strong> {t('Exact exported Solver node')} · {t('Exact combo frequencies from this solver node. Check and Call are grouped as continuing; Bet, Raise and All-in are grouped as aggression.')}</p>
+                  <RangeGrid weights={postflopChartWeights} missingAsUnavailable />
+                </section>
+              )}
+              {!postflopChartWeights && <p className="editor__help" role="status" style={{ marginTop: 12 }}>{t('Postflop solver unavailable for this hand.')}</p>}
               </>
             )}
 
             {solverSession?.status === 'complete' && (
               <div className="verdict">
                 <strong>{solverSession.fallback ? t('Hand over.') : solverSession.dynamic ? t('Generated MTT hand complete.') : t('Solver line complete.')}</strong>
+                {sidePots.length > 0 && <div className="editor__help" role="status"><strong>{language === 'ua' ? 'Розподіл банків' : 'Pot breakdown'}</strong>{sidePots.map((pot, index) => <span key={`${pot.cap}-${index}`} style={{ display: 'block' }}>{index === 0 ? (language === 'ua' ? 'Основний банк' : 'Main pot') : `${language === 'ua' ? 'Побічний банк' : 'Side pot'} ${index}`} · {pot.amount.toFixed(1)} BB · {language === 'ua' ? 'допущено' : 'eligible'}: {pot.eligible.join(', ')}</span>)}</div>}
+                {sidePotSettlement && sidePots.length > 0 && (sidePotSettlement.pots.length > 0
+                  ? <div className="editor__help" role="status"><strong>{language === 'ua' ? 'Підтверджені виплати' : 'Confirmed payouts'}</strong>{sidePotSettlement.pots.map((item, index) => <span key={`${item.pot.cap}-${index}`} style={{ display: 'block' }}>{index === 0 ? (language === 'ua' ? 'Основний банк' : 'Main pot') : `${language === 'ua' ? 'Побічний банк' : 'Side pot'} ${index}`} · {item.winners.join(', ')} · {Object.entries(item.shares).map(([id, amount]) => `${id} ${amount.toFixed(1)} BB`).join(', ')}</span>)}</div>
+                  : <span className="editor__help" role="status">{language === 'ua' ? 'Виплату не підтверджено: бракує повного коректного борду або карт.' : 'Payout unresolved: a complete valid board or cards are unavailable.'}</span>)}
                 <span>{solverSession.fallback
                   ? t(solverSession.fallback.terminal === 'showdown' ? 'The hand reached showdown.' : 'The hand ended with a fold.')
                   : solverSession.message ?? (solverSession.dynamic
@@ -1953,12 +2692,12 @@ export function MttTrainer() {
               <div className="verdict">
                 <strong>{t('Hand review')}</strong>
                 <span>{t('Review the price to call, your position and the actions before you. Stronger hands that call your bet and weaker hands that fold change whether the bet achieves its goal.')}</span>
-                {solverSession.actions.at(-1)?.grade === null && <KonorCoach
+                {solverSession.actions.at(-1)?.grade === null && <KonorCoach hidden={modeRules.coachHiddenUntilEnd && !hand.ended}
                   rating="yellow"
                   action={solverSession.actions.at(-1)?.selected}
                   position={solverSession.dynamic?.heroPosition ?? solverSession.spot?.heroPosition ?? hand.hero}
                   street={solverSession.actions.at(-1)?.street}
-                  message={t('Consider the price of a call, your position, and which stronger and weaker hands would continue. This decision has no measured EV.')}
+                  message={coachStrategyMessage(null, t((verdict?.action ?? 'call')[0].toUpperCase() + (verdict?.action ?? 'call').slice(1)), 0, t('another legal line'), 0, false, 'preflop')}
                 />}
                 <button className="btn btn--primary verdict__next" onClick={finalizeCurrentHand}>{t('Next hand')}</button>
               </div>
@@ -1966,38 +2705,43 @@ export function MttTrainer() {
 
             {decision && !verdict && !hand.ended && (
               <>
-                <div className={`actions decision-grid ${decisionGridClass(3)}`} style={{ marginTop: 16 }}>
-                  <button className="btn decision-button decision-button--fold" disabled={Math.max(...hand.seats.map((seat) => seat.streetCommitted)) <= (hero.streetCommitted ?? 0)} onClick={() => answer('fold')}>{t('Fold')}</button>
-                  <button className="btn decision-button decision-button--call" onClick={() => answer('call')}>{Math.max(...hand.seats.map((seat) => seat.streetCommitted)) <= (hero.streetCommitted ?? 0) ? t('Check') : t('Call')}</button>
-                  <button className="btn decision-button decision-button--raise" disabled={(hero.streetCommitted ?? 0) + hero.remainingStack <= Math.max(...hand.seats.map((seat) => seat.streetCommitted))} onClick={() => answer('raise')}>{t('Raise')}</button>
-                </div>
+                {preflopActionEvReady ? <div className={`actions decision-grid ${decisionGridClass(3)}`} style={{ marginTop: 16 }}>
+                  {preflopEvActions.has('fold') && <button className="btn decision-button decision-button--fold" onClick={() => answer('fold')}>{t('Fold')}</button>}
+                  {preflopEvActions.has('call') && <button className="btn decision-button decision-button--call" onClick={() => answer('call')}>{Math.max(...hand.seats.map((seat) => seat.streetCommitted)) <= (hero.streetCommitted ?? 0) ? t('Check') : t('Call')}</button>}
+                  {preflopEvActions.has('raise') && <button className="btn decision-button decision-button--raise" onClick={() => answer('raise')}>{preflopAggressiveLabel}</button>}
+                </div> : <div className="verdict" role="status"><span>{language === 'ua' ? 'Розрахунок EV для цієї ситуації ще не готовий. Дії приховано, щоб не оцінювати рішення без математики.' : 'EV for this situation is not ready yet. Actions are hidden so an unpriced decision is never graded.'}</span><button className="btn btn--primary verdict__next" onClick={finalizeCurrentHand}>{language === 'ua' ? 'Пропустити ситуацію' : 'Skip situation'}</button></div>}
                 <p className="editor__help">
-                  {t('Choose the action that best matches the {{type}} chart.', { type: rangeType.toUpperCase() })}
+                  {decision.strategyAvailable === false
+                    ? (language === 'ua' ? 'Перевіреного EV для цієї гілки немає. Це рішення не оцінюється як помилка.' : 'Verified EV is unavailable for this branch. This decision is not graded.')
+                    : t('Choose the action that best matches the {{type}} chart.', { type: rangeType.toUpperCase() })}
                 </p>
               </>
             )}
 
             {verdict && (
               <>
-                <KonorCoach
+                {adaptivePlan && <div className="verdict" role="status"><strong>{language === 'en' ? `KONOR noticed a repeated pattern in ${adaptivePlan.patternKey.replace(':', ' from ')}. Compare these hands with the chart and play the assigned situations.` : adaptivePlan.message}</strong><span>{adaptivePlan.errors}/{adaptivePlan.opportunities} {t('confirmed opportunities')} · {t('next situations')}: {adaptivePlan.similarSituationIds.length}</span><span>{t('Focus')}: {adaptivePlan.focusHands.join(', ')}</span>{adaptiveOutcome && <span>{language === 'en' ? (adaptiveOutcome === 'improved' ? 'Corrective practice is improving: recent exact decisions meet the target.' : 'Keep practicing this pattern: the recent exact decisions still need more consistency.') : (adaptiveOutcome === 'improved' ? 'Коригувальна практика покращується: останні точні рішення відповідають цілі.' : 'Продовжуй цю тему: останнім точним рішенням ще бракує стабільності.')}</span>}</div>}
+                <KonorCoach hidden={modeRules.coachHiddenUntilEnd && !hand.ended}
                   personalAdvice={personalAdvice}
-                  rating={verdict.grade === 'correct' ? 'green' : verdict.grade === 'partial' ? 'yellow' : 'red'}
-                  coachTier={preflopEvAssessment?.tier ?? assessStrategyFrequency(verdict.decision.weights[verdict.action] * 100).tier}
-                  frequency={verdict.decision.weights[verdict.action] * 100}
+                  rating={verdict.grade === null ? 'unavailable' : verdict.grade === 'correct' ? 'green' : verdict.grade === 'partial' ? 'yellow' : 'red'}
+                  coachTier={verdict.decision.strategyAvailable === false ? undefined : preflopEvAssessment?.tier ?? assessStrategyFrequency(verdict.decision.weights[verdict.action] * 100).tier}
+                  frequency={verdict.decision.strategyAvailable === false ? undefined : verdict.decision.weights[verdict.action] * 100}
                   action={t(verdict.action[0].toUpperCase() + verdict.action.slice(1))}
                   position={verdict.decision.position}
                   street="preflop"
-                  evUnavailable={!preflopEvRows}
+                  evUnavailable={!preflopEvRows && !preflopModelLoading}
                   evActions={preflopEvRows}
                   evLoss={preflopEvAssessment?.loss}
-                  evSource={preflopEvRows ? 'all-in-equity' : undefined}
-                  message={preflopEvMessage ?? coachStrategyMessage(
-                    assessStrategyFrequency(verdict.decision.weights[verdict.action] * 100).tier,
-                    t(verdict.action[0].toUpperCase() + verdict.action.slice(1)),
-                    verdict.decision.weights[verdict.action] * 100,
-                    t((Object.entries(verdict.decision.weights).sort(([, a], [, b]) => b - a)[0]?.[0] ?? 'call')[0].toUpperCase() + (Object.entries(verdict.decision.weights).sort(([, a], [, b]) => b - a)[0]?.[0] ?? 'call').slice(1)),
-                    Math.max(...Object.values(verdict.decision.weights)) * 100,
-                  )}
+                  evSource={modelVerdictEv ? 'preflop-full-hand-model' : preflopEvRows ? 'all-in-equity' : undefined}
+                  message={verdict.decision.strategyAvailable === false
+                    ? (language === 'ua' ? 'Це легальна multiway-дія. Перевіреного стратегічного чарта для цієї кількості учасників поки немає, тому KONOR не оцінює рішення як помилку.' : 'This is a legal multiway action. No verified strategy chart exists for this number of participants yet, so KONOR does not grade the decision.')
+                    : aiCoachAnswer ?? preflopEvMessage ?? coachStrategyMessage(
+                      assessStrategyFrequency(verdict.decision.weights[verdict.action] * 100).tier,
+                      t(verdict.action[0].toUpperCase() + verdict.action.slice(1)),
+                      verdict.decision.weights[verdict.action] * 100,
+                      t((Object.entries(verdict.decision.weights).sort(([, a], [, b]) => b - a)[0]?.[0] ?? 'call')[0].toUpperCase() + (Object.entries(verdict.decision.weights).sort(([, a], [, b]) => b - a)[0]?.[0] ?? 'call').slice(1)),
+                      Math.max(...Object.values(verdict.decision.weights)) * 100,
+                    )}
                 />
                 <div className="verdict">
                   <button
@@ -2017,6 +2761,7 @@ export function MttTrainer() {
                         <span>{verdict.decision.scenario} · {verdict.decision.effectiveStack} BB</span>
                       </div>
                     </div>
+                    {preflopSituation && <p className="editor__help">{hero.hand} · {t('Chart frequencies are strategy guidance; mixed actions are acceptable when their frequency is above zero.')}</p>}
                     <RangeGrid weights={chartWeights} highlight={hero.hand} />
                   </section>
                 )}
@@ -2046,6 +2791,14 @@ export function MttTrainer() {
       <details className="card play-settings">
         <summary>{t('Customize setup')}</summary>
         <div className="play-settings__content">
+          <label className="field" style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+            <input type="checkbox" checked={soundEnabled} onChange={(event) => {
+              const enabled = event.target.checked
+              setSoundEnabled(enabled)
+              try { window.localStorage.setItem('sharky-sound-enabled-v1', enabled ? '1' : '0') } catch { /* Optional preference. */ }
+            }} />
+            <span className="field__label" style={{ margin: 0 }}>{t('Table sounds')}</span>
+          </label>
           <div className="field" style={{ marginBottom: 12 }}>
           <div className="field__label">{t('Players')}</div>
           <div className="actions">

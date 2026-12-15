@@ -1,4 +1,5 @@
 import type { MttTerminalEv } from './mttPreflopEv'
+import { cardLabel } from './cards'
 import type { MttHandState } from './mttHandSim'
 import type { MttSolverDecision, MttSolverEvent, MttSolverStep } from './mttSolverClient'
 import type { Action } from './range'
@@ -63,6 +64,58 @@ export interface MttFullHandIndex {
   hands: MttFullHandIndexEntry[]
 }
 
+export interface MttFullHandPreflopEvIndex {
+  version: 1
+  source: 'mtt-full-hands'
+  count: number
+  policy: 'exact-terminal-only'
+  nodes: Array<{
+    handId: string
+    decisionIndex: number
+    stack: Stack
+    players: PlayerCount
+    hero: Position
+    villain?: Position
+    scenario: string
+    handClass?: string
+    evSource: 'terminal-all-in-equity'
+    nodeKey: string
+  }>
+}
+
+/** Return terminal preflop EV only for the exact archived state. */
+export function exactMttFullHandPreflopEv(
+  script: MttFullHandScript | null | undefined,
+  hand: MttHandState | null | undefined,
+): MttTerminalEv | undefined {
+  if (!script || !hand || hand.ended || hand.toAct === null) return undefined
+  const currentHero = hand.seats[hand.toAct]
+  if (!currentHero || currentHero.position !== hand.hero || currentHero.folded || currentHero.allIn) return undefined
+
+  // Match the public decision, not merely its history depth. Opponent hole cards,
+  // sampled outcomes and display-only/replay bookkeeping are deliberately excluded.
+  // Replay sums the same chips in a different order; normalize only negligible
+  // floating point noise (well below the game's smallest wager increment).
+  const chips = (value: number) => Number.isFinite(value) ? value.toFixed(8) : 'invalid'
+  const publicNode = (state: MttHandState) => JSON.stringify({
+    hero: state.hero,
+    toAct: state.toAct,
+    pot: chips(state.pot),
+    seats: state.seats.map(s => [s.position, chips(s.startingStack), chips(s.remainingStack),
+      chips(s.streetCommitted), chips(s.committed), s.folded, s.allIn]),
+    history: state.actionHistory.map(a => [a.position, a.action, chips(a.amount),
+      chips(a.stack_before), chips(a.stack_after), a.scenario, a.villain, a.effective_stack]),
+  })
+  const currentNode = publicNode(hand)
+  const currentCards = currentHero.cards.map(cardLabel).sort().join('|')
+  return script.preflop.decisions.find((candidate) => {
+    const state = candidate.state
+    if (!candidate.ev || state.ended || publicNode(state) !== currentNode) return false
+    const hero = state.seats[state.toAct ?? -1]
+    return hero?.position === state.hero && hero.cards.map(cardLabel).sort().join('|') === currentCards
+  })?.ev
+}
+
 const BASE = '/mtt-full-hands'
 const cache = new Map<string, Promise<unknown>>()
 
@@ -108,6 +161,31 @@ export function normalizeMttFullHandBoards(hand: MttFullHandScript): MttFullHand
 
 export function loadMttFullHandIndex(): Promise<MttFullHandIndex> {
   return loadJson<MttFullHandIndex>(`${BASE}/index.json`)
+}
+
+export function loadMttFullHandPreflopEvIndex(): Promise<MttFullHandPreflopEvIndex> {
+  return loadJson<MttFullHandPreflopEvIndex>(`${BASE}/preflop-ev-index.json`)
+}
+
+/**
+ * Select the next exact EV node without revisiting a node already dealt to
+ * this user. The cursor is deliberately supplied by the caller so the UI can
+ * persist it or randomise the first position without making this policy
+ * depend on browser state.
+ */
+export function pickUnseenMttFullHandPreflopEvNode(
+  index: MttFullHandPreflopEvIndex,
+  consumed: ReadonlySet<string>,
+  cursor = 0,
+): MttFullHandPreflopEvIndex['nodes'][number] | null {
+  const nodes = index.nodes
+  if (!nodes.length) return null
+  const start = Number.isSafeInteger(cursor) && cursor >= 0 ? cursor % nodes.length : 0
+  for (let offset = 0; offset < nodes.length; offset += 1) {
+    const node = nodes[(start + offset) % nodes.length]
+    if (!consumed.has(`${node.handId}:${node.decisionIndex}`)) return node
+  }
+  return null
 }
 
 export function loadMttFullHand(id: string): Promise<MttFullHandScript> {

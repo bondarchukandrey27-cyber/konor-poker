@@ -54,4 +54,28 @@ describe('profile statistics', () => {
     expect(stats.creatureCounts.octopus).toBe(1)
     expect(stats.creatureCounts.fish).toBe(0)
   })
+
+  it('tracks daily and weekly challenge progress from hand timestamps', () => {
+    const now = new Date()
+    const today = now.toISOString()
+    const old = new Date(now.getTime() - 10 * 24 * 60 * 60 * 1000).toISOString()
+    const stats = computeProfileStats([
+      { created_at: today, is_correct: true, hero_position: 'BTN', actions: [{ grade: 'correct', street: 'preflop' }] },
+      { created_at: today, is_correct: false, hero_position: 'CO', actions: [{ grade: 'wrong', street: 'flop' }] },
+      { created_at: old, is_correct: true, hero_position: 'BB', actions: [{ grade: 'correct', street: 'turn' }] },
+    ])
+    expect(stats.dailyDecisions).toBe(2)
+    expect(stats.weeklyCorrectDecisions).toBeGreaterThanOrEqual(1)
+  })
+
+  it('uses Monday as the UTC week boundary, matching challenge keys', () => {
+    const now = new Date()
+    const monday = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - ((now.getUTCDay() + 6) % 7), 1)).toISOString()
+    const sundayBefore = new Date(new Date(monday).getTime() - 24 * 60 * 60 * 1000).toISOString()
+    const stats = computeProfileStats([
+      { created_at: monday, is_correct: true, hero_position: 'BTN', actions: [{ grade: 'correct' }] },
+      { created_at: sundayBefore, is_correct: true, hero_position: 'BTN', actions: [{ grade: 'correct' }] },
+    ])
+    expect(stats.weeklyCorrectDecisions).toBe(1)
+  })
 })

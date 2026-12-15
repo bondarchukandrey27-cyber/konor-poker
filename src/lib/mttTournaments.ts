@@ -2,6 +2,7 @@ import { positionsFor, type PlayerCount, type Position } from './positions'
 
 export interface TournamentGroup {
   handIds: string[]
+  tags?: string[]
 }
 
 export interface TournamentCatalog {
@@ -111,16 +112,38 @@ export function readTournamentCursor(storage: Pick<Storage, 'getItem'>, key: str
   }
 }
 
-export function selectTournamentHand(catalog: TournamentCatalog, players: PlayerCount, seat: Position | 'random', cursor: number): TournamentSelection | null {
+function matchesTrainingEvent(handId: string, eventId?: string): boolean {
+  if (!eventId) return true
+  if (eventId === 'bb-defense') return /-bb-/.test(handId)
+  if (eventId === 'short-stack') return /^mtt-(5|10)-/.test(handId)
+  if (eventId === 'aggressor') return /-(btn|sb|bb)-/.test(handId)
+  if (eventId === 'final-table') return /^mtt-(5|10)-/.test(handId) && /-(bb|sb|btn)-/.test(handId)
+  return false
+}
+
+export function tournamentHandCount(catalog: TournamentCatalog, key: string, eventId?: string): number {
+  const groups = catalog.groups[key] ?? []
+  return groups.reduce((total, group) => total + group.handIds.filter((handId) => !eventId || group.tags?.includes(eventId) || matchesTrainingEvent(handId, eventId)).length, 0)
+}
+
+export function selectTournamentHand(catalog: TournamentCatalog, players: PlayerCount, seat: Position | 'random', cursor: number, eventId?: string): TournamentSelection | null {
   const key = tournamentKey(players, seat)
   const groups = catalog.groups[key]
   if (!groups?.length || catalog.version !== 1 || catalog.handSize !== 50) return null
-  const total = groups.reduce((sum, group) => sum + group.handIds.length, 0)
+  const eventGroups = eventId
+    ? groups.map((group) => ({ ...group, handIds: group.handIds.filter((handId) => group.tags?.includes(eventId) || matchesTrainingEvent(handId, eventId)) })).filter((group) => group.handIds.length > 0)
+    : groups
+  const usableGroups = eventGroups.length ? eventGroups : groups
+  const total = usableGroups.reduce((sum, group) => sum + group.handIds.length, 0)
   if (total === 0) return null
-  const safeCursor = Number.isSafeInteger(cursor) && cursor >= 0 ? cursor % total : 0
+  // A completed deck is terminal. Do not silently wrap to the first hand;
+  // callers can explicitly start a new cycle after showing the user a result.
+  if (!Number.isSafeInteger(cursor) || cursor < 0 || cursor >= total) return null
+  const eventOffset = eventId === 'bb-defense' ? 1 : eventId === 'short-stack' ? 2 : eventId === 'aggressor' ? 3 : eventId === 'final-table' ? 4 : 0
+  const safeCursor = Number.isSafeInteger(cursor) && cursor >= 0 ? (cursor + eventOffset) % total : eventOffset % total
   let remaining = safeCursor
-  for (let index = 0; index < groups.length; index++) {
-    const group = groups[index]
+  for (let index = 0; index < usableGroups.length; index++) {
+    const group = usableGroups[index]
     if (remaining >= group.handIds.length) {
       remaining -= group.handIds.length
       continue
@@ -140,7 +163,7 @@ export function selectTournamentHand(catalog: TournamentCatalog, players: Player
 
 export function nextTournamentCursor(catalog: TournamentCatalog, key: string, cursor: number): number {
   const total = catalog.groups[key]?.reduce((sum, group) => sum + group.handIds.length, 0) ?? 0
-  return total ? (cursor + 1) % total : 0
+  return total ? Math.min(total, Math.max(0, cursor) + 1) : 0
 }
 
 export function loadMttTournamentCatalog(): Promise<TournamentCatalog> {

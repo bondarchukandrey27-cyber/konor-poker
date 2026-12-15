@@ -169,7 +169,18 @@ for (const set of SETS) {
   }
   const entries = convertSet(set)
   const out = path.join(OUT_DIR, `${set.id}.json`)
-  writeFileSync(out, JSON.stringify(entries))
+  const next = JSON.stringify(entries)
+  // Avoid rewriting unchanged generated assets. This keeps prebuild safe on
+  // Windows when a compressed/public asset is read-only or held by a viewer.
+  let changed = true
+  if (existsSync(out)) {
+    try {
+      changed = readFileSync(out, 'utf8') !== next
+    } catch {
+      changed = true
+    }
+  }
+  if (changed) writeFileSync(out, next)
   total += entries.length
   console.log(`${set.id}: ${entries.length} entries (${(readFileSync(out).length / 1024).toFixed(0)} KB)`)
 }

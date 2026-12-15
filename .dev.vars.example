@@ -1,0 +1,8 @@
+NEXTJS_ENV=development
+GROQ_API_KEY=replace-locally
+GROQ_MODEL=openai/gpt-oss-120b
+KONOR_AI_ENABLED=false
+NEXT_PUBLIC_SUPABASE_URL=replace-locally
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=replace-locally
+SUPABASE_SECRET_KEY=replace-locally
+TELEGRAM_BOT_TOKEN=replace-locally

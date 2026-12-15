@@ -11,6 +11,18 @@ const setup = { players: 8, rangeType: 'gto' } as const
 const input = () => structuredClone(fixture.preflop.decisions[0])
 
 describe('terminal MTT preflop EV', () => {
+  it('returns net win, split and loss for the 10 BB all-in with dead SB', () => {
+    const p = input()
+    for (const [cell, expected] of [
+      [[1, 0, 0], 11.5], [[0, 1, 0], 1.75], [[0, 0, 1], -8],
+    ] as [number[], number][]) {
+      const matrix = table.data.matrix.map(row => row.map(() => cell))
+      const result = terminalMttPreflopEv(p.state, setup, ranges, p, {
+        ...table, data: { ...table.data, matrix },
+      })
+      expect(result?.action_evs).toEqual([expected, 0])
+    }
+  })
   it('validates every published cell, reversal symmetry, tie sharing and source', () => {
     expect(table.license).toBe('CC BY 4.0')
     expect(table.credit).toBe('George Li, georgelipoker.com')

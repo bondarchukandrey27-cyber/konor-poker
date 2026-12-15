@@ -47,6 +47,17 @@ export interface PostflopChoice {
   fallback?: PostflopAction
 }
 
+export function hasCompleteSolverEvs(input: { actions: readonly SolverAction[]; evs?: readonly number[] }): boolean {
+  return input.actions.length > 0 && input.evs?.length === input.actions.length &&
+    input.actions.every((_, index) => Number.isFinite(input.evs?.[index]))
+}
+
+/** Trainer controls must be bound to a complete numeric solver decision. */
+export function resolvePricedPostflopChoice(input: Parameters<typeof resolvePostflopChoice>[0]): PostflopChoice {
+  const choice = resolvePostflopChoice(input)
+  return hasCompleteSolverEvs(input) ? choice : { legal: choice.legal, index: null }
+}
+
 export function applyPostflopChoiceToLedger(input: {
   bets: readonly [number, number]; stacks: readonly [number, number]; pot: number;
   heroPlayer: 0 | 1; kind: string; amountTo?: number

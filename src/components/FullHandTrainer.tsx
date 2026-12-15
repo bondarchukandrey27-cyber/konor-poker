@@ -56,6 +56,7 @@ import { ActionPrompt } from './trainer/ActionPrompt'
 import { ScoreBar } from './trainer/ScoreBar'
 import { useAnswerKeys } from './trainer/useAnswerKeys'
 import { VerdictView, type Verdict } from './trainer/VerdictView'
+import { useLanguage } from '@/lib/i18n'
 
 interface Props {
   entries: RangeEntry[]
@@ -106,6 +107,7 @@ interface SavedDecision {
 }
 
 export function FullHandTrainer({ entries, setup, index }: Props) {
+  const { language } = useLanguage()
   const [live, setLive] = useState<Live | null>(null)
   const [phase, setPhase] = useState<Phase>('loading')
   const [error, setError] = useState<string | null>(null)
@@ -130,8 +132,8 @@ export function FullHandTrainer({ entries, setup, index }: Props) {
     if (!entry) {
       setError(
         setup.seat
-          ? `No generated hands with you in the ${POSITION_LABELS[setup.seat]} yet.`
-          : 'No generated hands yet. Run scripts/generate-hands.mjs.',
+          ? (language === 'en' ? `No generated hands with you in the ${POSITION_LABELS[setup.seat]} yet.` : `Ще немає згенерованих роздач із тобою на позиції ${POSITION_LABELS[setup.seat]}.`)
+          : (language === 'en' ? 'No generated hands yet.' : 'Згенерованих роздач поки немає.'),
       )
       setPhase('npc')
       return
@@ -596,18 +598,18 @@ export function FullHandTrainer({ entries, setup, index }: Props) {
     [verdict],
   )
 
-  let title = 'Dealing…'
+  let title = language === 'en' ? 'Dealing…' : 'Роздача…'
   let subtitle = ''
 
   if (error) {
-    title = 'No hand'
+    title = language === 'en' ? 'No hand' : 'Немає роздачі'
     subtitle = error
   } else if (shown && live) {
     title = shown.title
 
     subtitle =
       phase === 'hero'
-        ? 'Your move'
+        ? (language === 'en' ? 'Your move' : 'Твій хід')
         : shown.decision
           ? headline(
               shown.decision.scenario,
@@ -617,7 +619,7 @@ export function FullHandTrainer({ entries, setup, index }: Props) {
             ).subtitle
           : ''
   } else if (handOverMessage) {
-    title = 'Hand over'
+    title = language === 'en' ? 'Hand over' : 'Роздачу завершено'
     subtitle = handOverMessage
   } else if (live) {
     const { script, play } = live
@@ -675,6 +677,7 @@ export function FullHandTrainer({ entries, setup, index }: Props) {
             {live.play && (
               <BoardCards
                 cards={boardShown(live.script, live.play, live.suitMap)}
+                language={language}
               />
             )}
 
@@ -682,7 +685,7 @@ export function FullHandTrainer({ entries, setup, index }: Props) {
               !foldedPreflop &&
               live.script.result.kind === 'showdown' && (
                 <div className="showdown">
-                  <span className="showdown__label">Villain</span>
+                  <span className="showdown__label">{language === 'ua' ? 'Суперник' : 'Villain'}</span>
 
                   <div className="hole-cards hole-cards--small">
                     {mapHole(
@@ -699,12 +702,12 @@ export function FullHandTrainer({ entries, setup, index }: Props) {
                 </div>
               )}
 
-            <HoleCards cards={hero.cards} />
+            <HoleCards cards={hero.cards} language={language} />
           </>
         )}
 
         {prompt ? (
-          <ActionPrompt prompt={prompt} onAnswer={answer} />
+          <ActionPrompt prompt={prompt} onAnswer={answer} language={language} />
         ) : verdict ? (
           <VerdictView
             verdict={verdict}
@@ -716,6 +719,7 @@ export function FullHandTrainer({ entries, setup, index }: Props) {
             continues={handOver ? false : true}
             handOver={handOverMessage}
             onProceed={proceed}
+            language={language}
           />
         ) : handOverMessage ? (
           <div className="verdict" aria-live="polite">
@@ -726,7 +730,7 @@ export function FullHandTrainer({ entries, setup, index }: Props) {
               className="btn btn--primary verdict__next"
               onClick={newHand}
             >
-              Next hand
+              {language === 'en' ? 'Next hand' : 'Наступна роздача'}
             </button>
           </div>
         ) : error ? (
@@ -734,9 +738,9 @@ export function FullHandTrainer({ entries, setup, index }: Props) {
         ) : (
           <div className="actions actions--waiting" aria-live="polite">
             {phase === 'loading'
-              ? 'Dealing…'
+              ? (language === 'en' ? 'Dealing…' : 'Роздача…')
               : actingPosition
-                ? `${POSITION_LABELS[actingPosition]} is thinking…`
+                ? `${POSITION_LABELS[actingPosition]} ${language === 'en' ? 'is thinking…' : 'думає…'}`
                 : ''}
           </div>
         )}
@@ -746,7 +750,7 @@ export function FullHandTrainer({ entries, setup, index }: Props) {
         <section className="card">
           <div className="range-card__head">
             <div className="range-card__title">
-              <h2>Chart</h2>
+              <h2>{language === 'en' ? 'Chart' : 'Чарт'}</h2>
               <span>{verdict.prompt.title}</span>
             </div>
           </div>
@@ -767,7 +771,7 @@ export function FullHandTrainer({ entries, setup, index }: Props) {
             <div className="range-card__head">
               <div className="range-card__title">
                 <h2>
-                  {STREET_LABELS[verdict.prompt.street]} strategy
+                  {language === 'en' ? `${STREET_LABELS[verdict.prompt.street]} strategy` : `Стратегія: ${STREET_LABELS[verdict.prompt.street]}`}
                 </h2>
                 <span>{verdict.prompt.title}</span>
               </div>
@@ -782,9 +786,9 @@ export function FullHandTrainer({ entries, setup, index }: Props) {
 
             <div className="notes">
               <p>
-                Solver output for your whole range in this spot, averaged
-                over suit combinations per hand. Your exact combo can
-                differ.
+                {language === 'en'
+                  ? 'Solver output for your whole range in this spot, averaged over suit combinations per hand. Your exact combo can differ.'
+                  : 'Стратегія Solver для всього діапазону в цій ситуації, усереднена за комбінаціями мастей. Твоя конкретна комбінація може відрізнятися.'}
               </p>
             </div>
           </section>

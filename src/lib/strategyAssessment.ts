@@ -59,6 +59,23 @@ export function assessActionEv(
   return { tier: 'fish', grade: 'wrong', frequency, loss, bestEv }
 }
 
+/** Assess a numeric Model EV comparison without inventing strategy
+ * frequencies.  Model EV alternatives have a sampling error, so the grade is
+ * deliberately conservative when the EV gap is within two standard errors. */
+export function assessModelEv(evs: readonly number[] | undefined, selected: number, pot: number, standardErrors?: readonly number[]): EvAssessment | null {
+  if (!evs?.length || evs.some(value => !Number.isFinite(value)) || !Number.isInteger(selected) || selected < 0 || selected >= evs.length || !Number.isFinite(pot) || pot <= 0) return null
+  const bestEv = Math.max(...evs)
+  const loss = Math.max(0, bestEv - evs[selected])
+  const best = evs.indexOf(bestEv)
+  const uncertainty = standardErrors?.[best] !== undefined && standardErrors[selected] !== undefined
+    ? 2 * Math.sqrt((standardErrors[best] ?? 0) ** 2 + (standardErrors[selected] ?? 0) ** 2)
+    : 0
+  if (loss <= uncertainty || loss / pot <= 0.01) return { tier: 'barracuda', grade: 'correct', frequency: null, loss, bestEv }
+  if (loss / pot <= 0.05) return { tier: 'dolphin', grade: 'partial', frequency: null, loss, bestEv }
+  if (loss / pot <= 0.15) return { tier: 'octopus', grade: 'partial', frequency: null, loss, bestEv }
+  return { tier: 'fish', grade: 'wrong', frequency: null, loss, bestEv }
+}
+
 
 export interface EvHistoryFields {
   action_evs?: number[]

@@ -26,6 +26,7 @@ import {
   type Scenario,
 } from './scenarios'
 import type { Action } from './range'
+import { opponentActionWeights, type OpponentProfile } from './intelligentOpponents'
 
 export interface MttStackProfile {
   position: Position
@@ -58,6 +59,8 @@ export interface MttDecision {
     call: number
     fold: number
   }
+  /** False means the action is legal but no verified strategy chart exists. */
+  strategyAvailable?: boolean
 }
 
 export interface MttHandSetup {
@@ -66,6 +69,13 @@ export interface MttHandSetup {
   seat?: Position
   /** Optional tournament stack assignment, used by offline hand generation. */
   stacks?: readonly number[]
+  opponents?: Partial<Record<Position, OpponentProfile>>
+  /**
+   * Keep legal multiway branches alive for the interactive table.  The
+   * exported chart/EV generators leave this disabled because they only have
+   * verified heads-up strategy data.
+   */
+  allowMultiway?: boolean
 }
 
 export interface MttActionRecord extends EvHistoryFields {
@@ -156,6 +166,8 @@ const AVAILABLE_STACKS: Stack[] = [5, 10, 20, 40, 100]
 
 export function stackProfile(players: PlayerCount): number[] {
   switch (players) {
+    case 2:
+      return [25, 25]
     case 6:
       return [100, 100, 40, 40, 20, 20]
     case 8:
@@ -241,8 +253,8 @@ function playersAbleToAct(state: MttHandState): MttSeat[] {
 }
 
 /**
- * Проверяет, станет ли банк multiway, если текущий игрок продолжит.
- * Обязательные блайнды и анте сами по себе не считаются входом в банк.
+ * Checks whether continuing would make the pot multiway.
+ * Forced blinds and antes do not count as voluntary entries.
  */
 export function isUnsupportedMultiwaySpot(
   state: MttHandState,
@@ -279,6 +291,15 @@ function updatePot(state: MttHandState): number {
     (total, seat) => total + seat.committed,
     0,
   )
+}
+
+function minimumRaiseTarget(state: MttHandState): number {
+  const bet = currentBet(state)
+  const lastRaise = [...state.actionHistory].reverse().find((item) => item.action === 'raise')
+  const increment = lastRaise && Number.isFinite(lastRaise.amount) && lastRaise.amount > 0
+    ? lastRaise.amount
+    : Math.max(1, bet)
+  return Math.max(2, bet + increment)
 }
 
 function startingEffectiveStack(
@@ -395,6 +416,53 @@ export function decisionForMtt(
   }
 }
 
+function unsupportedMultiwayDecision(
+  state: MttHandState,
+  setup: MttHandSetup,
+  position: Position,
+): MttDecision {
+  const hero = getSeat(state.seats, position)!
+  const opponent = state.aggressor ?? activeSeats(state).find((seat) => seat.position !== position)?.position
+  const effective = Math.min(
+    hero.startingStack,
+    ...activeSeats(state).filter((seat) => seat.position !== position).map((seat) => seat.startingStack),
+  )
+  const scenario: Scenario = state.raises === 0
+    ? 'open'
+    : state.raises === 1
+      ? 'vs-raise'
+      : state.raises === 2
+        ? 'vs-3bet'
+        : state.raises === 3
+          ? 'vs-4bet'
+          : 'vs-5bet'
+  const facingBet = currentBet(state) > hero.streetCommitted + 1e-9
+  const exploratoryRaise = state.raises >= 4 ? 0 : (facingBet ? 0.12 : 0.16)
+  const exploratoryCall = facingBet ? (exploratoryRaise ? 0.58 : 0.65) : 1 - exploratoryRaise
+  const exploratoryFold = facingBet ? (exploratoryRaise ? 0.30 : 0.35) : 0
+  return {
+    scenario,
+    position,
+    villain: opponent,
+    effectiveStack: chartStackFor(effective),
+    entry: {
+      id: 'multiway-legal-actions-no-chart',
+      scenario,
+      rangeTypes: [setup.rangeType],
+      hero: [position],
+      ...(opponent ? { villain: [opponent] } : {}),
+      range: {},
+      note: 'Legal action state; no verified multiway strategy chart is available.',
+    },
+    // This is an exploratory *legal-action* model, not a solver strategy. It
+    // keeps multiway branches alive with a small raise branch so the live
+    // engine can reach re-raises and all-ins. The decision remains explicitly
+    // ungraded because no verified multiway chart/EV is available.
+    weights: { raise: exploratoryRaise, call: exploratoryCall, fold: exploratoryFold },
+    strategyAvailable: false,
+  }
+}
+
 function betSize(
   state: MttHandState,
   setup: MttHandSetup,
@@ -439,6 +507,20 @@ function betSize(
     case 'vs-5bet':
       return null
   }
+}
+
+/** The single chart-defined aggressive target shown to the player. */
+export function mttAggressiveTarget(
+  state: MttHandState,
+  setup: MttHandSetup,
+  decision: MttDecision,
+): number | null {
+  const hero = getSeat(state.seats, state.hero)
+  if (!hero) return null
+  const maximum = hero.streetCommitted + hero.remainingStack
+  const requested = betSize(state, setup, decision) ?? maximum
+  const target = Math.min(Math.max(requested, minimumRaiseTarget(state)), maximum)
+  return Number.isFinite(target) && target > currentBet(state) + 1e-9 ? target : null
 }
 
 function finish(
@@ -507,6 +589,7 @@ function applyAction(
   action: Action,
   decision: MttDecision,
   grade: 'correct' | 'partial' | 'wrong' | null = null,
+  raiseTarget?: number,
 ): MttHandState {
   const seats = state.seats.map((seat) => ({ ...seat }))
   const seat = seats[index]
@@ -553,15 +636,15 @@ function applyAction(
       seat.streetCommitted + available
 
     // A short all-in remains legal when the chart has no named raise size.
-    const requested = betSize(state, setup, decision) ?? maximumTarget
+    const requested = raiseTarget ?? Math.max(betSize(state, setup, decision) ?? maximumTarget, minimumRaiseTarget(state))
 
     const target = Math.min(requested, maximumTarget)
 
-    if (target <= bet) {
+    if (target <= bet + 1e-9 || (target + 1e-9 < minimumRaiseTarget(state) && target + 1e-9 < maximumTarget)) {
       return finish(
         next,
         'unsupported-action',
-        'The selected raise cannot exceed the current bet.',
+        'The selected raise is below the legal minimum raise.',
       )
     }
 
@@ -604,7 +687,7 @@ function applyAction(
     effective_stack: decision.effectiveStack,
     weights: { ...decision.weights },
     grade,
-    strategy_frequency: decision.weights[action],
+    strategy_frequency: decision.strategyAvailable === false ? undefined : decision.weights[action],
   })
 
   return next
@@ -646,7 +729,14 @@ export function playMttBotAction(
     return finish(state, 'walk')
   }
 
-  if (isUnsupportedMultiwaySpot(state, seat.position)) {
+  // Interactive mode must hand a multiway spot to Hero before the
+  // unsupported-chart guard. The legal-action fallback can then continue the
+  // hand without pretending that a verified multiway strategy exists.
+  if (seat.position === state.hero) {
+    return { ...state, toAct: selectedIndex, pot: updatePot(state) }
+  }
+
+  if (isUnsupportedMultiwaySpot(state, seat.position) && !setup.allowMultiway) {
     return finish(
       state,
       'unsupported-range',
@@ -654,12 +744,10 @@ export function playMttBotAction(
     )
   }
 
-  const decision = decisionForMtt(
-    state,
-    setup,
-    rangeSets,
-    seat.position,
-  )
+  const decision = isUnsupportedMultiwaySpot(state, seat.position)
+    ? unsupportedMultiwayDecision(state, setup, seat.position)
+    : decisionForMtt(state, setup, rangeSets, seat.position)
+      ?? (setup.allowMultiway ? unsupportedMultiwayDecision(state, setup, seat.position) : null)
 
   if (!decision) {
     return finish(
@@ -669,18 +757,11 @@ export function playMttBotAction(
     )
   }
 
-  if (seat.position === state.hero) {
-    return {
-      ...state,
-      toAct: selectedIndex,
-      pot: updatePot(state),
-    }
-  }
-
   let action: Action
 
   try {
-    action = chooseMttAction(decision.weights, rng)
+    const profile = setup.opponents?.[seat.position]
+    action = chooseMttAction(profile ? opponentActionWeights(profile, decision.weights, { scenario: decision.scenario, position: seat.position, stack: decision.effectiveStack }) : decision.weights, rng)
   } catch (error) {
     return finish(
       state,
@@ -689,6 +770,7 @@ export function playMttBotAction(
     )
   }
 
+  if (setup.allowMultiway && action === 'raise' && seat.streetCommitted + seat.remainingStack <= bet + 1e-9) action = 'call'
   const next = applyAction(
     state,
     setup,
@@ -757,7 +839,15 @@ function advanceMttHand(
       return finish(state, 'walk')
     }
 
-    if (isUnsupportedMultiwaySpot(state, seat.position)) {
+    if (stopAtHero && seat.position === state.hero) {
+      return {
+        ...state,
+        toAct: selectedIndex,
+        pot: updatePot(state),
+      }
+    }
+
+    if (isUnsupportedMultiwaySpot(state, seat.position) && !stopAtHero && !setup.allowMultiway) {
       return finish(
         state,
         'unsupported-range',
@@ -765,12 +855,10 @@ function advanceMttHand(
       )
     }
 
-    const decision = decisionForMtt(
-      state,
-      setup,
-      rangeSets,
-      seat.position,
-    )
+    const decision = isUnsupportedMultiwaySpot(state, seat.position)
+      ? unsupportedMultiwayDecision(state, setup, seat.position)
+      : decisionForMtt(state, setup, rangeSets, seat.position)
+        ?? (setup.allowMultiway ? unsupportedMultiwayDecision(state, setup, seat.position) : null)
 
     if (!decision) {
       return finish(
@@ -780,18 +868,11 @@ function advanceMttHand(
       )
     }
 
-    if (stopAtHero && seat.position === state.hero) {
-      return {
-        ...state,
-        toAct: selectedIndex,
-        pot: updatePot(state),
-      }
-    }
-
     let action: Action
 
     try {
-      action = chooseMttAction(decision.weights, rng)
+      const profile = setup.opponents?.[seat.position]
+      action = chooseMttAction(profile ? opponentActionWeights(profile, decision.weights, { scenario: decision.scenario, position: seat.position, stack: decision.effectiveStack }) : decision.weights, rng)
     } catch (error) {
       return finish(
         state,
@@ -800,6 +881,7 @@ function advanceMttHand(
       )
     }
 
+    if (setup.allowMultiway && action === 'raise' && seat.streetCommitted + seat.remainingStack <= bet + 1e-9) action = 'call'
     state = applyAction(
       state,
       setup,
@@ -843,7 +925,7 @@ export function startMttHand(
 
   const seats: MttSeat[] = assignments.map(
     (assignment, index) => {
-      const isSb = assignment.position === 'SB'
+      const isSb = assignment.position === 'SB' || (setup.players === 2 && assignment.position === 'BTN')
       const isBb = assignment.position === 'BB'
 
       const blind = isSb ? 0.5 : isBb ? 1 : 0
@@ -991,9 +1073,15 @@ export function getMttHeroDecision(
   const seat = state.seats[state.toAct]
 
   if (!seat || seat.position !== state.hero) return null
-  if (isUnsupportedMultiwaySpot(state, seat.position)) return null
+  if (isUnsupportedMultiwaySpot(state, seat.position)) {
+    return unsupportedMultiwayDecision(state, setup, seat.position)
+  }
 
+  // A legal live node can exist even when the exported chart has no matching
+  // entry (for example a deep re-raise sequence). Keep the game playable with
+  // the explicitly ungraded exploratory model instead of dead-ending Hero.
   return decisionForMtt(state, setup, rangeSets, state.hero)
+    ?? unsupportedMultiwayDecision(state, setup, state.hero)
 }
 
 export function applyMttHeroActionStep(
@@ -1002,6 +1090,7 @@ export function applyMttHeroActionStep(
   rangeSets: MttRangeSets,
   action: Action,
   grade: 'correct' | 'partial' | 'wrong' | null = null,
+  raiseTarget?: number,
 ): MttHandState {
   const decision = getMttHeroDecision(state, setup, rangeSets)
 
@@ -1010,7 +1099,7 @@ export function applyMttHeroActionStep(
   }
 
   const heroIndex = state.toAct
-  const next = applyAction(state, setup, heroIndex, action, decision, grade)
+  const next = applyAction(state, setup, heroIndex, action, decision, grade, raiseTarget)
 
   if (action === 'fold' && !next.ended) return finish(next, 'hero-fold')
 

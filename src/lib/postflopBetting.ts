@@ -19,6 +19,97 @@ export interface BettingState {
   acted: string[]
 }
 
+export interface SidePot {
+  amount: number
+  eligible: string[]
+  cap: number
+}
+
+export interface SidePotPayout {
+  pot: SidePot
+  winners: string[]
+  shares: Record<string, number>
+}
+
+export interface BettingStateValidation {
+  ok: boolean
+  errors: string[]
+}
+
+/** Read-only ledger guard used by simulations and diagnostics. It deliberately
+ * does not reject legal fractional BB values; it only reports impossible
+ * state transitions without changing the live engine. */
+export function validateBettingState(state: BettingState, tolerance = 1e-7): BettingStateValidation {
+  const errors: string[] = []
+  const ids = new Set<string>()
+  for (const seat of state.seats) {
+    if (!seat.id || ids.has(seat.id)) errors.push(`duplicate seat id: ${seat.id}`)
+    ids.add(seat.id)
+    for (const [name, value] of [['stack', seat.stack], ['committed', seat.committed], ['streetCommitted', seat.streetCommitted]] as const) {
+      if (!Number.isFinite(value) || value < -tolerance) errors.push(`${seat.id} has invalid ${name}`)
+    }
+    if (seat.streetCommitted - seat.committed > tolerance) errors.push(`${seat.id} street contribution exceeds total contribution`)
+  }
+  if (!Number.isFinite(state.pot) || state.pot < -tolerance) errors.push('pot is invalid')
+  const committed = state.seats.reduce((sum, seat) => sum + seat.committed, 0)
+  if (Math.abs(committed - state.pot) > tolerance) errors.push('pot does not equal committed contributions')
+  if (!Number.isFinite(state.lastFullRaise) || state.lastFullRaise <= 0) errors.push('last full raise is invalid')
+  return { ok: errors.length === 0, errors }
+}
+
+import { determineMultiwayWinners } from './holdemEvaluator'
+
+/** Split total committed chips into the main pot and side pots. Folded seats
+ * contribute to the amount but are never eligible to win it. */
+export function buildSidePots(state: Pick<BettingState, 'seats'>): SidePot[] {
+  const levels = [...new Set(state.seats.map((seat) => Math.max(0, seat.committed)).filter((amount) => amount > 0))].sort((a, b) => a - b)
+  const pots: SidePot[] = []
+  let previous = 0
+  for (const cap of levels) {
+    const amount = state.seats.reduce((sum, seat) => sum + Math.max(0, Math.min(seat.committed, cap) - previous), 0)
+    const eligible = state.seats.filter((seat) => !seat.folded && seat.committed >= cap).map((seat) => seat.id)
+    if (amount > 0) pots.push({ amount, eligible, cap })
+    previous = cap
+  }
+  return pots
+}
+
+/** Allocate each pot among the tied winners supplied by the showdown layer.
+ * The betting ledger never guesses hand strength; callers must provide only
+ * eligible winners returned by an independent evaluator. BB-denominated
+ * fractional shares are retained so the ledger remains exactly conserved. */
+export function settleSidePots(
+  pots: readonly SidePot[],
+  winnersByPot: readonly (readonly string[])[],
+): { payouts: Record<string, number>; pots: SidePotPayout[] } {
+  const payouts: Record<string, number> = {}
+  const settled: SidePotPayout[] = []
+  pots.forEach((pot, index) => {
+    const winners = [...new Set((winnersByPot[index] ?? []).filter((id) => pot.eligible.includes(id)))]
+    if (!winners.length) return
+    const share = pot.amount / winners.length
+    const shares: Record<string, number> = {}
+    winners.forEach((id) => { shares[id] = share; payouts[id] = (payouts[id] ?? 0) + share })
+    settled.push({ pot, winners, shares })
+  })
+  return { payouts, pots: settled }
+}
+
+/** Evaluate and settle pots from actual showdown cards. Missing/invalid cards
+ * leave that pot unresolved instead of assigning a fabricated payout. */
+export function settleSidePotsAtShowdown(
+  pots: readonly SidePot[],
+  cardsBySeat: Readonly<Record<string, readonly string[]>>,
+  board: readonly string[],
+): { payouts: Record<string, number>; pots: SidePotPayout[] } {
+  const winnersByPot = pots.map((pot) => {
+    const eligible = pot.eligible.filter((id) => cardsBySeat[id]?.length === 2)
+    const winners = determineMultiwayWinners(eligible.map((id) => cardsBySeat[id]), board)
+    return winners?.map((index) => eligible[index]) ?? []
+  })
+  return settleSidePots(pots, winnersByPot)
+}
+
 export type PostflopAction =
   | { kind: 'fold' | 'check' }
   | { kind: 'call'; amount: number }
@@ -97,7 +188,7 @@ export function legalPostflopActions(
     actions.push({ kind: 'fold' }, { kind: 'call', amount: due })
     if (seat.raiseAllowed !== false && canBeCalled) {
       const minRaiseTo = wager + Math.max(state.lastFullRaise, 1)
-      const potRaiseTo = wager + Math.max(state.pot + due, state.lastFullRaise)
+      const potRaiseTo = wager + Math.max(1, state.pot + due, state.lastFullRaise)
       const targets = [...new Set([minRaiseTo, roundedSize(potRaiseTo)])]
         .filter((target) => target < maxTo && target > wager)
       for (const amountTo of targets) {
@@ -112,11 +203,14 @@ export function legalPostflopActions(
     }
   } else {
     actions.push({ kind: 'check' })
-    if (!canBeCalled) return actions
+    if (!canBeCalled || seat.raiseAllowed === false) return actions
     const sizes = [roundedSize(Math.max(1, state.pot * 0.33)), roundedSize(Math.max(1, state.pot * 0.66))]
     for (const amount of [...new Set(sizes)]) {
       const amountTo = seat.streetCommitted + amount
-      if (amountTo < maxTo) actions.push({ kind: 'bet', amountTo, amount, fullRaise: true })
+      if (amountTo < maxTo && amount >= state.lastFullRaise) {
+        const blindOption = state.street === 'preflop' && wager > 0
+        actions.push({ kind: blindOption ? 'raise' : 'bet', amountTo, amount, fullRaise: true })
+      }
     }
     if (maxTo > seat.streetCommitted) {
       actions.push({ kind: 'allin', amountTo: maxTo, amount: seat.stack, fullRaise: maxTo - wager >= Math.max(state.lastFullRaise, 1) })
@@ -125,25 +219,40 @@ export function legalPostflopActions(
   return actions
 }
 
+/** Match the complete action contract, not only its label and target.
+ * A stale or forged amount/fullRaise must never alter the ledger or price
+ * a different branch. Undefined fields are valid only on unsized actions. */
+export function sameBettingAction(
+  expected: { kind: string; amount?: number; amountTo?: number; fullRaise?: boolean },
+  actual: { kind: string; amount?: number; amountTo?: number; fullRaise?: boolean },
+): boolean {
+  const sameNumber = (a: number | undefined, b: number | undefined) =>
+    a === undefined && b === undefined ||
+    Number.isFinite(a) && Number.isFinite(b) && Math.abs(a! - b!) < 1e-9
+  return expected.kind === actual.kind &&
+    sameNumber(expected.amount, actual.amount) &&
+    sameNumber(expected.amountTo, actual.amountTo) &&
+    expected.fullRaise === actual.fullRaise
+}
+
 export function applyBettingAction(
   state: BettingState,
   seatId: string,
   action: PostflopAction,
 ): BettingState {
-  const listed = legalPostflopActions(state, seatId).some((candidate) =>
-    candidate.kind === action.kind &&
-    ('amountTo' in candidate ? 'amountTo' in action && Math.abs(candidate.amountTo - action.amountTo) < 1e-9 : true),
-  )
+  const listed = legalPostflopActions(state, seatId).some((candidate) => sameBettingAction(candidate, action))
   const actorBefore = state.seats.find((seat) => seat.id === seatId)
   const wagerBefore = liveBet(state)
-  const customSize = actorBefore && !isBettingRoundComplete(state) &&
+  const customSize = actorBefore && !actorBefore.folded && !actorBefore.allIn && actorBefore.stack > 0 && !isBettingRoundComplete(state) &&
     (!state.acted.includes(seatId) || callAmount(state, seatId) > 0) &&
     (action.kind === 'bet' || action.kind === 'raise') &&
     actorBefore.raiseAllowed !== false && state.seats.some((other) => other.id !== seatId && !other.folded && !other.allIn && other.stack > 0) && Number.isFinite(action.amountTo) &&
     action.amountTo > wagerBefore && action.amountTo < actorBefore.streetCommitted + actorBefore.stack &&
     action.amountTo >= wagerBefore + Math.max(state.lastFullRaise, 1) - 1e-9 &&
     Math.abs(action.amount - (action.amountTo - actorBefore.streetCommitted)) < 1e-9 && action.fullRaise &&
-    (action.kind === 'bet' ? wagerBefore <= actorBefore.streetCommitted : wagerBefore > actorBefore.streetCommitted)
+    (action.kind === 'bet'
+      ? wagerBefore === 0 || (state.street !== 'preflop' && wagerBefore === actorBefore.streetCommitted)
+      : wagerBefore > actorBefore.streetCommitted || (state.street === 'preflop' && wagerBefore > 0))
   if (!listed && !customSize) throw new Error('Illegal betting action for the current state')
 
   const seats = state.seats.map((seat) => ({ ...seat }))

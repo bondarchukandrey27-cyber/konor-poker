@@ -18,22 +18,27 @@ interface Props {
   /** Set when the hand is over: shown after the explanation and turns the button into "Next hand". */
   handOver: string | null
   onProceed: () => void
+  language?: 'en' | 'ua'
 }
 
 /** Feedback on an answer: every option with its frequency, the expected one outlined, and an explanation. */
-export function VerdictView({ verdict, source, continues, handOver, onProceed }: Props) {
+export function VerdictView({ verdict, source, continues, handOver, onProceed, language = 'en' }: Props) {
+  const isUa = language === 'ua'
   const { prompt, guess, result } = verdict
   const expected = prompt.options[prompt.expected].label
   const mostly = prompt.probs[prompt.expected] < 100
   let text: string
-  if (result === 'correct') text = `${expected} is the ${source}'s move.`
+  const sourceLabel = source === 'chart' ? (isUa ? 'чарта' : 'chart') : 'solver'
+  if (result === 'correct') text = isUa ? `${expected} — дія ${sourceLabel}.` : `${expected} is the ${sourceLabel}'s move.`
   else {
-    text = `The ${source} ${mostly ? 'mostly ' : ''}plays ${expected.toLowerCase()}${mostly ? ` (${prompt.probs[prompt.expected]}%)` : ''}`
-    text += continues ? ', so the hand continues that way.' : '.'
+    text = isUa
+      ? `${sourceLabel} ${mostly ? 'найчастіше обирає ' : 'обирає '}${expected.toLowerCase()}${mostly ? ` (${prompt.probs[prompt.expected]}%)` : ''}`
+      : `The ${sourceLabel} ${mostly ? 'mostly ' : ''}plays ${expected.toLowerCase()}${mostly ? ` (${prompt.probs[prompt.expected]}%)` : ''}`
+    text += continues ? (isUa ? ', тому роздача продовжується.' : ', so the hand continues that way.') : '.'
   }
   return (
     <>
-      <div className={actionsClass(prompt)} role="group" aria-label="Chart frequencies">
+      <div className={actionsClass(prompt)} role="group" aria-label={isUa ? 'Частоти чарта' : 'Chart frequencies'}>
         {prompt.options.map((o, i) => {
           const classes = ['action-btn', `action-btn--${o.kind}`]
           if (i === guess) classes.push('action-btn--chosen')
@@ -48,13 +53,13 @@ export function VerdictView({ verdict, source, continues, handOver, onProceed }:
         })}
       </div>
       <div className={`verdict verdict--${result}`} aria-live="polite">
-        <strong>{GRADE_TEXT[result]}.</strong>{' '}
+        <strong>{isUa ? ({ correct: 'Правильно', partial: 'Частково правильно', wrong: 'Помилка' } as Record<Grade, string>)[result] : GRADE_TEXT[result]}.</strong>{' '}
         <span>
           {text}
           {handOver ? ` ${handOver}` : ''}
         </span>
         <button type="button" className="btn btn--primary verdict__next" onClick={onProceed}>
-          {handOver ? 'Next hand' : 'Continue'}
+          {handOver ? (isUa ? 'Наступна роздача' : 'Next hand') : (isUa ? 'Продовжити' : 'Continue')}
         </button>
       </div>
     </>

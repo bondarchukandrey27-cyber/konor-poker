@@ -10,6 +10,7 @@ import type {
 } from './mttHandSim'
 import type { Position } from './positions'
 import type { MttSolverRequest } from './mttSolverClient'
+import { opponentActionWeights, type OpponentProfile } from './intelligentOpponents'
 
 export interface MttPostflopCombo {
   cards: [string, string]
@@ -36,6 +37,7 @@ function actionProbability(
   setup: MttHandSetup,
   record: MttActionRecord,
   handLabel: string,
+  profile?: OpponentProfile,
 ): number | null {
   const entry = resolveMttRange(entries, {
     stack: record.effective_stack,
@@ -49,7 +51,10 @@ function actionProbability(
   if (!entry) return null
 
   try {
-    return mttActionWeights(entry, handLabel)[record.action]
+    const weights = mttActionWeights(entry, handLabel)
+    return (profile ? opponentActionWeights(profile, weights, {
+      scenario: record.scenario, position: record.position, stack: record.effective_stack,
+    }) : weights)[record.action]
   } catch {
     return null
   }
@@ -60,11 +65,13 @@ export function mttRangeForSeat(
   setup: MttHandSetup,
   rangeSets: MttRangeSets,
   board: readonly Card[],
+  profile?: OpponentProfile,
 ): MttPostflopCombo[] | null {
   if (records.length === 0) return null
 
   const boardCards = new Set(board.map(cardCode))
   const combos: MttPostflopCombo[] = []
+  const weightsByClass = new Map<string, number>()
 
   for (let first = 0; first < DECK.length; first++) {
     const a = DECK[first]
@@ -75,22 +82,19 @@ export function mttRangeForSeat(
       if (boardCards.has(cardCode(b))) continue
 
       const handLabel = handOf([a, b]).label
-      let weight = 1
+      let weight = weightsByClass.get(handLabel)
 
-      for (const record of records) {
-        const entries = rangeSets[record.effective_stack]
-        if (!entries) return null
-
-        const probability = actionProbability(
-          entries,
-          setup,
-          record,
-          handLabel,
-        )
-
-        if (probability === null) return null
-        weight *= probability
-        if (weight === 0) break
+      if (weight === undefined) {
+        weight = 1
+        for (const record of records) {
+          const entries = rangeSets[record.effective_stack]
+          if (!entries) return null
+          const probability = actionProbability(entries, setup, record, handLabel, profile)
+          if (probability === null) return null
+          weight *= probability
+          if (weight === 0) break
+        }
+        weightsByClass.set(handLabel, weight)
       }
 
       if (weight > 0) {

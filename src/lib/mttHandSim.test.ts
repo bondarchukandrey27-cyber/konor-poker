@@ -14,11 +14,15 @@ import {
   replayRecordedMttBotAction,
   rewindMttHandBeforeRecordedActions,
   generateInteractiveMttHand,
+  getMttHeroDecision,
+  playMttHeroAction,
+  playMttBotAction,
   stackProfile,
   type MttRangeSets,
   type MttHandState,
 } from './mttHandSim'
 import { positionsFor } from './positions'
+import { chooseMttAction } from './mttRanges'
 
 describe('MTT live call contribution', () => {
   it.each([2, 2.3, 2.5])('BB calls an open to %ibb for exactly the live difference, regardless of dead ante', (raiseTo) => {
@@ -326,6 +330,51 @@ describe('MTT multiway protection', () => {
       isUnsupportedMultiwaySpot(state, state.seats[2].position),
     ).toBe(false)
   })
+
+  it('keeps legal hero actions available in a multiway state without grading them', () => {
+    const state = createActionOrderState(6)
+    state.seats[0].enteredPot = true
+    state.seats[1].enteredPot = true
+    state.toAct = 2
+    state.hero = state.seats[2].position
+    const decision = getMttHeroDecision(state, { players: 6, rangeType: 'pto' }, {})
+
+    expect(decision?.strategyAvailable).toBe(false)
+    expect(decision?.weights).toEqual({ raise: 0.16, call: 0.84, fold: 0 })
+    expect(decision?.entry.note).toContain('no verified multiway strategy chart')
+  })
+
+  it('lets Hero continue a multiway hand instead of dead-ending before the action', () => {
+    const state = createActionOrderState(6)
+    state.seats[0].enteredPot = true
+    state.seats[1].enteredPot = true
+    state.hero = state.seats[2].position
+    state.toAct = 2
+
+    const next = playMttHeroAction(state, { players: 6, rangeType: 'pto' }, {}, 'call', () => 0.5)
+    const heroAction = next.actionHistory.find((item) => item.position === state.hero)
+    expect(heroAction?.grade).toBeNull()
+    expect(heroAction?.strategy_frequency).toBeUndefined()
+  })
+
+  it('keeps legal bot actions alive for the interactive multiway table', () => {
+    const state = createActionOrderState(6)
+    state.seats[0].enteredPot = true
+    state.seats[1].enteredPot = true
+    state.hero = state.seats[0].position
+    state.toAct = 2
+
+    const next = playMttBotAction(
+      state,
+      { players: 6, rangeType: 'pto', allowMultiway: true },
+      {},
+      () => 0.5,
+    )
+
+    expect(next.endReason).not.toBe('unsupported-range')
+    expect(next.actionHistory).toHaveLength(1)
+    expect(next.actionHistory[0]?.strategy_frequency).toBeUndefined()
+  })
 })
 
 
@@ -372,6 +421,34 @@ describe('MTT simulation with real GTO ranges', () => {
         expect(entry.stacks).toContain(stack)
       }
     }
+  })
+
+  it('completes 10000 deterministic full preflop trajectories without invalid cards or stacks', { timeout: 120000 }, () => {
+    let completed = 0
+    let unsupported = 0
+    for (let index = 0; index < 10000; index++) {
+      const rng = seededRng(0x51a7 + index)
+      const setup = { players: (index % 2 ? 6 : 8) as 6 | 8, rangeType: 'gto' as const, seat: positionsFor(index % 2 ? 6 : 8)[0] }
+      let state = generateInteractiveMttHand(setup, rangeSets, rng, 1000).hand
+      const cards = state.seats.flatMap((seat) => seat.cards)
+      expect(new Set(cards).size).toBe(cards.length)
+      let guard = 0
+      while (!state.ended && guard++ < 200) {
+        if (state.toAct !== null && state.seats[state.toAct]?.position === state.hero) {
+          const decision = getMttHeroDecision(state, setup, rangeSets)
+          if (!decision) break
+          state = playMttHeroAction(state, setup, rangeSets, chooseMttAction(decision.weights, rng), rng)
+        } else {
+          state = playMttBotAction(state, setup, rangeSets, rng)
+        }
+        expect(state.seats.every((seat) => seat.remainingStack >= 0 && seat.committed >= 0)).toBe(true)
+      }
+      expect(guard).toBeLessThan(200)
+      if (state.ended) completed++
+      if (state.endReason === 'unsupported-range') unsupported++
+    }
+    expect(completed).toBe(10000)
+    expect(unsupported).toBeLessThan(10000)
   })
 
   it.each([6, 8, 9] as const)(
@@ -425,6 +502,62 @@ describe('MTT simulation with real GTO ranges', () => {
       ).toBeGreaterThan(0)
     },
   )
+
+  it('completes 1000 interactive legal multiway trajectories', { timeout: 120000 }, () => {
+    let completed = 0
+    let multiway = 0
+
+    for (let seed = 1; seed <= 1000; seed++) {
+      const rng = seededRng(0x8a11 + seed)
+      const setup = {
+        players: 6 as const,
+        rangeType: 'gto' as const,
+        allowMultiway: true,
+        seat: positionsFor(6)[0],
+      }
+      let state = generateInteractiveMttHand(setup, rangeSets, rng, 1000).hand
+      let guard = 0
+      while (!state.ended && guard++ < 200) {
+        if (state.toAct !== null && state.seats[state.toAct]?.position === state.hero) {
+          const decision = getMttHeroDecision(state, setup, rangeSets)
+          expect(decision).not.toBeNull()
+          state = playMttHeroAction(state, setup, rangeSets, chooseMttAction(decision!.weights, rng), rng)
+        } else {
+          state = playMttBotAction(state, setup, rangeSets, rng)
+        }
+        if (state.seats.filter((seat) => seat.enteredPot && !seat.folded).length > 2) multiway++
+        expect(state.seats.every((seat) => seat.remainingStack >= 0 && seat.committed >= 0)).toBe(true)
+      }
+      expect(guard).toBeLessThan(200)
+      expect(state.ended).toBe(true)
+      completed++
+    }
+
+    expect(completed).toBe(1000)
+    expect(multiway).toBeGreaterThan(0)
+  })
+
+  it('keeps exploratory multiway raise branches legal without grading them', () => {
+    const setup = { allowMultiway: true, players: 6 as const, rangeType: 'gto' as const, seat: positionsFor(6)[0] }
+    const ranges = loadRealMttGtoRanges()
+    let sawMultiwayRaise = false
+    for (let seed = 1; seed <= 40 && !sawMultiwayRaise; seed += 1) {
+      let state = generateInteractiveMttHand(setup, ranges, seededRng(seed), 1000).hand
+      for (let step = 0; step < 120 && !state.ended; step += 1) {
+        const before = state.actionHistory.length
+        if (state.toAct !== null && state.seats[state.toAct]?.position === state.hero) {
+          const decision = getMttHeroDecision(state, setup, ranges)
+          state = decision ? playMttHeroAction(state, setup, ranges, chooseMttAction(decision.weights, seededRng(seed + step)), seededRng(seed + step)) : state
+        } else {
+          state = playMttBotAction(state, setup, ranges, seededRng(seed + step))
+        }
+        const action = state.actionHistory[before]?.action
+        const entered = state.seats.filter((seat) => seat.enteredPot && !seat.folded).length
+        if (entered >= 3 && action === 'raise') { sawMultiwayRaise = true; break }
+      }
+    }
+    expect(sawMultiwayRaise).toBe(true)
+  })
 })
 
 // Interactive MTT tests
@@ -471,6 +604,31 @@ describe('interactive MTT trainer', () => {
     const botState = { ...hand, hero: positionsFor(6)[1] }
     const next = sim.playMttBotAction(botState, setup, rangeSets, seededRng(456))
     expect(next.ended || next.toAct !== actorIndex).toBe(true)
+  })
+
+  it('applies a legal custom preflop raise target without inventing strategy data', async () => {
+    const sim = await import('./mttHandSim')
+    const rangeSets = loadRealMttGtoRanges()
+    const setup = { players: 6 as const, rangeType: 'gto' as const, seat: positionsFor(6)[0] }
+    const hand = sim.generateInteractiveMttHand(setup, rangeSets, seededRng(321), 1000).hand
+    const hero = hand.seats.find((seat) => seat.position === hand.hero)!
+    const target = Math.max(2, Math.max(...hand.seats.map((seat) => seat.streetCommitted)) + 1)
+    const next = sim.applyMttHeroActionStep(hand, setup, rangeSets, 'raise', null, target)
+    expect(next.actionHistory.find((item) => item.position === hand.hero)?.amount).toBeGreaterThan(0)
+    expect(next.seats.find((seat) => seat.position === hand.hero)!.streetCommitted).toBe(target)
+    expect(hero.remainingStack).toBeGreaterThan(0)
+  })
+
+  it('rejects a custom preflop target below the minimum raise', async () => {
+    const sim = await import('./mttHandSim')
+    const rangeSets = loadRealMttGtoRanges()
+    const setup = { players: 6 as const, rangeType: 'gto' as const, seat: positionsFor(6)[0] }
+    const hand = sim.generateInteractiveMttHand(setup, rangeSets, seededRng(654), 1000).hand
+    const liveBet = Math.max(...hand.seats.map((seat) => seat.streetCommitted))
+    const next = sim.applyMttHeroActionStep(hand, setup, rangeSets, 'raise', null, liveBet + 0.1)
+    expect(next.endReason).toBe('unsupported-action')
+    expect(next.seats.find((seat) => seat.position === hand.hero)!.remainingStack)
+      .toBe(hand.seats.find((seat) => seat.position === hand.hero)!.remainingStack)
   })
 
   it('does not act when it is Hero turn', async () => {

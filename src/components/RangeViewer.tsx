@@ -1,5 +1,6 @@
 'use client'
 
+import dynamic from 'next/dynamic'
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import type { RangeEntry } from '@/data/types'
@@ -29,6 +30,12 @@ import { SetupPanel } from './SetupPanel'
 import { TableDiagram } from './TableDiagram'
 import { TopNav } from './TopNav'
 import { useLanguage } from '@/lib/i18n'
+import type { ViewerStreet } from './MttPostflopRangeViewer'
+
+const MttPostflopRangeViewer = dynamic(
+  () => import('./MttPostflopRangeViewer').then((module) => module.MttPostflopRangeViewer),
+  { ssr: false, loading: () => null },
+)
 
 interface LoadedSet {
   id: string
@@ -44,6 +51,8 @@ export function RangeViewer() {
   const [hovered, setHovered] = useState<Hand | null>(null)
   const [loaded, setLoaded] = useState<LoadedSet | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const [showMttPostflop, setShowMttPostflop] = useState(false)
+  const [mttStreet, setMttStreet] = useState<Exclude<ViewerStreet, 'preflop'>>('flop')
 
   useEffect(() => {
     setTheme(loadTheme())
@@ -178,6 +187,17 @@ export function RangeViewer() {
           </div>
         )}
       </section>
+
+      <section className="card">
+        <div className="field">
+          <div className="field__label">{t('Postflop ranges')}</div>
+          <button className="btn" onClick={() => setShowMttPostflop((current) => !current)}>
+            {showMttPostflop ? t('Close MTT postflop viewer') : t('Open MTT postflop viewer')}
+          </button>
+        </div>
+      </section>
+
+      {showMttPostflop && <MttPostflopRangeViewer street={mttStreet} onStreetChange={(next) => { if (next !== 'preflop') setMttStreet(next) }} />}
 
       <section className="card">
         <div className="field">

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { nextTournamentCursor, readTournamentCursor, selectTournamentHand, tournamentKey, tournamentName, recordTournamentHand, readTournamentProgress, tournamentTotals, type TournamentCatalog } from './mttTournaments'
+import { nextTournamentCursor, readTournamentCursor, selectTournamentHand, tournamentKey, tournamentName, recordTournamentHand, readTournamentProgress, tournamentTotals, tournamentHandCount, type TournamentCatalog } from './mttTournaments'
 
 const folder = path.join(process.cwd(), 'public', 'mtt-full-hands')
 const catalog = JSON.parse(readFileSync(path.join(process.cwd(), 'public', 'mtt-tournaments', 'catalog.json'), 'utf8')) as TournamentCatalog
@@ -20,14 +20,34 @@ describe('prepared MTT tournaments', () => {
     }
   })
 
-  it('moves from hand 50 to the next tournament and wraps only after the saved deck ends', () => {
+  it('moves from hand 50 to the next tournament and stops after the saved deck ends', () => {
     const key = tournamentKey(8, 'random')
     expect(selectTournamentHand(catalog, 8, 'random', 49)).toMatchObject({ number: 1, handNumber: 50, handCount: 50 })
     expect(selectTournamentHand(catalog, 8, 'random', 50)).toMatchObject({ number: 2, handNumber: 1 })
     const total = catalog.groups[key].reduce((count, group) => count + group.handIds.length, 0)
-    expect(nextTournamentCursor(catalog, key, total - 1)).toBe(0)
+    expect(nextTournamentCursor(catalog, key, total - 1)).toBe(total)
+    expect(tournamentHandCount(catalog, key)).toBe(total)
+    expect(selectTournamentHand(catalog, 8, 'random', total)).toBeNull()
     const saved = new Map([['sharky-mtt-tournament-v1:8:random', '50']])
     expect(readTournamentCursor({ getItem: (name) => saved.get(name) ?? null }, key)).toBe(50)
+  })
+
+  it('uses distinct catalog slices for thematic events instead of only changing the label', () => {
+    const base = selectTournamentHand(catalog, 8, 'random', 0)!
+    const defense = selectTournamentHand(catalog, 8, 'random', 0, 'bb-defense')!
+    const shortStack = selectTournamentHand(catalog, 8, 'random', 0, 'short-stack')!
+    expect(defense.handId).not.toBe(base.handId)
+    expect(shortStack.handId).not.toBe(defense.handId)
+    expect(tournamentHandCount(catalog, tournamentKey(8, 'random'), 'bb-defense')).toBeGreaterThan(0)
+  })
+
+  it('uses hand metadata to keep thematic selections focused', () => {
+    const defense = selectTournamentHand(catalog, 8, 'random', 0, 'bb-defense')!
+    const shortStack = selectTournamentHand(catalog, 8, 'random', 0, 'short-stack')!
+    const aggressor = selectTournamentHand(catalog, 8, 'random', 0, 'aggressor')!
+    expect(defense.handId).toMatch(/-bb-/)
+    expect(shortStack.handId).toMatch(/^mtt-(5|10)-/)
+    expect(aggressor.handId).toMatch(/-(btn|sb|bb)-/)
   })
 
   it('keeps opponent names stable within a tournament and changes them in the next', () => {

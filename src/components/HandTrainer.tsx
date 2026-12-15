@@ -14,6 +14,7 @@ import { ActionPrompt } from './trainer/ActionPrompt'
 import { ScoreBar } from './trainer/ScoreBar'
 import { useAnswerKeys } from './trainer/useAnswerKeys'
 import { VerdictView, type Verdict } from './trainer/VerdictView'
+import { useLanguage } from '@/lib/i18n'
 
 interface Props {
   entries: RangeEntry[]
@@ -31,6 +32,7 @@ interface PreflopVerdict extends Verdict {
 }
 
 export function HandTrainer({ entries, setup }: Props) {
+  const { language } = useLanguage()
   const [hand, setHand] = useState<HandState>(() => startHand(setup, Math.random, setup.seat))
   const [forcedFold, setForcedFold] = useState(false)
   const [phase, setPhase] = useState<Phase>('npc')
@@ -154,13 +156,13 @@ export function HandTrainer({ entries, setup }: Props) {
 
   if (shown) {
     title = shown.title
-    subtitle = phase === 'hero' ? 'Your move' : shownDecision ? headline(shownDecision.scenario, setup, hand.hero, shownDecision.villain).subtitle : ''
+    subtitle = phase === 'hero' ? (language === 'ua' ? 'Твій хід' : 'Your move') : shownDecision ? headline(shownDecision.scenario, setup, hand.hero, shownDecision.villain).subtitle : ''
   } else if (handOver) {
-    title = 'Hand over'
+    title = language === 'ua' ? 'Роздачу завершено' : 'Hand over'
     subtitle = handOver
   } else {
-    title = `You are ${POSITION_LABELS[hand.hero]}`
-    subtitle = acting ? `${POSITION_LABELS[acting.position]} to act…` : ''
+    title = language === 'ua' ? `Ти на позиції ${POSITION_LABELS[hand.hero]}` : `You are ${POSITION_LABELS[hand.hero]}`
+    subtitle = acting ? `${POSITION_LABELS[acting.position]} ${language === 'ua' ? 'діє…' : 'to act…'}` : ''
   }
 
   return (
@@ -180,6 +182,7 @@ export function HandTrainer({ entries, setup }: Props) {
 
         <TableDiagram
           players={setup.players}
+          language={language}
           hero={hand.hero}
           villain={shownDecision?.villain}
           bets={bets}
@@ -192,26 +195,28 @@ export function HandTrainer({ entries, setup }: Props) {
           onSeatClick={toggleInspected}
         />
 
-        <HoleCards cards={hero.cards} />
+        <HoleCards cards={hero.cards} language={language} />
 
         {prompt ? (
-          <ActionPrompt prompt={prompt} onAnswer={answer} />
+          <ActionPrompt prompt={prompt} onAnswer={answer} language={language} />
         ) : verdict ? (
-          <VerdictView verdict={verdict} source="chart" continues={false} handOver={handOver} onProceed={proceed} />
+          <VerdictView verdict={verdict} source="chart" continues={false} handOver={handOver} onProceed={proceed} language={language} />
         ) : handOver ? (
           <div className="verdict" aria-live="polite">
             <strong>{handOver}</strong>
             {decisionsThisHand > 0 || inspected ? (
               <button type="button" className="btn btn--primary verdict__next" onClick={newHand}>
-                Next hand
+                {language === 'ua' ? 'Наступна роздача' : 'Next hand'}
               </button>
             ) : (
-              <span className="verdict__muted">Dealing the next hand…</span>
+              <span className="verdict__muted">{language === 'ua' ? 'Роздаємо наступну роздачу…' : 'Dealing the next hand…'}</span>
             )}
           </div>
         ) : (
           <div className="actions actions--waiting" aria-live="polite">
-            {acting?.position === hand.hero ? 'No chart for this spot, you fold…' : acting ? `${POSITION_LABELS[acting.position]} is thinking…` : ''}
+            {acting?.position === hand.hero
+              ? (language === 'ua' ? 'Для цієї ситуації немає чарта — пас…' : 'No chart for this spot, you fold…')
+              : acting ? `${POSITION_LABELS[acting.position]} ${language === 'ua' ? 'думає…' : 'is thinking…'}` : ''}
           </div>
         )}
       </section>

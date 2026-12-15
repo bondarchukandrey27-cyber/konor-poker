@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import Script from 'next/script'
 import { TelegramInit } from '@/components/TelegramInit'
 import { LanguageProvider } from '@/lib/i18n'
+import { BuildStamp } from '@/components/BuildStamp'
 import './globals.css'
 
 export const metadata: Metadata = {
@@ -16,6 +17,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
+  viewportFit: 'cover',
 }
 
 export default function RootLayout({ children }: { children: ReactNode }) {
@@ -29,6 +31,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <LanguageProvider>
           <TelegramInit />
           {children}
+          <BuildStamp />
         </LanguageProvider>
       </body>
     </html>

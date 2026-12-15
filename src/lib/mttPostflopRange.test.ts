@@ -13,6 +13,7 @@ import {
   buildMttSolverRequest,
   dealMttPostflopFlop,
   mttPostflopSolverConfig,
+  mttRangeForSeat,
   serializeMttPostflopRange,
 } from './mttPostflopRange'
 
@@ -104,6 +105,18 @@ function makeHand(): MttHandState {
 }
 
 describe('MTT postflop ranges', () => {
+  it('conditions combo weights on the observed action and applies known blockers', () => {
+    const observed = actionRecord('BTN', 'open', 'raise')
+    const raise = mttRangeForSeat([observed], setup, ranges, [card('As')])!
+    const fold = mttRangeForSeat([{ ...observed, action: 'fold' }], setup, ranges, [card('As')])!
+    const weight = (combos: typeof raise, a: string, b: string) => combos.find(combo =>
+      combo.cards.includes(a) && combo.cards.includes(b))?.weight ?? 0
+    expect(weight(raise, 'Ac', 'Ad')).toBe(1)
+    expect(weight(fold, 'Ac', 'Ad')).toBe(0)
+    expect(weight(raise, '2c', '7d')).toBe(0)
+    expect(weight(fold, '2c', '7d')).toBe(1)
+    expect(raise.concat(fold).every(combo => !combo.cards.includes('As'))).toBe(true)
+  })
   it('reconstructs BTN and BB combo weights from the actual MTT preflop line', () => {
     const hand = makeHand()
     const board = ['Qs', 'Jh', '2h'].map(card)
