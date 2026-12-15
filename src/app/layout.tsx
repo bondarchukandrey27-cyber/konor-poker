@@ -5,14 +5,15 @@ import { TelegramInit } from '@/components/TelegramInit'
 import { LanguageProvider } from '@/lib/i18n'
 import { BuildStamp } from '@/components/BuildStamp'
 import './globals.css'
+import './cyber.css'
 
 export const metadata: Metadata = {
-  title: 'Konor Poker',
+  title: 'SHARKY · Poker Trainer',
   description: 'Poker training platform by Konor.',
 }
 
 export const viewport: Viewport = {
-  themeColor: '#000000',
+  themeColor: '#080c16',
   width: 'device-width',
   initialScale: 1,
   maximumScale: 1,

@@ -16,12 +16,8 @@ export function PlayPage() {
   const [drilling, setDrilling] = useState(false)
   const [model, setModel] = useState(false)
   return (
-    <main className="page">
-      <TopNav active="play" setupParams={new URLSearchParams()} />
-      <section className="play-mode-switch" aria-label={t('Training mode')}>
-        <button type="button" className={`btn ${mode === 'career' ? 'btn--primary' : ''}`} onClick={() => setMode('career')}>{t('play')}</button>
-        <button type="button" className={`btn ${mode === 'academy' ? 'btn--primary' : ''}`} onClick={() => setMode('academy')}>{t('preflop')}</button>
-      </section>
+    <main className="page cyber-play">
+      <TopNav active="play" setupParams={new URLSearchParams()} training={{ mode, onChange: setMode }} />
       <div hidden={mode !== 'academy'}><TerminalDrill onActive={setDrilling} /></div>
       {mode === 'career' && <button className="btn" onClick={() => setModel(!model)}>{model ? t('play') : 'Model EV · HU / 3-max'}</button>}
       {model && <div hidden={mode !== 'career'}><PricedTable /></div>}

@@ -84,3 +84,17 @@
   padding-bottom: 0;
   border-bottom: 0;
 }
+
+.profileHead { align-items: center; }
+.avatar { border-radius: 15px; border-color:#58c9f8; box-shadow:0 0 15px #29d8ff25; }
+.stat { background:linear-gradient(155deg,#15283f,#0c1528); border-color:#2c4968; border-radius:12px; }
+.stat strong { color:#78e4ff; font-variant-numeric:tabular-nums; }
+.xpBar { height:10px; background:#071423; border:1px solid #284c6a; }
+.xpBar span { background:linear-gradient(90deg,#5970ff,#29d8ff); box-shadow:0 0 10px #29d8ff88; }
+.tableRow { align-items:center; text-align:left; padding:12px 10px; border:1px solid #263d5a; border-radius:10px; background:#0b1729; }
+.tableRow:last-child { padding-bottom:12px; border-bottom:1px solid #263d5a; }
+.tableRow span { min-width:0; overflow-wrap:anywhere; }
+.ratingRow > div { background:#0b1527; border-color:#32405e; }
+.colorRatings { display:flex; gap:8px; flex-wrap:wrap; margin:8px 0; font-size:.78rem; }
+.colorRatings span { flex:1; padding:8px; border:1px solid #28455d; border-radius:8px; }
+.colorRatings strong { display:block; font-size:1.1rem; }

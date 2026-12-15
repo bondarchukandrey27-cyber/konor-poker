@@ -2,6 +2,7 @@
 
 import { useId } from 'react'
 import styles from './KonorCoach.module.css'
+import { konorCyberPortrait } from '@/lib/cyberPortraits'
 import { useLanguage } from '@/lib/i18n'
 
 export type SeaRating = 'fish' | 'octopus' | 'dolphin' | 'barracuda' | 'shark'
@@ -91,10 +92,11 @@ export function KonorCoach({ message, personalAdvice, rating = 'unavailable', co
         <path d="m170 176 4 5 4-5-4-3z" fill="#a9c1d1"/>
         <path d="M17 168h186" stroke="#b4cad8" strokeOpacity=".1"/>
       </svg>
+      <img className={styles.cyberPortrait} src={konorCyberPortrait} alt="" aria-hidden="true" />
       <span className={styles.portraitGlow} />
     </div>
     <div className={styles.copy}>
-      <div className={styles.heading}><div className={styles.title}>SHARKY <span>{t('POKER COACH')}</span></div>
+      <div className={styles.heading}><div className={styles.title}>KONOR <span>{t('POKER COACH')}</span></div>
         {creature && <div className={styles.rank}><SeaCharacter species={creature} label={t(creature)} /><span>{t(creature)}</span></div>}
       </div>
       <div className={styles.ratingRow}><span className={`${styles.rating} ${styles[`rating--${displayRating}`]}`}><i />{coachTier ? t(coachTier.toUpperCase()) : rating === 'unavailable' ? t('Review') : t(rating.toUpperCase())}</span><span className={styles.context}>{[action, position, street].filter(Boolean).join(' · ')}</span></div>

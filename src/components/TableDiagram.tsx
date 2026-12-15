@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { POSITION_LABELS, positionsFor, type PlayerCount, type Position } from '@/lib/positions'
 import type { SidePot } from '@/lib/postflopBetting'
+import { cyberPortrait } from '@/lib/cyberPortraits'
 import { avatarTraitsFor } from '@/lib/avatarTraits'
 
 interface Props {
@@ -29,11 +30,11 @@ language?: 'ua' | 'en'
 }
 
 const W = 480
-const H = 300
+const H = 388
 const CX = W / 2
-const CY = 140
-const RX = 196
-const RY = 90
+const CY = 185
+const RX = 194
+const RY = 121
 
 export type AvatarReaction = 'proud' | 'folded' | 'allin' | 'aggressive' | 'focused' | 'calm'
 
@@ -119,8 +120,8 @@ useEffect(() => {
     if (!seat) continue
     const oldBet = prior.bets[position] ?? 0
     const newBet = bets[position] ?? 0
-    const bx = CX + RX * 0.7 * Math.cos(seat.angle)
-    const by = CY + RY * 0.68 * Math.sin(seat.angle)
+    const bx = CX + RX * 0.86 * Math.cos(seat.angle)
+    const by = CY + RY * 0.84 * Math.sin(seat.angle)
     if (newBet > oldBet) {
       nextFlights.push({ id: ++flightId.current, from: [seat.x, seat.y], to: [bx, by], kind: allIn?.has(position) ? 'all-in' : 'bet', moving: false })
     } else if (newBet < oldBet && street !== 'preflop' && prior.street !== street) {
@@ -158,17 +159,18 @@ return (
 <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={language === 'ua' ? `Стіл на ${players} гравців, герой ${hero}` : `Table with ${players} players, hero ${hero}`}>
     <defs>
       <radialGradient id="table-felt" cx="50%" cy="42%" r="70%">
-        <stop offset="0%" stopColor="#164f4d" />
-        <stop offset="72%" stopColor="#0d383d" />
-        <stop offset="100%" stopColor="#08242d" />
+        <stop offset="0%" stopColor="#124c65" />
+        <stop offset="72%" stopColor="#092b43" />
+        <stop offset="100%" stopColor="#06111f" />
       </radialGradient>
       <linearGradient id="table-rail" x1="0" x2="0" y1="0" y2="1">
-        <stop offset="0%" stopColor="#d5aa52" />
-        <stop offset="48%" stopColor="#7e5728" />
-        <stop offset="100%" stopColor="#3b2818" />
+        <stop offset="0%" stopColor="#62dcff" />
+        <stop offset="48%" stopColor="#155787" />
+        <stop offset="100%" stopColor="#8a5cff" />
       </linearGradient>
     </defs>
-    <ellipse cx={CX} cy={CY} rx={RX + 5} ry={RY + 5} fill="url(#table-rail)" stroke="#e5c978" strokeWidth={1} />
+    <ellipse cx={CX} cy={CY} rx={RX + 10} ry={RY + 10} fill="none" stroke="#7650ee" strokeOpacity=".35" strokeWidth="5" />
+    <ellipse className="cyber-table-rail" cx={CX} cy={CY} rx={RX + 5} ry={RY + 5} fill="url(#table-rail)" stroke="#53d8ff" strokeWidth={1} />
     <ellipse cx={CX} cy={CY} rx={RX} ry={RY} fill="url(#table-felt)" stroke="var(--accent)" strokeWidth={1.5} />
     {winner && winner !== 'split' && <ellipse className="table-winner-ring" cx={CX} cy={CY} rx={RX - 5} ry={RY - 5} fill="none" stroke="var(--ok)" strokeWidth={2} />}
 
@@ -177,47 +179,28 @@ return (
         key={pot}
         className="table-pot"
         x={CX}
-        y={CY + 4}
+        y={CY - 43}
         textAnchor="middle"
-        fontSize={12}
-        fontWeight={700}
-        fill="var(--muted)"
+        fontSize={17}
+        fontWeight={800}
+        fill="var(--text)"
       >
         {language === 'ua' ? 'Банк' : 'Pot'} {formatBet(pot)}bb
       </text>
     )}
 
-    {sidePots.length > 1 && (
-      <g className="table-side-pot-ledger" aria-label={language === 'ua' ? 'Побічні банки' : 'Side pots'}>
-        {sidePots.map((sidePot, index) => (
-          <text
-            key={`${sidePot.cap}-${index}`}
-            x={CX}
-            y={CY + 20 + index * 12}
-            textAnchor="middle"
-            fontSize={8}
-            fontWeight={600}
-            fill="var(--muted)"
-          >
-            {index === 0 ? (language === 'ua' ? 'Основний' : 'Main') : `${language === 'ua' ? 'Побічний' : 'Side'} ${index}`} {formatBet(sidePot.amount)}bb · {sidePot.eligible.join('/')}
-          </text>
-        ))}
-      </g>
-    )}
-
-    {board.length > 0 && (
+{board.length > 0 && (
       <g className="table-board" aria-label={language === 'ua' ? `Борд: ${board.join(' ')}` : `Board: ${board.join(' ')}`}>
         {board.slice(0, 5).map((card, index) => {
-          // Reserve a readable five-card runout on narrow Telegram WebViews.
-          // The 480-unit SVG scales to roughly 390 CSS px, so 42 units keeps
-          // each board card close to the requested 42–48px visual target.
-          const cardWidth = 42
-          const gap = 4
+          // Five cards fit in the central lane; on a 365px table each is about 42px.
+          const cardWidth = 55
+          const gap = 5
           const start = CX - ((Math.min(board.length, 5) * cardWidth + (Math.min(board.length, 5) - 1) * gap) / 2)
           const x = start + index * (cardWidth + gap)
           return <g key={`${card}-${index}`} className="table-board-card" style={{ '--board-delay': `${index * 45}ms` } as CSSProperties}>
-            <rect x={x} y={CY - 29} width={cardWidth} height={46} rx={5} fill="#f7f3ea" stroke="#d4b76c" strokeWidth={1.2} />
-            <text x={x + cardWidth / 2} y={CY} textAnchor="middle" fontSize={14} fontWeight={800} fill={/[♥♦]/.test(card) ? '#b94158' : '#1b2532'}>{card}</text>
+            <rect x={x} y={CY - 29} width={cardWidth} height={72} rx={7} fill="#f2f8ff" stroke="#5ddcff" strokeWidth={1.2} />
+            <text x={x + cardWidth / 2} y={CY - 1} textAnchor="middle" fontSize={23} fontWeight={850} fill={/[♥♦hd]$/i.test(card) ? '#c9284f' : '#101c2b'}>{card.slice(0, -1)}</text>
+            <text x={x + cardWidth / 2} y={CY + 28} textAnchor="middle" fontSize={27} fontWeight={700} fill={/[♥♦hd]$/i.test(card) ? '#c9284f' : '#101c2b'}>{({ h: '♥', d: '♦', s: '♠', c: '♣' } as Record<string,string>)[card.slice(-1).toLowerCase()] ?? card.slice(-1)}</text>
           </g>
         })}
       </g>
@@ -231,12 +214,13 @@ return (
       const isSelected = position === selected
       const label = labels?.[position]
       const seatName = seatNames?.[position]
+      const portrait = cyberPortrait(seatName)
       const bet = bets[position]
       const stack = stacks?.[position]
       const labelBelow = Math.sin(angle) >= 0
 
-      const bx = CX + RX * 0.7 * Math.cos(angle)
-      const by = CY + RY * 0.68 * Math.sin(angle)
+      const bx = CX + RX * 0.86 * Math.cos(angle)
+    const by = CY + RY * 0.84 * Math.sin(angle)
 
       const dx = CX + RX * 0.86 * Math.cos(angle - 0.55)
       const dy = CY + RY * 0.84 * Math.sin(angle - 0.55)
@@ -302,7 +286,7 @@ return (
             strokeWidth={isHero || isVillain ? 2.5 : 1.5}
           />
 
-          {seatName && (() => {
+          {portrait ? <image href={portrait} x={x - 22} y={y - 22} width={44} height={44} className="cyber-seat-portrait" preserveAspectRatio="xMidYMid slice" /> : seatName && (() => {
             const traits = avatarTraitsFor(seatName)
             const reaction = avatarReactionForAction({ winner: winner === position, folded: isFolded, acting: position === acting, label: labels?.[position] })
             return <g aria-hidden="true" opacity=".98" className={reaction === 'allin' || reaction === 'aggressive' || reaction === 'folded' || reaction === 'proud' ? 'avatar-reaction' : undefined}>
@@ -353,7 +337,7 @@ return (
 
           {seatName && <text x={x} y={y + 14} textAnchor="middle" fontSize={6.5} fontWeight={700} fill="var(--muted)">{POSITION_LABELS[position]}</text>}
 
-          {seatName && <text x={x} y={labelBelow ? y - 25 : y + 28} textAnchor="middle" fontSize={8.5} fontWeight={700} fill="var(--muted)">{seatName}</text>}
+          {seatName && <text x={x} y={labelBelow ? y - 25 : y + 28} textAnchor="middle" fontSize={11} fontWeight={750} fill="var(--text)">{seatName}</text>}
 
           {label && (
             <text
@@ -373,8 +357,8 @@ return (
               x={x}
               y={labelBelow ? y + 49 : y - 38}
               textAnchor="middle"
-              fontSize={10}
-              fontWeight={700}
+              fontSize={12}
+              fontWeight={750}
               fill="var(--accent)"
             >
               {formatBet(Math.max(0, stack))}bb
@@ -434,6 +418,10 @@ return (
       ><i /><i /><i /></span>
     ))}
   </div>
+  {sidePots.length > 1 && <details className="cyber-sidepots">
+    <summary>{language === 'ua' ? 'Побічні банки' : 'Side pots'} · {sidePots.length}</summary>
+    {sidePots.map((sidePot, index) => <div key={`${sidePot.cap}-${index}`}>{index === 0 ? (language === 'ua' ? 'Основний' : 'Main') : `${language === 'ua' ? 'Побічний' : 'Side'} ${index}`} · {formatBet(sidePot.amount)} BB · {sidePot.eligible.join('/')}</div>)}
+  </details>}
 </div>
 
 )
