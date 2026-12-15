@@ -2,7 +2,7 @@ import { holdemStrength, determineShowdownWinner } from './holdemEvaluator'
 import { flopShares } from './flopAllIn'
 import type { OpponentProfile } from './intelligentOpponents'
 import { multiwayLegalActions, playMultiwayPostflopAction, type MultiwayPostflopHand } from './multiwayPostflopFallback'
-import { applyBettingAction, buildSidePots, refundUncalledContribution, callAmount, legalPostflopActions, validateBettingState, type BettingState } from './postflopBetting'
+import { sameBettingAction, applyBettingAction, buildSidePots, refundUncalledContribution, callAmount, legalPostflopActions, validateBettingState, type BettingState } from './postflopBetting'
 
 type Profiles = Partial<Record<string, OpponentProfile>>
 const deck = [...'23456789TJQKA'].flatMap(rank => [...'cdhs'].map(s => rank + s))
@@ -12,7 +12,7 @@ const visible = { preflop: 0, flop: 3, turn: 4, river: 5 }
  * estimate.  This guard is deliberately independent of the estimator so a
  * future solver/Monte-Carlo path cannot silently drop an alternative. */
 export function assertCompleteEvCoverage<T extends {
-  action: { kind: string; amountTo?: number }
+  action: { kind: string; amount?: number; amountTo?: number; fullRaise?: boolean }
   evBb: number
   standardErrorBb: number
 }>(legal: ReadonlyArray<T['action']>, terms: ReadonlyArray<T>): T[] {
@@ -20,10 +20,9 @@ export function assertCompleteEvCoverage<T extends {
   for (let i = 0; i < legal.length; i++) {
     const expected = legal[i]
     const actual = terms[i]?.action
-    if (!actual || actual.kind !== expected.kind ||
-        ('amountTo' in expected || 'amountTo' in actual) &&
-          Math.abs((actual.amountTo ?? 0) - (expected.amountTo ?? 0)) > 1e-8 ||
-        !Number.isFinite(terms[i].evBb) || !Number.isFinite(terms[i].standardErrorBb)) {
+    if (!actual || !sameBettingAction(expected, actual) ||
+        !Number.isFinite(terms[i].evBb) || !Number.isFinite(terms[i].standardErrorBb) ||
+        terms[i].standardErrorBb < 0) {
       throw Error('Incomplete EV coverage')
     }
   }
