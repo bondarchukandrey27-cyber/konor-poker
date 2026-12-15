@@ -48,7 +48,10 @@ export function transitionPreflopToPostflop(
   profiles: Readonly<Record<string, OpponentProfile>> = {},
   rng: Rng = Math.random,
 ): UnifiedHandState {
-  if (!preflop.ended || !preflop.validFlop) throw new Error('Preflop state is not ready for postflop transition')
+  if (!preflop.ended || preflop.unsupportedReason ||
+    (preflop.endReason !== 'preflop-complete' && preflop.endReason !== 'all-in')) {
+    throw new Error('Preflop state is not ready for postflop transition')
+  }
   const active = preflop.seats.filter(seat => !seat.folded)
   if (active.length < 2) throw new Error('Cannot transition an uncontested hand')
   const allIn = active.every(seat => seat.allIn)

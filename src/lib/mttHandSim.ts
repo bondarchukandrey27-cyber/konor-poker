@@ -519,7 +519,7 @@ export function mttAggressiveTarget(
   if (!hero) return null
   const maximum = hero.streetCommitted + hero.remainingStack
   const requested = betSize(state, setup, decision) ?? maximum
-  const target = Math.min(requested, maximum)
+  const target = Math.min(Math.max(requested, minimumRaiseTarget(state)), maximum)
   return Number.isFinite(target) && target > currentBet(state) + 1e-9 ? target : null
 }
 
@@ -636,11 +636,11 @@ function applyAction(
       seat.streetCommitted + available
 
     // A short all-in remains legal when the chart has no named raise size.
-    const requested = raiseTarget ?? betSize(state, setup, decision) ?? maximumTarget
+    const requested = raiseTarget ?? Math.max(betSize(state, setup, decision) ?? maximumTarget, minimumRaiseTarget(state))
 
     const target = Math.min(requested, maximumTarget)
 
-    if (target <= bet || (target < minimumRaiseTarget(state) && target < maximumTarget)) {
+    if (target <= bet + 1e-9 || (target + 1e-9 < minimumRaiseTarget(state) && target + 1e-9 < maximumTarget)) {
       return finish(
         next,
         'unsupported-action',
@@ -747,6 +747,7 @@ export function playMttBotAction(
   const decision = isUnsupportedMultiwaySpot(state, seat.position)
     ? unsupportedMultiwayDecision(state, setup, seat.position)
     : decisionForMtt(state, setup, rangeSets, seat.position)
+      ?? (setup.allowMultiway ? unsupportedMultiwayDecision(state, setup, seat.position) : null)
 
   if (!decision) {
     return finish(
@@ -769,6 +770,7 @@ export function playMttBotAction(
     )
   }
 
+  if (setup.allowMultiway && action === 'raise' && seat.streetCommitted + seat.remainingStack <= bet + 1e-9) action = 'call'
   const next = applyAction(
     state,
     setup,
@@ -856,6 +858,7 @@ function advanceMttHand(
     const decision = isUnsupportedMultiwaySpot(state, seat.position)
       ? unsupportedMultiwayDecision(state, setup, seat.position)
       : decisionForMtt(state, setup, rangeSets, seat.position)
+        ?? (setup.allowMultiway ? unsupportedMultiwayDecision(state, setup, seat.position) : null)
 
     if (!decision) {
       return finish(
@@ -878,6 +881,7 @@ function advanceMttHand(
       )
     }
 
+    if (setup.allowMultiway && action === 'raise' && seat.streetCommitted + seat.remainingStack <= bet + 1e-9) action = 'call'
     state = applyAction(
       state,
       setup,

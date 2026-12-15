@@ -14,14 +14,20 @@ permissions:
 jobs:
   math-engine:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: '22'
           cache: npm
       - run: npm ci
       - run: npm run typecheck
       - run: npm test -- --run --maxWorkers=1 --minWorkers=1
+      - run: npm run audit:localization
+      - run: npm run audit:preflop-pack
+      - run: npm run audit:mtt-ev
       - run: npm run build
+      - run: npm run verify:next-build
+      - run: npm run cf:build
+      - run: npm run verify:cf

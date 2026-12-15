@@ -2,6 +2,7 @@ import { DECK, handOf, type HoleCards, type Rng } from './cards'
 import { continuationAction } from './continuationEv'
 import type { OpponentProfile } from './intelligentOpponents'
 import { chooseMttAction } from './mttRanges'
+import { mttRangeForSeat, type MttPostflopCombo } from './mttPostflopRange'
 import {
   getMttHeroDecision,
   mttAggressiveTarget,
@@ -12,11 +13,11 @@ import {
   type MttRangeSets,
 } from './mttHandSim'
 import type { Action } from './range'
-import { playMultiwayPostflopAction } from './multiwayPostflopFallback'
-import { transitionPreflopToPostflop, type UnifiedHandState } from './unifiedHandEngine'
+import { playUnifiedPostflopAction, transitionPreflopToPostflop, type UnifiedHandState } from './unifiedHandEngine'
 
 export interface PreflopModelAlternative {
   action: Action
+  amountTo?: number
   evBb: number
   samples: number
   effectiveSamples: number
@@ -39,8 +40,6 @@ export interface PreflopModelResult {
   cacheKey: string
 }
 
-const cache = new Map<string, PreflopModelResult>()
-
 function seeded(seed: number): Rng {
   let value = seed >>> 0
   return () => {
@@ -49,17 +48,46 @@ function seeded(seed: number): Rng {
   }
 }
 
-function cloneWithRandomUnknownCards(state: MttHandState, rng: Rng): MttHandState {
+type WeightedRange = { combos: MttPostflopCombo[]; cumulative: number[] }
+
+function weightedCards(range: WeightedRange, used: Set<string>, rng: Rng): [string, string] {
+  for (let attempt = 0; attempt < 64; attempt++) {
+    const target = rng() * range.cumulative.at(-1)!
+    let lo = 0
+    let hi = range.cumulative.length - 1
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1
+      if (range.cumulative[mid] > target) hi = mid
+      else lo = mid + 1
+    }
+    const { cards } = range.combos[lo]
+    if (cards.every(card => !used.has(card))) return cards
+  }
+  const allowed = range.combos.filter(combo => combo.cards.every(card => !used.has(card)))
+  let draw = rng() * allowed.reduce((sum, combo) => sum + combo.weight, 0)
+  for (const { cards, weight } of allowed) {
+    draw -= weight
+    if (draw < 0) return cards
+  }
+  throw new Error('Observed range has no compatible combination')
+}
+
+function cloneWithRandomUnknownCards(state: MttHandState, priors: Map<string, WeightedRange>, rng: Rng): MttHandState {
   const hero = state.seats.find(seat => seat.position === state.hero)
   if (!hero) throw new Error('Hero seat is missing')
   const heroCards = hero.cards.map(card => `${card.rank}${card.suit}`)
   const used = new Set(heroCards)
-  const deck = DECK.map(card => `${card.rank}${card.suit}`).filter(card => !used.has(card))
   const seats = state.seats.map(seat => {
     if (seat.position === state.hero) return { ...seat, cards: seat.cards.map(card => ({ ...card })) as HoleCards }
-    const first = deck.splice(Math.floor(rng() * deck.length), 1)[0]
-    const second = deck.splice(Math.floor(rng() * deck.length), 1)[0]
+    const range = priors.get(seat.position)
+    const deck = range ? [] : DECK.map(card => `${card.rank}${card.suit}`).filter(card => !used.has(card))
+    const [first, second] = range ? weightedCards(range, used, rng) : [
+      deck.splice(Math.floor(rng() * deck.length), 1)[0],
+      deck.splice(Math.floor(rng() * deck.length), 1)[0],
+    ]
     if (!first || !second) throw new Error('Insufficient unseen cards')
+    used.add(first)
+    used.add(second)
     const cards = [{ rank: first[0], suit: first[1] }, { rank: second[0], suit: second[1] }] as HoleCards
     return { ...seat, cards, hand: handOf(cards).label }
   })
@@ -77,15 +105,26 @@ function heroWealth(state: MttHandState | UnifiedHandState): number {
   return hero.remainingStack
 }
 
+/** A preflop-only outcome has no postflop ledger to credit the pot. */
+export function settledPreflopHeroStack(state: MttHandState): number | null {
+  if (!state.ended || state.unsupportedReason) return null
+  if (state.endReason === 'hero-fold') return heroWealth(state)
+  if (state.endReason !== 'uncontested' && state.endReason !== 'walk') return null
+  const active = state.seats.filter(seat => !seat.folded)
+  if (active.length !== 1 || !Number.isFinite(state.pot) || state.pot < 0) return null
+  return heroWealth(state) + (active[0].position === state.hero ? state.pot : 0)
+}
+
 function simulateAlternative(
   initial: MttHandState,
   action: Action,
   setup: MttHandSetup,
   ranges: MttRangeSets,
   profiles: Readonly<Record<string, OpponentProfile>>,
+  priors: Map<string, WeightedRange>,
   rng: Rng,
 ): number | null {
-  const randomized = cloneWithRandomUnknownCards(initial, rng)
+  const randomized = cloneWithRandomUnknownCards(initial, priors, rng)
   const before = heroWealth(randomized)
   const configured = { ...setup, opponents: { ...(setup.opponents ?? {}), ...Object.fromEntries(Object.entries(profiles).map(([id, profile]) => [id, profile])) }, allowMultiway: true }
   let state = playMttHeroAction(randomized, configured, ranges, action, rng)
@@ -96,25 +135,32 @@ function simulateAlternative(
     if (actor.position === state.hero) {
       const decision = getMttHeroDecision(state, configured, ranges)
       if (!decision) return null
-      state = playMttHeroAction(state, configured, ranges, chooseMttAction(decision.weights, rng), rng)
+      const selected = chooseMttAction(decision.weights, rng)
+      const legal = selected === 'raise' && mttAggressiveTarget(state, configured, decision) === null ? 'call' : selected
+      state = playMttHeroAction(state, configured, ranges, legal, rng)
     } else {
       state = playMttBotAction(state, configured, ranges, rng)
     }
   }
-  if (state.ended && !state.validFlop) return heroWealth(state) - before
-  if (!state.validFlop) return null
+  if (state.unsupportedReason || !state.ended) {
+    throw new Error(`Incomplete preflop rollout: ${state.endReason ?? 'unsettled'}`)
+  }
+  const settledStack = settledPreflopHeroStack(state)
+  if (settledStack !== null) return settledStack - before
+  if (state.endReason !== 'preflop-complete' && state.endReason !== 'all-in') {
+    throw new Error(`Unsettled preflop outcome: ${state.endReason}`)
+  }
   let unified = transitionPreflopToPostflop(state, profiles, rng)
   for (let step = 0; !unified.postflop?.terminal; step++) {
     if (step >= 256 || !unified.postflop) throw new Error('Postflop model exceeded action bound')
     const actor = unified.postflop.nextPlayer
     if (!actor) return null
     const selected = continuationAction(unified.postflop, profiles, rng)
-    unified = { ...unified, postflop: playMultiwayPostflopAction(unified.postflop, selected), phase: unified.postflop.terminal ? 'complete' : unified.postflop.betting.street }
+    unified = playUnifiedPostflopAction(unified, selected)
   }
   if (!unified.postflop?.payouts || unified.postflop.betting.pot !== 0) throw new Error('Model hand did not settle')
   return heroWealth(unified) - before
 }
-
 function legalPreflopActions(state: MttHandState, setup: MttHandSetup, ranges: MttRangeSets): Action[] {
   const decision = getMttHeroDecision(state, setup, ranges)
   if (!decision) return []
@@ -134,20 +180,36 @@ export function preflopModelEv(
   samples = 256,
   seed = 1,
 ): PreflopModelResult {
-  if (!state.toAct || state.ended || state.seats[state.toAct]?.position !== state.hero) throw new Error('Preflop model requires Hero decision')
+  if (state.toAct === null || state.ended || state.seats[state.toAct]?.position !== state.hero) throw new Error('Preflop model requires Hero decision')
   if (!Number.isInteger(samples) || samples < 2) throw new Error('Invalid sample count')
   const actions = legalPreflopActions(state, setup, ranges)
   if (!actions.length) throw new Error('No legal preflop alternatives')
-  const profileKey = Object.entries(profiles).sort(([a], [b]) => a.localeCompare(b)).map(([id, profile]) => [id, profile.id, profile.archetype, profile.variant, profile.base, profile.stats])
-  // The seed and opponent model are part of a reproducible Model EV result;
-  // omitting either would allow a cached result to silently cross profiles.
-  const cacheKey = JSON.stringify([state.hero, state.toAct, state.pot, state.raises, setup.players, setup.rangeType, state.seats.map(seat => [seat.position, seat.remainingStack, seat.committed, seat.streetCommitted, seat.folded, seat.allIn]), actions, samples, seed, profileKey])
-  const previous = cache.get(cacheKey)
-  if (previous) return previous
+  const decision = getMttHeroDecision(state, setup, ranges)!
+  const amountTo = mttAggressiveTarget(state, setup, decision) ?? undefined
+  const history = state.actionHistory.map(({ position, action, amount, stack_before, stack_after, scenario, villain, effective_stack }) =>
+    [position, action, amount, stack_before, stack_after, scenario, villain, effective_stack])
+  const seats = state.seats.map(({ cards, position, startingStack, remainingStack, committed, streetCommitted, folded, allIn, enteredPot }) =>
+    [position, position === state.hero ? cards : null, startingStack, remainingStack, committed, streetCommitted, folded, allIn, enteredPot])
+  const cacheKey = JSON.stringify([state.hero, state.toAct, state.pot, state.raises, state.opener, state.aggressor, state.responder, state.acted, seats, history, setup, ranges, profiles, actions, amountTo, samples, seed])
+  // No cross-request reuse. Sample chart-backed ranges in seat order with card
+  // removal. Actions without an available chart are left unconditioned.
+  const priors = new Map<string, WeightedRange>()
+  for (const seat of state.seats) {
+    if (seat.position === state.hero) continue
+    const records = state.actionHistory.filter(record => record.position === seat.position)
+    const profile = profiles[seat.position] ?? setup.opponents?.[seat.position]
+    const modeled = records.filter(record => mttRangeForSeat([record], setup, ranges, [], profile))
+    const combos = mttRangeForSeat(modeled, setup, ranges, [], profile)
+    if (modeled.length && !combos) throw new Error('Observed actions have incompatible ranges')
+    if (combos) {
+      let total = 0
+      priors.set(seat.position, { combos, cumulative: combos.map(combo => total += combo.weight) })
+    }
+  }
   const values = actions.map(() => [] as number[])
   for (let i = 0; i < samples; i++) {
     for (let j = 0; j < actions.length; j++) {
-      const value = simulateAlternative(state, actions[j], setup, ranges, profiles, seeded(seed + i * 7919 + j * 104729))
+      const value = simulateAlternative(state, actions[j], setup, ranges, profiles, priors, seeded(seed + i * 7919 + j * 104729))
       if (value === null || !Number.isFinite(value)) throw new Error('Preflop model produced an incomplete sample')
       values[j].push(value)
     }
@@ -164,12 +226,9 @@ export function preflopModelEv(
     alternatives: actions.map((action, index) => {
       const gap = means[best] - means[index]
       const gapError = Math.sqrt(errors[best] ** 2 + errors[index] ** 2)
-      return { action, evBb: means[index], samples, effectiveSamples: samples, standardErrorBb: errors[index], errorBoundBb: 1.96 * errors[index], best: index === best, gapBb: gap, gapErrorBb: gapError, uncertain: gap <= 2 * gapError, method: 'model', calculation: 'preflop-full-hand-monte-carlo', runouts: samples, }
+      return { action, amountTo: action === 'raise' ? amountTo : undefined, evBb: means[index], samples, effectiveSamples: samples, standardErrorBb: errors[index], errorBoundBb: 1.96 * errors[index], best: index === best, gapBb: gap, gapErrorBb: gapError, uncertain: gap <= 2 * gapError, method: 'model', calculation: 'preflop-full-hand-monte-carlo', runouts: samples, }
     }),
   }
-  cache.set(cacheKey, result)
   return result
 }
-
-export function clearPreflopModelCache(): void { cache.clear() }
 

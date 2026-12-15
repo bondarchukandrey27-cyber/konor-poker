@@ -96,7 +96,7 @@ import { chooseFallbackBotAction, completeFallbackBoard, fallbackActionFromSolve
 import { assessActionEv, assessModelEv, assessStrategyFrequency, evHistoryFields, type EvHistoryFields } from '@/lib/strategyAssessment'
 import { loadPreflopEquityTable, type PreflopEquityTable, type MttTerminalEv } from '@/lib/mttPreflopEv'
 import { resolvePricedPreflopEv } from '@/lib/mttPreflopEvGate'
-import { runPreflopModelEv } from '@/lib/preflopModelWorkerClient'
+import { currentPreflopPrice, runPreflopModelEv, type PricedPreflopNode } from '@/lib/preflopModelWorkerClient'
 import type { PreflopModelResult } from '@/lib/preflopModelEv'
 import { botDelayMs, readBotSpeed, saveBotSpeed, type BotSpeed } from '@/lib/botPacing'
 import { mergePersonalEvents, personalDecisionFromAction, personalEventsFromHands, readPersonalStore, selectPersonalTip, writePersonalStore, type PersonalCoachStore } from '@/lib/personalCoach'
@@ -396,7 +396,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
   const [completedTournamentCount, setCompletedTournamentCount] = useState(0)
   const [eventProgress, setEventProgress] = useState(0)
   const [equityTable, setEquityTable] = useState<PreflopEquityTable | null>(null)
-  const [preflopModelResult, setPreflopModelResult] = useState<PreflopModelResult | null>(null)
+  const [pricedModelNode, setPricedModelNode] = useState<PricedPreflopNode | null>(null)
   const [preflopModelLoading, setPreflopModelLoading] = useState(false)
   const [preflopPack, setPreflopPack] = useState<PreflopTrainingPack | null>(null)
   const [preflopPackState, setPreflopPackState] = useState<'loading' | 'ready' | 'unavailable'>('loading')
@@ -1388,6 +1388,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
       })
   }, [hand, hero, rangeType, players, solverSession, fullHandScript, tournamentSelection])
 
+  const preflopModelResult = currentPreflopPrice(pricedModelNode, hand, setup, ranges)
   const answer = useCallback((action: Action, raiseTarget?: number) => {
     if (!hand || !decision || verdict) return
     const exactEv = resolvePricedPreflopEv(fullHandScript, hand, setup, ranges, decision, equityTable)
@@ -1395,6 +1396,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
     const modelIndex = modelAlternatives.findIndex((item) => item.action === action)
     const actionIndex = exactEv ? exactEv.actions.indexOf(action) : modelIndex
     if ((!exactEv && !preflopModelResult) || actionIndex < 0) return
+    if (!exactEv && action === 'raise' && raiseTarget !== undefined && raiseTarget !== modelAlternatives[modelIndex].amountTo) return
     const modelEvs = modelAlternatives.map((item) => item.evBb)
     const evAssessment = exactEv
       ? assessActionEv(exactEv.action_evs, exactEv.frequencies, actionIndex, exactEv.pot)
@@ -2156,19 +2158,19 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
     [fullHandScript, hand, setup, ranges, decision, equityTable],
   )
   useEffect(() => {
-    if (!hand || !decision || verdict || pricedPreflopEv || decision.strategyAvailable === false || hand.ended) {
-      setPreflopModelResult(null)
+    if (!hand || !decision || verdict || pricedPreflopEv || hand.ended) {
+      setPricedModelNode(null)
       setPreflopModelLoading(false)
       return
     }
-    let cancelled = false
+    const controller = new AbortController()
     setPreflopModelLoading(true)
     const seed = hand.actionHistory.length * 7919 + hand.seats.reduce((sum, item) => sum + item.remainingStack + item.streetCommitted, 0)
-    runPreflopModelEv(hand, setup, ranges, setup.opponents as Record<string, OpponentProfile>, 256, seed)
-      .then((result) => { if (!cancelled) setPreflopModelResult(result) })
-      .catch(() => { if (!cancelled) setPreflopModelResult(null) })
-      .finally(() => { if (!cancelled) setPreflopModelLoading(false) })
-    return () => { cancelled = true }
+    runPreflopModelEv(hand, setup, ranges, setup.opponents ?? {}, 256, seed, controller.signal)
+      .then((result) => { if (!controller.signal.aborted) setPricedModelNode({ hand, setup, ranges, result }) })
+      .catch(() => { if (!controller.signal.aborted) setPricedModelNode(null) })
+      .finally(() => { if (!controller.signal.aborted) setPreflopModelLoading(false) })
+    return () => controller.abort()
   }, [hand, decision, verdict, pricedPreflopEv, setup, ranges])
   const preflopEvActions = useMemo(() => new Set<Action>(pricedPreflopEv?.actions ?? preflopModelResult?.alternatives.map((item) => item.action) ?? []), [pricedPreflopEv, preflopModelResult])
   const preflopActionEvReady = preflopEvActions.size > 0
