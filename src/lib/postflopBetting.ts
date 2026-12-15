@@ -219,18 +219,31 @@ export function legalPostflopActions(
   return actions
 }
 
+/** Match the complete action contract, not only its label and target.
+ * A stale or forged amount/fullRaise must never alter the ledger or price
+ * a different branch. Undefined fields are valid only on unsized actions. */
+export function sameBettingAction(
+  expected: { kind: string; amount?: number; amountTo?: number; fullRaise?: boolean },
+  actual: { kind: string; amount?: number; amountTo?: number; fullRaise?: boolean },
+): boolean {
+  const sameNumber = (a: number | undefined, b: number | undefined) =>
+    a === undefined && b === undefined ||
+    Number.isFinite(a) && Number.isFinite(b) && Math.abs(a! - b!) < 1e-9
+  return expected.kind === actual.kind &&
+    sameNumber(expected.amount, actual.amount) &&
+    sameNumber(expected.amountTo, actual.amountTo) &&
+    expected.fullRaise === actual.fullRaise
+}
+
 export function applyBettingAction(
   state: BettingState,
   seatId: string,
   action: PostflopAction,
 ): BettingState {
-  const listed = legalPostflopActions(state, seatId).some((candidate) =>
-    candidate.kind === action.kind &&
-    ('amountTo' in candidate ? 'amountTo' in action && Math.abs(candidate.amountTo - action.amountTo) < 1e-9 : true),
-  )
+  const listed = legalPostflopActions(state, seatId).some((candidate) => sameBettingAction(candidate, action))
   const actorBefore = state.seats.find((seat) => seat.id === seatId)
   const wagerBefore = liveBet(state)
-  const customSize = actorBefore && !isBettingRoundComplete(state) &&
+  const customSize = actorBefore && !actorBefore.folded && !actorBefore.allIn && actorBefore.stack > 0 && !isBettingRoundComplete(state) &&
     (!state.acted.includes(seatId) || callAmount(state, seatId) > 0) &&
     (action.kind === 'bet' || action.kind === 'raise') &&
     actorBefore.raiseAllowed !== false && state.seats.some((other) => other.id !== seatId && !other.folded && !other.allIn && other.stack > 0) && Number.isFinite(action.amountTo) &&
