@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { POSITION_LABELS, positionsFor, type PlayerCount, type Position } from '@/lib/positions'
 import type { SidePot } from '@/lib/postflopBetting'
-import { cyberPortrait } from '@/lib/cyberPortraits'
 import { avatarTraitsFor } from '@/lib/avatarTraits'
 
 interface Props {
@@ -159,18 +158,18 @@ return (
 <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={language === 'ua' ? `Стіл на ${players} гравців, герой ${hero}` : `Table with ${players} players, hero ${hero}`}>
     <defs>
       <radialGradient id="table-felt" cx="50%" cy="42%" r="70%">
-        <stop offset="0%" stopColor="#124c65" />
-        <stop offset="72%" stopColor="#092b43" />
-        <stop offset="100%" stopColor="#06111f" />
+        <stop offset="0%" stopColor="#28566c" />
+        <stop offset="72%" stopColor="#20475c" />
+        <stop offset="100%" stopColor="#163146" />
       </radialGradient>
       <linearGradient id="table-rail" x1="0" x2="0" y1="0" y2="1">
-        <stop offset="0%" stopColor="#62dcff" />
-        <stop offset="48%" stopColor="#155787" />
-        <stop offset="100%" stopColor="#8a5cff" />
+        <stop offset="0%" stopColor="#7894b0" />
+        <stop offset="48%" stopColor="#496582" />
+        <stop offset="100%" stopColor="#384c6d" />
       </linearGradient>
     </defs>
-    <ellipse cx={CX} cy={CY} rx={RX + 10} ry={RY + 10} fill="none" stroke="#7650ee" strokeOpacity=".35" strokeWidth="5" />
-    <ellipse className="cyber-table-rail" cx={CX} cy={CY} rx={RX + 5} ry={RY + 5} fill="url(#table-rail)" stroke="#53d8ff" strokeWidth={1} />
+    <ellipse cx={CX} cy={CY} rx={RX + 10} ry={RY + 10} fill="none" stroke="#516582" strokeOpacity=".45" strokeWidth="5" />
+    <ellipse className="cyber-table-rail" cx={CX} cy={CY} rx={RX + 5} ry={RY + 5} fill="url(#table-rail)" stroke="#93adc6" strokeWidth={1} />
     <ellipse cx={CX} cy={CY} rx={RX} ry={RY} fill="url(#table-felt)" stroke="var(--accent)" strokeWidth={1.5} />
     {winner && winner !== 'split' && <ellipse className="table-winner-ring" cx={CX} cy={CY} rx={RX - 5} ry={RY - 5} fill="none" stroke="var(--ok)" strokeWidth={2} />}
 
@@ -198,7 +197,7 @@ return (
           const start = CX - ((Math.min(board.length, 5) * cardWidth + (Math.min(board.length, 5) - 1) * gap) / 2)
           const x = start + index * (cardWidth + gap)
           return <g key={`${card}-${index}`} className="table-board-card" style={{ '--board-delay': `${index * 45}ms` } as CSSProperties}>
-            <rect x={x} y={CY - 29} width={cardWidth} height={72} rx={7} fill="#f2f8ff" stroke="#5ddcff" strokeWidth={1.2} />
+            <rect x={x} y={CY - 29} width={cardWidth} height={72} rx={7} fill="#f2f8ff" stroke="#becddd" strokeWidth={1.2} />
             <text x={x + cardWidth / 2} y={CY - 1} textAnchor="middle" fontSize={23} fontWeight={850} fill={/[♥♦hd]$/i.test(card) ? '#c9284f' : '#101c2b'}>{card.slice(0, -1)}</text>
             <text x={x + cardWidth / 2} y={CY + 28} textAnchor="middle" fontSize={27} fontWeight={700} fill={/[♥♦hd]$/i.test(card) ? '#c9284f' : '#101c2b'}>{({ h: '♥', d: '♦', s: '♠', c: '♣' } as Record<string,string>)[card.slice(-1).toLowerCase()] ?? card.slice(-1)}</text>
           </g>
@@ -214,7 +213,6 @@ return (
       const isSelected = position === selected
       const label = labels?.[position]
       const seatName = seatNames?.[position]
-      const portrait = cyberPortrait(seatName)
       const bet = bets[position]
       const stack = stacks?.[position]
       const labelBelow = Math.sin(angle) >= 0
@@ -250,7 +248,7 @@ return (
             <circle
               cx={x}
               cy={y}
-              r={22}
+              r={24}
               fill="none"
               stroke="var(--accent)"
               strokeWidth={2}
@@ -280,16 +278,16 @@ return (
           <circle
             cx={x}
             cy={y}
-            r={17}
+            r={21}
             fill={seatName ? `hsl(${(seatName.charCodeAt(0) * 37) % 360} 32% 22%)` : '#141519'}
             stroke={isVillain ? 'var(--villain)' : isHero ? 'var(--accent)' : '#3a3b41'}
             strokeWidth={isHero || isVillain ? 2.5 : 1.5}
           />
 
-          {portrait ? <image href={portrait} x={x - 22} y={y - 22} width={44} height={44} className="cyber-seat-portrait" preserveAspectRatio="xMidYMid slice" /> : seatName && (() => {
+          {seatName && (() => {
             const traits = avatarTraitsFor(seatName)
             const reaction = avatarReactionForAction({ winner: winner === position, folded: isFolded, acting: position === acting, label: labels?.[position] })
-            return <g aria-hidden="true" opacity=".98" className={reaction === 'allin' || reaction === 'aggressive' || reaction === 'folded' || reaction === 'proud' ? 'avatar-reaction' : undefined}>
+            return <g aria-hidden="true" opacity=".98" transform={`translate(${x} ${y}) scale(1.2) translate(${-x} ${-y})`} className={reaction === 'allin' || reaction === 'aggressive' || reaction === 'folded' || reaction === 'proud' ? 'avatar-reaction' : undefined}>
               <path d={`M ${x - 10} ${y + 13} Q ${x} ${y + 1} ${x + 10} ${y + 13} Z`} fill={traits.shirt} />
               <path d={`M ${x - 3.2} ${y + 6} v 5 h 6 v -5`} fill={traits.skin} />
               {traits.face === 'angular'
@@ -337,7 +335,7 @@ return (
 
           {seatName && <text x={x} y={y + 14} textAnchor="middle" fontSize={6.5} fontWeight={700} fill="var(--muted)">{POSITION_LABELS[position]}</text>}
 
-          {seatName && <text x={x} y={labelBelow ? y - 25 : y + 28} textAnchor="middle" fontSize={11} fontWeight={750} fill="var(--text)">{seatName}</text>}
+          {seatName && <text x={x} y={labelBelow ? y - 28 : y + 31} textAnchor="middle" fontSize={11} fontWeight={750} fill="var(--text)">{seatName}</text>}
 
           {label && (
             <text

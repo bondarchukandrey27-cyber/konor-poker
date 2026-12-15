@@ -21,3 +21,8 @@
 .gain { border-color:#55caff80; box-shadow:0 0 12px #29d8ff24; }
 .panel > small { color:#a4cfe4; }
 .track i { background:linear-gradient(90deg,#5274ff,#2de4ff); }
+
+.panel { color:#d5bd85; border-color:#786d52; background:#1b2d48; }
+.gain { border-color:#a39165; box-shadow:none; }
+.panel > small { color:#c9b88c; }
+.track i { background:#d5bd85; }

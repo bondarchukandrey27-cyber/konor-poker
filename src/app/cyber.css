@@ -104,3 +104,51 @@ button:focus-visible,a:focus-visible,summary:focus-visible { outline:2px solid #
   .playing-card { width:54px; height:70px; }
   .playing-card--small { width:43px; height:59px; }
 }
+
+/* Blue V2: calm, readable game + analysis. No glow-dependent affordances. */
+:root { --bg:#101a2f; --card:#172741; --card-2:#1b2d48; --border:#344d6c; --control:#20334f; --selected:#2b466e; --accent:#8db8ee; --text:#eaf0f8; --muted:#a7b7cd; --villain:#d5bd85; --ok:#84b9a7; --danger:#ce8b9e; --cyber-violet:#9e95d1; }
+html,body { background:radial-gradient(ellipse at 12% 0,#263c65,transparent 33rem),var(--bg); }
+.cyber-brand { color:#91b3e5; }
+.cyber-brand strong { text-shadow:none; font-style:normal; color:var(--text); }
+.cyber-brand small { color:var(--muted); }
+.cyber-header { margin-bottom:10px; }
+.cyber-tabs { background:#132139; border-color:#304562; }
+.cyber-tabs [aria-current=page],.cyber-tabs [aria-pressed=true] { background:#2b466e; border-color:#4f6d94; box-shadow:inset 0 -2px 0 #7fa9e5; }
+.cyber-menu-button { background:#1a2b45; color:#c5d4e7; border-color:#3d5476; }
+.cyber-language button[aria-pressed=true] { color:#d8e6fa; background:#2b466e; }
+.card,.panel { background:linear-gradient(145deg,#1b2d48,#16233a); border-color:#344d6c; box-shadow:0 3px 9px #07102025; }
+.btn,.segmented__btn { background:#20334f; border-color:#405a7a; }
+.btn--primary,.segmented__btn--active { background:#365d91; border-color:#668dc2; box-shadow:none; }
+.cyber-table-rail { filter:none; }
+.playing-card { background:linear-gradient(145deg,#f9fafc,#dce4ef); border-color:#bacbde; box-shadow:0 3px 6px #0004; }
+.decision-button--fold { background:#503b51; border-color:#81627d; }
+.decision-button--call,.decision-button--check { background:#285657; border-color:#558d8e; }
+.decision-button--bet,.decision-button--raise { background:#305586; border-color:#7193c7; }
+.decision-button--allin { background:#68556f; border-color:#a299bd; }
+.decision-button { box-shadow:0 2px 5px #07102035; }
+.tournament-strip,.event-strip { background:#1b2d48; border-color:#3c5272; }
+.tournament-strip strong,.event-strip strong { color:#d5bd85; }
+.event-strip__progress { accent-color:#d5bd85; }
+.event-strip__progress::-webkit-progress-value { background:#d5bd85; }
+.event-strip__progress::-moz-progress-bar { background:#d5bd85; }
+.blue-game-settings { margin-bottom:8px; }
+.blue-game-settings > summary { cursor:pointer; border:1px solid #344d6c; background:#1b2d48; border-radius:9px; padding:9px; font-size:.78rem; }
+.blue-mode-options { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+.blue-mode-options button[aria-pressed=true],.blue-review-filter button[aria-pressed=true] { background:#365d91; border-color:#8db8ee; }
+.blue-review-title { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-block:12px; }
+.blue-review-title p { margin:0; color:var(--muted); font-size:.8rem; }
+.blue-review-metrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.blue-review-metric { background:#182b46; border:1px solid #344d6c; border-radius:11px; padding:11px; min-width:0; }
+.blue-review-metric strong { display:block; color:#a4c5f5; font-size:1.45rem; margin-block:3px; overflow-wrap:anywhere; }
+.blue-review-metric span,.blue-review-hint { color:var(--muted); font-size:.75rem; line-height:1.5; }
+.blue-review-filter { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0; }
+.blue-review-bars { display:grid; gap:9px; }
+.blue-review-bar { display:grid; grid-template-columns:1fr auto; text-align:left; padding:10px; border:1px solid #344d6c; border-radius:9px; background:#15243c; gap:5px 10px; }
+.blue-review-bar[aria-pressed=true] { border-color:#8db8ee; background:#253b5a; }
+.blue-review-bar small { color:var(--muted); }
+.blue-review-track { grid-column:1/-1; height:7px; background:#30445e; border-radius:5px; overflow:hidden; }
+.blue-review-track i { display:block; height:100%; border-radius:5px; background:#82a9dc; }
+.blue-review-track--preflop i { background:#9e95d1; }.blue-review-track--flop i { background:#6db8bd; }.blue-review-track--turn i { background:#d5bd85; }
+.blue-review-detail { display:grid; gap:7px; padding:10px; border:1px solid #344d6c; border-radius:10px; margin-top:12px; font-size:.83rem; }
+.blue-review-detail > div { display:flex; justify-content:space-between; gap:10px; }
+.blue-review-link { display:block; text-align:center; text-decoration:none; color:var(--text); margin-top:10px; padding:10px; }

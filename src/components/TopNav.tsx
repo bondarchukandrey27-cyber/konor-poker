@@ -3,15 +3,14 @@
 import Link from 'next/link'
 import { useLanguage } from '@/lib/i18n'
 
-export type NavPage = 'viewer' | 'play' | 'history' | 'profile'
+export type NavPage = 'viewer' | 'play' | 'history' | 'profile' | 'review'
 
 interface Props {
   active: NavPage
   setupParams: URLSearchParams
-  training?: { mode: string; onChange: (mode: 'career' | 'academy') => void }
 }
 
-export function TopNav({ active, setupParams, training }: Props) {
+export function TopNav({ active, setupParams }: Props) {
   const query = setupParams.toString()
   const { language, setLanguage, t } = useLanguage()
   const ua = language === 'ua'
@@ -43,13 +42,8 @@ export function TopNav({ active, setupParams, training }: Props) {
         </div>
       </div>
       <nav className="cyber-tabs" aria-label={t('Pages')}>
-        {training ? <>
-          <button type="button" aria-pressed={training.mode === 'career'} onClick={() => training.onChange('career')}>{t('play')}</button>
-          <button type="button" aria-pressed={training.mode === 'academy'} onClick={() => training.onChange('academy')}>{t('preflop')}</button>
-        </> : <>
-          <Link href={query ? '/play?'+query : '/play'} aria-current={active === 'play' ? 'page' : undefined}>{t('play')}</Link>
-          <Link href={query ? '/?'+query : '/'} aria-current={active === 'viewer' ? 'page' : undefined}>{t('preflop')}</Link>
-        </>}
+        <Link href={query && active === 'viewer' ? '/play?'+query : '/play'} aria-current={active === 'play' ? 'page' : undefined}>{t('play')}</Link>
+        <Link href="/review" aria-current={active === 'review' || active === 'history' ? 'page' : undefined}>{ua ? 'Розбір' : 'Review'}</Link>
       </nav>
     </header>
   )

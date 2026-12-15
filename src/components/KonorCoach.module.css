@@ -127,3 +127,11 @@
 .evRowBest b { color: #54e0b5; }
 @media (min-width: 560px) { .coach { grid-template-columns: 86px minmax(0,1fr); } .portrait { width: 86px; height: 94px; } }
 @media (max-width: 370px) { .evRow { gap: 4px; font-size: .68rem; } }
+
+.coach { --coach-accent:#8db8ee; background:#1c2e49; border-color:#405776; box-shadow:none; }
+.coach--green { --coach-accent:#84b9a7; border-color:#52776b; }
+.coach--yellow { --coach-accent:#d5bd85; border-color:#827452; }
+.coach--red { --coach-accent:#ce8b9e; border-color:#805d73; }
+.portrait { border-color:#6681a4; box-shadow:none; }
+.evPanel { background:#15243c; border-color:#344d6c; }
+.evRowBest b { color:#84b9a7; }

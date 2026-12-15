@@ -2,7 +2,6 @@
 
 import { useId } from 'react'
 import styles from './KonorCoach.module.css'
-import { konorCyberPortrait } from '@/lib/cyberPortraits'
 import { useLanguage } from '@/lib/i18n'
 
 export type SeaRating = 'fish' | 'octopus' | 'dolphin' | 'barracuda' | 'shark'
@@ -92,7 +91,6 @@ export function KonorCoach({ message, personalAdvice, rating = 'unavailable', co
         <path d="m170 176 4 5 4-5-4-3z" fill="#a9c1d1"/>
         <path d="M17 168h186" stroke="#b4cad8" strokeOpacity=".1"/>
       </svg>
-      <img className={styles.cyberPortrait} src={konorCyberPortrait} alt="" aria-hidden="true" />
       <span className={styles.portraitGlow} />
     </div>
     <div className={styles.copy}>
