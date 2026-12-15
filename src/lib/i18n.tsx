@@ -222,7 +222,8 @@ const ua: Record<string, string> = {
 Object.assign(ua, {
   'Training mode': 'Режим тренування', 'Academy': 'Академія', 'Career': 'Кар’єра', 'Exam': 'Іспит', 'Exam mode hides Coach explanations until the hand is complete.': 'У режимі іспиту пояснення KONOR з’являться після завершення роздачі.',
   'Career progress': 'Прогрес кар’єри', 'next rank at': 'наступний ранг від', 'XP progress': 'Прогрес XP',
-  'Verified EV loss': 'Підтверджена втрата EV', 'Recommended training': 'Рекомендоване тренування',
+  'Verified EV loss': 'Підтверджена втрата EV', 'Rated decisions': 'Оцінені рішення', 'Recommended training': 'Рекомендоване тренування',
+  'model_showdown': 'Відкриття карт', 'model_uncontested': 'Перемога без відкриття карт',
   'Tournament history': 'Історія турнірів', 'Tournament details': 'Деталі турніру', 'Not rated': 'Не оцінено', 'Review': 'Переглянути', 'No detailed Solver record': 'Немає детального запису Solver',
   'Achievements': 'Досягнення', 'First 50 hands': 'Перші 50 роздач', 'Quality decisions': 'Якісні рішення', 'Flop progress': 'Прогрес на флопі', 'Turn progress': 'Прогрес на терні', 'River progress': 'Прогрес на рівері', 'EV recovery': 'Відновлення EV',
   'Pages': 'Розділи', 'Quick range type': 'Швидкий вибір типу діапазону',

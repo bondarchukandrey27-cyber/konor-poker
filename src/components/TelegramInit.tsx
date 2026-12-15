@@ -32,7 +32,7 @@ export function TelegramInit() {
     tg.expand()
     tg.setHeaderColor('#000000')
     tg.setBackgroundColor('#000000')
-    if (pathname !== '/play') router.replace('/play')
+    if (pathname === '/') router.replace('/play')
     if (!tg.initData) return
 
     void fetch('/api/auth/telegram', {

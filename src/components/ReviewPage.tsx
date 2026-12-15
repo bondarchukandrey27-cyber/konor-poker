@@ -7,7 +7,7 @@ import { HistoryPage } from './HistoryPage'
 import { useLanguage } from '@/lib/i18n'
 
 interface Bucket { decisions: number; correctDecisions: number; partialDecisions: number }
-interface ReviewStats { hands: number; ratedDecisions: number; evLossBb: number; modelEvLossBb?: number; modelEvDecisions?: number; byStreet: Record<string, Bucket> }
+interface ReviewStats { hands: number; ratedDecisions: number; evLossBb: number; verifiedEvDecisions?: number; modelEvLossBb?: number; modelEvDecisions?: number; byStreet: Record<string, Bucket> }
 const streets = ['preflop', 'flop', 'turn', 'river'] as const
 
 export function ReviewPage() {
@@ -53,7 +53,7 @@ export function ReviewPage() {
     {loading ? <section className="card">{t('Loading history…')}</section> : error ? <section className="card">{t(error)}</section> : stats && <>
       <div className="blue-review-metrics">
         <div className="blue-review-metric"><span>{t('Rated decisions')}</span><strong>{stats.ratedDecisions}</strong><span>{t('Played hands')}: {stats.hands}</span></div>
-        <div className="blue-review-metric"><span>{t('Verified EV loss')}</span><strong>{stats.ratedDecisions > 0 && Number.isFinite(stats.evLossBb) ? stats.evLossBb.toFixed(2) + ' BB' : '—'}</strong><span>{ua ? 'Збережені результати' : 'Saved results'}</span></div>
+        <div className="blue-review-metric"><span>{t('Verified EV loss')}</span><strong>{(stats.verifiedEvDecisions ?? 0) > 0 && Number.isFinite(stats.evLossBb) ? stats.evLossBb.toFixed(2) + ' BB' : '—'}</strong><span>{ua ? 'Збережені результати' : 'Saved results'}</span></div>
         <div className="blue-review-metric"><span>{ua ? 'Оцінені втрати Model EV' : 'Estimated Model EV loss'}</span><strong>{typeof stats.modelEvLossBb === 'number' && Number.isFinite(stats.modelEvLossBb) && (stats.modelEvDecisions ?? 0)>0 ? stats.modelEvLossBb.toFixed(2) + ' BB' : '—'}</strong><span>{stats.modelEvDecisions ?? 0} {t('Decisions')}</span></div>
         <div className="blue-review-metric"><span>{ua ? 'Модельні оцінки' : 'Model estimates'}</span><strong>{stats.modelEvDecisions ?? 0}</strong><span>{ua ? 'Окремо від підтвердженого EV' : 'Separate from verified EV'}</span></div>
       </div>

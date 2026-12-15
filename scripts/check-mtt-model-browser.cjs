@@ -1,7 +1,8 @@
 // Run against an isolated local Next server with playwright-core available on NODE_PATH.
 const assert = require('node:assert/strict')
 const { chromium } = require('playwright-core')
-const host = 'http://127.0.0.1:3674'
+const host = process.env.SHARKY_TEST_ORIGIN || 'http://127.0.0.1:3674'
+const club = process.env.SHARKY_CLUB_CHECK === '1'
 
 function fixture(multiway) {
   const positions = ['UTG', 'UTG1', 'LJ', 'HJ', 'CO', 'BTN', 'SB', 'BB']
@@ -47,7 +48,7 @@ async function main() {
   const browser = await chromium.launch({ channel: 'msedge', headless: true })
   try {
     for (const [width, multiway] of [[375, false], [390, true], [430, true]]) {
-      const page = await browser.newPage({ viewport: { width, height: 844 }, isMobile: true, serviceWorkers: 'block' })
+      const page = await browser.newPage({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' })
       page.setDefaultTimeout(25000)
       const records = []
       const errors = []
@@ -59,6 +60,13 @@ async function main() {
         if (url.pathname.endsWith('/model-fixture.json')) return route.fulfill({ json: fixture(multiway) })
         if (url.pathname.startsWith('/api/')) {
           if (url.pathname === '/api/history' && request.method() === 'POST') records.push(request.postDataJSON().hand)
+          if (club && url.pathname === '/api/profile') return route.fulfill({ json: { stats: {
+            hands: 1, ratedDecisions: 4, verifiedEvDecisions: 0, evLossBb: 0, modelEvDecisions: 4,
+            modelEvLossBb: 1.25, byStreet: { turn: { decisions: 4, correctDecisions: 2, partialDecisions: 1 } },
+          } } })
+          if (club && url.pathname === '/api/history' && request.method() === 'GET') return route.fulfill({ json: { hands: [
+            { ...records[0], id: 17, is_correct: false, created_at: '2026-10-10T12:00:00Z' },
+          ] } })
           return route.fulfill({ json: { hands: [], handId: 1 } })
         }
         return route.continue()
@@ -79,6 +87,21 @@ async function main() {
         throw error
       }
       await page.getByRole('button', { name: 'Continue', exact: true }).click()
+      if (club) {
+        assert.ok(await page.locator('image.club-avatar-art').count() >= 7)
+        const portraits = await page.locator('image.club-avatar-art').evaluateAll(images => images.map(img => img.getAttribute('href')))
+        assert.ok(new Set(portraits).size >= 7)
+        assert.ok(portraits.every(url => url.startsWith('data:image/svg+xml,')))
+        const pot = page.locator('.club-pot .table-pot').first()
+        assert.match(await pot.evaluate(el => getComputedStyle(el).animationName), /club-pot-in/)
+        await page.emulateMedia({ reducedMotion: 'reduce' })
+        assert.equal(await pot.evaluate(el => getComputedStyle(el).animationName), 'none')
+        await page.emulateMedia({ reducedMotion: 'no-preference' })
+        await page.getByRole('button', { name: /notes.*UTG/i }).first().click()
+        const notes = page.getByRole('dialog')
+        await notes.waitFor()
+        await notes.getByRole('button', { name: 'Close' }).click()
+      }
       const sizes = [3, 4, 5]
       for (let index = 0; index < sizes.length; index++) {
         const check = post.getByRole('button', { name: 'Check', exact: true })
@@ -116,6 +139,24 @@ async function main() {
       await post.getByRole('button', { name: 'Next hand', exact: true }).click()
       await post.waitFor({ state: 'hidden' })
       assert.equal(records.length, 1, 'the settled hand should be saved only once')
+      if (club) {
+        await page.getByRole('link', { name: 'Review', exact: true }).click()
+        await page.getByRole('heading', { name: 'Game review' }).waitFor()
+        assert.match(await page.locator('.blue-review-metrics').innerText(), /1\.25 BB/)
+        assert.match(await page.locator('.blue-review-metric').filter({ hasText: 'Verified EV loss' }).innerText(), /—/)
+        await page.getByRole('button', { name: 'Correct decisions', exact: true }).click()
+        const turn = page.locator('.blue-review-bar').filter({ hasText: 'Turn' })
+        assert.match(await turn.innerText(), /50%/)
+        await turn.click()
+        assert.match(await page.locator('.blue-review-detail').innerText(), /Mistakes\s*1/)
+        await page.getByText('Actions (', { exact: false }).first().click()
+        await page.locator('.club-action-log').getByText(/Estimated Model EV loss/).first().waitFor()
+        await page.reload()
+        await page.getByRole('heading', { name: 'Game review' }).waitFor()
+        await page.getByRole('button', { name: 'Українська', exact: true }).click()
+        await page.getByRole('heading', { name: 'Розбір гри' }).waitFor()
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1))
+      }
       assert.deepEqual(errors, [])
       console.log(JSON.stringify({ width, multiway, stages: estimates.map(action => action.street), stored: records.length }))
       await page.close()

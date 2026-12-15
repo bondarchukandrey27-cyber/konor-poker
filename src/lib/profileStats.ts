@@ -28,6 +28,7 @@ export interface ProfileStats extends StatBucket {
   ratingCounts: { green: number; yellow: number; red: number }
   creatureCounts: { fish: number; octopus: number; dolphin: number; barracuda: number; shark: number }
   evLossBb: number
+  verifiedEvDecisions: number
   modelEvLossBb: number
   modelEvDecisions: number
   xp: number
@@ -56,6 +57,7 @@ export function computeProfileStats(rows: readonly ProfileHistoryRow[]): Profile
   const creatureCounts = { fish: 0, octopus: 0, dolphin: 0, barracuda: 0, shark: 0 }
   let ratedDecisions = 0
   let evLossBb = 0
+  let verifiedEvDecisions = 0
   let modelEvLossBb = 0
   let modelEvDecisions = 0
   let xp = 0
@@ -87,7 +89,9 @@ export function computeProfileStats(rows: readonly ProfileHistoryRow[]): Profile
       const label = String(action.action_kind ?? action.selected ?? action.action ?? '').toLowerCase()
       const kind = /fold/.test(label) ? 'fold' : /call/.test(label) ? 'call' : /raise|bet|all.?in/.test(label) ? 'raise' : /check/.test(label) ? 'check' : 'other'
       actionCounts[kind]++
-      if (action.rating_version === 'model-ev-v1' && typeof action.ev_loss_bb === 'number' && Number.isFinite(action.ev_loss_bb)) {
+      const modeled = action.rating_version === 'model-ev-v1' || action.ev_source === 'preflop-full-hand-model'
+        || action.ev_source === 'postflop-continuation-model'
+      if (modeled && typeof action.ev_loss_bb === 'number' && Number.isFinite(action.ev_loss_bb)) {
         modelEvDecisions++
         modelEvLossBb += Math.max(0, action.ev_loss_bb)
       }
@@ -104,7 +108,10 @@ export function computeProfileStats(rows: readonly ProfileHistoryRow[]): Profile
             : assessStrategyFrequency(frequency === null ? null : frequency * 100)
         if (assessment?.tier) creatureCounts[assessment.tier]++
         const loss = typeof action.ev_loss_bb === 'number' && Number.isFinite(action.ev_loss_bb) ? Math.max(0, action.ev_loss_bb) : undefined
-        if (action.rating_version !== 'model-ev-v1') evLossBb += loss ?? 0
+        if (!modeled && action.rating_version === 'action-ev-v1' && assessment && loss !== undefined) {
+          verifiedEvDecisions++
+          evLossBb += loss
+        }
         xp += xpForDecision(action.grade, loss, frequency ?? undefined)
       }
       if (action.grade !== 'correct' && action.grade !== 'partial' && action.grade !== 'wrong') continue
@@ -148,6 +155,7 @@ export function computeProfileStats(rows: readonly ProfileHistoryRow[]): Profile
     ratingCounts,
     creatureCounts,
     evLossBb: Number(evLossBb.toFixed(2)),
+    verifiedEvDecisions,
     modelEvLossBb: Number(modelEvLossBb.toFixed(2)),
     modelEvDecisions,
     xp,

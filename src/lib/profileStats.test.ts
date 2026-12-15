@@ -2,6 +2,16 @@ import { describe, expect, it } from 'vitest'
 import { computeProfileStats } from './profileStats'
 
 describe('profile statistics', () => {
+  it('keeps model losses and verified EV decisions in separate counters', () => {
+    const saved = { grade: 'wrong', street: 'turn', action_evs: [2, 1], selected_action: 1,
+      decision_pot_bb: 4, action_frequencies: [1, 0], ev_loss_bb: 1 }
+    const stats = computeProfileStats([{ is_correct: false, hero_position: 'BB', actions: [
+      { ...saved, rating_version: 'action-ev-v1', ev_source: 'preflop-full-hand-model' },
+      { ...saved, rating_version: 'model-ev-v1', ev_source: 'postflop-continuation-model' },
+      { ...saved, rating_version: 'action-ev-v1', ev_source: 'rust-dcfr-average' },
+    ] }])
+    expect(stats).toMatchObject({ verifiedEvDecisions: 1, evLossBb: 1, modelEvDecisions: 2, modelEvLossBb: 2 })
+  })
   it('counts only saved, graded hero decisions and groups real hand history', () => {
     const stats = computeProfileStats([
       {
