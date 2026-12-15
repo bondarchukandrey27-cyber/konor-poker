@@ -135,3 +135,13 @@
 .portrait { border-color:#6681a4; box-shadow:none; }
 .evPanel { background:#15243c; border-color:#344d6c; }
 .evRowBest b { color:#84b9a7; }
+
+/* Compact club coach: expressions react to verdict, not hidden game state. */
+.coachArt { object-fit:cover; border-radius:9px; filter:none; }
+.coachDetails { margin-top:6px; font-size:.75rem; }
+.coachDetails summary,.evPanel summary { cursor:pointer; color:#b5c9e5; }
+.evPanel > summary { min-height:28px; display:flex; flex-wrap:wrap; align-items:center; margin:0; }
+.evPanel[open] > summary { margin-bottom:7px; }
+.coach { align-items:start; }
+.portrait { height:70px; }
+@media(prefers-reduced-motion:reduce){.coachArt{animation:none!important}}

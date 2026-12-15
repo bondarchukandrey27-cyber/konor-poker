@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { POSITION_LABELS, positionsFor, type PlayerCount, type Position } from '@/lib/positions'
 import type { SidePot } from '@/lib/postflopBetting'
-import { avatarTraitsFor } from '@/lib/avatarTraits'
+import { clubPortraitUri } from '@/lib/clubPortrait'
 
 interface Props {
 players: PlayerCount
@@ -29,11 +29,22 @@ language?: 'ua' | 'en'
 }
 
 const W = 480
-const H = 388
+const H = 408
 const CX = W / 2
-const CY = 185
+const CY = 195
 const RX = 194
-const RY = 121
+const RY = 126
+
+// Keep chips outside the five-card lane and the central pot label.
+function wagerPoint(angle: number): [number, number] {
+  let x = CX + RX * .88 * Math.cos(angle)
+  let y = CY + RY * .77 * Math.sin(angle)
+  if (y >= CY-72 && y <= CY+52 && Math.abs(x-CX)<170) {
+    if (Math.abs(x-CX)>95) x = CX + Math.sign(x-CX)*174
+    else y = CY + (Math.sin(angle)<0 ? -82 : 65)
+  }
+  return [x,y]
+}
 
 export type AvatarReaction = 'proud' | 'folded' | 'allin' | 'aggressive' | 'focused' | 'calm'
 
@@ -80,6 +91,7 @@ selected,
 onSeatClick,
 language = 'en',
 }: Props) {
+const artId = useId().replace(/[^a-zA-Z0-9_-]/g, '')
 const order = positionsFor(players)
 const heroIdx = order.indexOf(hero)
 const [flights, setFlights] = useState<Array<{ id: number; from: [number, number]; to: [number, number]; kind: string; moving: boolean }>>([])
@@ -119,17 +131,16 @@ useEffect(() => {
     if (!seat) continue
     const oldBet = prior.bets[position] ?? 0
     const newBet = bets[position] ?? 0
-    const bx = CX + RX * 0.86 * Math.cos(seat.angle)
-    const by = CY + RY * 0.84 * Math.sin(seat.angle)
+    const [bx, by] = wagerPoint(seat.angle)
     if (newBet > oldBet) {
       nextFlights.push({ id: ++flightId.current, from: [seat.x, seat.y], to: [bx, by], kind: allIn?.has(position) ? 'all-in' : 'bet', moving: false })
     } else if (newBet < oldBet && street !== 'preflop' && prior.street !== street) {
-      nextFlights.push({ id: ++flightId.current, from: [bx, by], to: [CX, CY], kind: 'collect', moving: false })
+      nextFlights.push({ id: ++flightId.current, from: [bx, by], to: [CX, CY-50], kind: 'collect', moving: false })
     }
   }
   if (winner && winner !== prior.winner && winner !== 'split') {
     const seat = seatPoint(winner)
-    if (seat) nextFlights.push({ id: ++flightId.current, from: [CX, CY], to: [seat.x, seat.y], kind: 'payout', moving: false })
+    if (seat) nextFlights.push({ id: ++flightId.current, from: [CX, CY-50], to: [seat.x, seat.y], kind: 'payout', moving: false })
   }
   if (foldedKey !== prior.folded) {
     for (const position of order) {
@@ -157,24 +168,27 @@ return (
 <div className="table-wrap">
 <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={language === 'ua' ? `Стіл на ${players} гравців, герой ${hero}` : `Table with ${players} players, hero ${hero}`}>
     <defs>
-      <radialGradient id="table-felt" cx="50%" cy="42%" r="70%">
-        <stop offset="0%" stopColor="#28566c" />
-        <stop offset="72%" stopColor="#20475c" />
-        <stop offset="100%" stopColor="#163146" />
+      <radialGradient id={`${artId}-felt`} cx="50%" cy="42%" r="70%">
+        <stop offset="0%" stopColor="#287e79" />
+        <stop offset="72%" stopColor="#1c5c65" />
+        <stop offset="100%" stopColor="#15394c" />
       </radialGradient>
-      <linearGradient id="table-rail" x1="0" x2="0" y1="0" y2="1">
-        <stop offset="0%" stopColor="#7894b0" />
-        <stop offset="48%" stopColor="#496582" />
-        <stop offset="100%" stopColor="#384c6d" />
+      <linearGradient id={`${artId}-rail`} x1="0" x2="0" y1="0" y2="1">
+        <stop offset="0%" stopColor="#cfb77b" />
+        <stop offset="48%" stopColor="#8e7956" />
+        <stop offset="100%" stopColor="#514a43" />
       </linearGradient>
+      <pattern id={`${artId}-texture`} width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 8L8 0" stroke="#d8f6e9" strokeOpacity=".055" strokeWidth=".7"/></pattern>
     </defs>
     <ellipse cx={CX} cy={CY} rx={RX + 10} ry={RY + 10} fill="none" stroke="#516582" strokeOpacity=".45" strokeWidth="5" />
-    <ellipse className="cyber-table-rail" cx={CX} cy={CY} rx={RX + 5} ry={RY + 5} fill="url(#table-rail)" stroke="#93adc6" strokeWidth={1} />
-    <ellipse cx={CX} cy={CY} rx={RX} ry={RY} fill="url(#table-felt)" stroke="var(--accent)" strokeWidth={1.5} />
+    <ellipse className="cyber-table-rail" cx={CX} cy={CY} rx={RX + 5} ry={RY + 5} fill={`url(#${artId}-rail)`} stroke="#d6c18e" strokeWidth={1} />
+    <ellipse cx={CX} cy={CY} rx={RX} ry={RY} fill={`url(#${artId}-felt)`} stroke="#6ab7b0" strokeWidth={1.5} />
+    <ellipse cx={CX} cy={CY} rx={RX-4} ry={RY-4} fill={`url(#${artId}-texture)`} pointerEvents="none"/>
+    <ellipse cx={CX} cy={CY} rx={RX-13} ry={RY-13} fill="none" stroke="#a8d2bd" strokeOpacity=".23"/>
     {winner && winner !== 'split' && <ellipse className="table-winner-ring" cx={CX} cy={CY} rx={RX - 5} ry={RY - 5} fill="none" stroke="var(--ok)" strokeWidth={2} />}
 
     {pot !== undefined && (
-      <text
+      <g className="club-pot"><rect x={CX-79} y={CY-66} width={158} height={29} rx={10} fill="#15384b" stroke="#76aca8" strokeOpacity=".75"/><text
         key={pot}
         className="table-pot"
         x={CX}
@@ -185,7 +199,7 @@ return (
         fill="var(--text)"
       >
         {language === 'ua' ? 'Банк' : 'Pot'} {formatBet(pot)}bb
-      </text>
+      </text></g>
     )}
 
 {board.length > 0 && (
@@ -217,8 +231,7 @@ return (
       const stack = stacks?.[position]
       const labelBelow = Math.sin(angle) >= 0
 
-      const bx = CX + RX * 0.86 * Math.cos(angle)
-    const by = CY + RY * 0.84 * Math.sin(angle)
+      const [bx, by] = wagerPoint(angle)
 
       const dx = CX + RX * 0.86 * Math.cos(angle - 0.55)
       const dy = CY + RY * 0.84 * Math.sin(angle - 0.55)
@@ -284,85 +297,22 @@ return (
             strokeWidth={isHero || isVillain ? 2.5 : 1.5}
           />
 
-          {seatName && (() => {
-            const traits = avatarTraitsFor(seatName)
-            const reaction = avatarReactionForAction({ winner: winner === position, folded: isFolded, acting: position === acting, label: labels?.[position] })
-            return <g aria-hidden="true" opacity=".98" transform={`translate(${x} ${y}) scale(1.2) translate(${-x} ${-y})`} className={reaction === 'allin' || reaction === 'aggressive' || reaction === 'folded' || reaction === 'proud' ? 'avatar-reaction' : undefined}>
-              <path d={`M ${x - 10} ${y + 13} Q ${x} ${y + 1} ${x + 10} ${y + 13} Z`} fill={traits.shirt} />
-              <path d={`M ${x - 3.2} ${y + 6} v 5 h 6 v -5`} fill={traits.skin} />
-              {traits.face === 'angular'
-                ? <path d={`M ${x - 7.4} ${y - 7} Q ${x - 8} ${y + 3} ${x} ${y + 7} Q ${x + 8} ${y + 3} ${x + 7.4} ${y - 7} Q ${x} ${y - 11} ${x - 7.4} ${y - 7} Z`} fill={traits.skin} />
-                : <ellipse cx={x} cy={y - 2} rx={traits.face === 'round' ? 8 : 7.4} ry={traits.age === 'mature' ? 8.8 : 8.2} fill={traits.skin} />}
-              {traits.hairStyle === 0 && <path d={`M ${x - 7.5} ${y - 4} Q ${x - 5} ${y - 12} ${x + 4} ${y - 10} Q ${x + 8} ${y - 8} ${x + 7} ${y - 2} Q ${x + 3} ${y - 7} ${x - 7.5} ${y - 4} Z`} fill={traits.hair} />}
-              {traits.hairStyle === 1 && <path d={`M ${x - 8} ${y - 5} Q ${x - 6} ${y - 13} ${x} ${y - 12} Q ${x + 7} ${y - 13} ${x + 8} ${y - 4} L ${x + 5} ${y - 6} Q ${x} ${y - 9} ${x - 6} ${y - 5} Z`} fill={traits.hair} />}
-              {traits.hairStyle === 2 && <path d={`M ${x - 8} ${y - 5} Q ${x - 11} ${y - 12} ${x - 3} ${y - 13} Q ${x + 7} ${y - 14} ${x + 8} ${y - 3} L ${x + 5} ${y - 7} Q ${x} ${y - 4} ${x - 8} ${y - 5} Z`} fill={traits.hair} />}
-              {traits.hairStyle === 3 && <path d={`M ${x - 8} ${y - 5} Q ${x - 7} ${y - 14} ${x + 1} ${y - 13} Q ${x + 9} ${y - 11} ${x + 7} ${y - 3} Q ${x + 2} ${y - 8} ${x - 8} ${y - 5} Z`} fill={traits.hair} />}
-              <ellipse cx={x - 2.8} cy={y - 2.5} rx="1.9" ry="1.25" fill="#f7f1e7" />
-              <ellipse cx={x + 2.8} cy={y - 2.5} rx="1.9" ry="1.25" fill="#f7f1e7" />
-              <circle cx={x - 2.8} cy={y - 2.5} r=".75" fill={traits.eye} />
-              <circle cx={x + 2.8} cy={y - 2.5} r=".75" fill={traits.eye} />
-              <path d={`M ${x - 5} ${y - 5} Q ${x - 2.8} ${y - 6.2} ${x - .8} ${y - 5}`} fill="none" stroke={traits.hair} strokeWidth=".8" strokeLinecap="round" />
-              <path d={`M ${x + .8} ${y - 5} Q ${x + 2.8} ${y - 6.2} ${x + 5} ${y - 5}`} fill="none" stroke={traits.hair} strokeWidth=".8" strokeLinecap="round" />
-              <path d={`M ${x} ${y - 1.5} l -1 3 h 2`} fill="none" stroke="#8f5f48" strokeWidth=".55" strokeLinecap="round" />
-              <path d={reaction === 'proud'
-                ? `M ${x - 3} ${y + 1} Q ${x} ${y + 4.5} ${x + 3} ${y + 1}`
-                : reaction === 'folded'
-                  ? `M ${x - 3} ${y + 3} Q ${x} ${y + 1} ${x + 3} ${y + 3}`
-                  : reaction === 'aggressive' || reaction === 'allin'
-                    ? `M ${x - 3} ${y + 3} Q ${x} ${y + 1} ${x + 3} ${y + 3}`
-                    : reaction === 'focused'
-                    ? `M ${x - 3} ${y + 2.5} H ${x + 3}`
-                    : `M ${x - 3} ${y + 1.5} Q ${x} ${y + 3.5} ${x + 3} ${y + 1.5}`}
-                fill="none" stroke="#18202b" strokeWidth=".8" strokeLinecap="round" />
-              {traits.accessory === 'glasses' && <path d={`M ${x - 6} ${y - 3} h 5 m 2 0 h 5`} stroke="#202b3b" strokeWidth="1.3" />}
-              {traits.accessory === 'earring' && <circle cx={x + 7} cy={y + 2} r="1.3" fill="#f2c94c" />}
-              {traits.accessory === 'cap' && <path d={`M ${x - 8} ${y - 9} Q ${x} ${y - 14} ${x + 8} ${y - 8} L ${x + 4} ${y - 7} Q ${x - 1} ${y - 10} ${x - 8} ${y - 9} Z`} fill="#263c69" />}
-              {traits.accessory === 'scarf' && <path d={`M ${x - 7} ${y + 7} Q ${x} ${y + 10} ${x + 7} ${y + 7}`} fill="none" stroke="#e0ae4e" strokeWidth="1.8" />}
-              {traits.beard && <path d={`M ${x - 4} ${y + 3} Q ${x} ${y + 7} ${x + 4} ${y + 3}`} fill="none" stroke={traits.hair} strokeWidth="2.2" />}
+          {(seatName || isHero) && (() => {
+            const reaction = avatarReactionForAction({ winner: winner === position, folded: isFolded, acting: position === acting, label })
+            const name = isHero ? 'Hero' : seatName!
+            return <g className="club-avatar-frame">
+              <image href={clubPortraitUri(name, reaction)} x={x-22} y={y-22} width={44} height={44} className="club-avatar-art" aria-hidden="true"/>
+              <rect x={x-22} y={y-22} width={44} height={44} rx={9} fill="none" stroke={winner === position ? '#e3c37c' : position === acting ? '#85d7c4' : isHero ? '#91bbed' : '#7693ad'} strokeWidth={position === acting || winner === position ? 2.7 : 1.5}/>
             </g>
           })()}
 
-          <text
-            x={x}
-            y={y + 4}
-            textAnchor="middle"
-            fontSize={11}
-            fontWeight={700}
-            fill="var(--text)"
-          >
-            {!seatName && POSITION_LABELS[position]}
-          </text>
-
-          {seatName && <text x={x} y={y + 14} textAnchor="middle" fontSize={6.5} fontWeight={700} fill="var(--muted)">{POSITION_LABELS[position]}</text>}
-
-          {seatName && <text x={x} y={labelBelow ? y - 28 : y + 31} textAnchor="middle" fontSize={11} fontWeight={750} fill="var(--text)">{seatName}</text>}
-
-          {label && (
-            <text
-              x={x}
-              y={labelBelow ? y + 32 : y - 24}
-              textAnchor="middle"
-              fontSize={9}
-              fontWeight={600}
-              fill={isFolded ? 'var(--muted)' : 'var(--text)'}
-            >
-              {label}
-            </text>
-          )}
-
-          {stack !== undefined && (
-            <text
-              x={x}
-              y={labelBelow ? y + 49 : y - 38}
-              textAnchor="middle"
-              fontSize={12}
-              fontWeight={750}
-              fill="var(--accent)"
-            >
-              {formatBet(Math.max(0, stack))}bb
-            </text>
-          )}
-
+          {!seatName && !isHero && <text x={x} y={y+4} textAnchor="middle" fontSize={12} fontWeight={700} fill="var(--text)">{POSITION_LABELS[position]}</text>}
+          {(seatName || isHero || stack !== undefined) && <g className="club-seat-label">
+            <rect x={x-38} y={labelBelow ? y+25 : y-62} width={76} height={35} rx={7} fill="#152c45" stroke={isHero ? '#80addb' : '#4d7188'} strokeOpacity=".9"/>
+            <text x={x} y={labelBelow ? y+38 : y-49} textAnchor="middle" fontSize={11} fontWeight={750} fill="#edf4fb">{isHero ? (language === 'ua' ? 'Ти' : 'You') : seatName ?? POSITION_LABELS[position]}</text>
+            <text x={x} y={labelBelow ? y+53 : y-34} textAnchor="middle" fontSize={11} fontWeight={650} fill={isHero ? '#a8d0f0' : '#c4d1df'}>{stack === undefined ? POSITION_LABELS[position] : `${formatBet(Math.max(0,stack))} BB`}</text>
+          </g>}
+          {label && <text x={x} y={labelBelow ? y+73 : y+34} textAnchor="middle" fontSize={10} fontWeight={700} fill={isFolded ? '#a7b7cd' : '#f0d7a2'}>{label}</text>}
           {position === 'BTN' && (
             <g>
               <circle cx={dx} cy={dy} r={6} fill="#f2c94c" />
@@ -383,9 +333,9 @@ return (
             <g>
               <text
                 className="seat-wager"
-                x={bx - 7}
-                y={by + 4}
-                textAnchor="end"
+                x={bx}
+                y={by + 19}
+                textAnchor="middle"
                 fontSize={11}
                 fontWeight={600}
                 fill="var(--text)"
@@ -393,9 +343,9 @@ return (
                 {formatBet(bet)}
               </text>
               <circle
-                cx={bx + 2}
+                cx={bx}
                 cy={by}
-                r={6}
+                r={7}
                 fill={chipColor(position, bet)}
                 stroke="#fff"
                 strokeWidth={1}

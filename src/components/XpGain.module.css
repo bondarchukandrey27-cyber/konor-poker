@@ -26,3 +26,6 @@
 .gain { border-color:#a39165; box-shadow:none; }
 .panel > small { color:#c9b88c; }
 .track i { background:#d5bd85; }
+
+.compact .track { writing-mode:horizontal-tb; transform:none; display:flex; align-items:flex-end; }
+.compact .track i { width:100%!important; height:var(--xp-fill,0%); animation:none; }

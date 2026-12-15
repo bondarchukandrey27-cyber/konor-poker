@@ -18,7 +18,7 @@ export function ReviewPage() {
   const [error, setError] = useState<string | null>(null)
   const [street, setStreet] = useState<typeof streets[number]>('preflop')
   const [metric, setMetric] = useState<'decisions' | 'correct'>('decisions')
-  const [history, setHistory] = useState(false)
+  const [history, setHistory] = useState(true)
 
   useEffect(() => {
     let cancelled = false
@@ -56,7 +56,7 @@ export function ReviewPage() {
         <div className="blue-review-metric"><span>{t('Verified EV loss')}</span><strong>{stats.ratedDecisions > 0 && Number.isFinite(stats.evLossBb) ? stats.evLossBb.toFixed(2) + ' BB' : '—'}</strong><span>{ua ? 'Збережені результати' : 'Saved results'}</span></div>
       </div>
       <section className="card">
-        <h2>{t('By street')}</h2>
+        <h2>{ua ? 'Рішення за вулицями' : 'Decisions by street'}</h2>
         <div className="blue-review-filter">
           <button className="btn" aria-pressed={metric === 'decisions'} onClick={() => setMetric('decisions')}>{t('Decisions')}</button>
           <button className="btn" aria-pressed={metric === 'correct'} onClick={() => setMetric('correct')}>{ua ? 'Правильні рішення' : 'Correct decisions'}</button>
@@ -77,6 +77,7 @@ export function ReviewPage() {
           <div><span>{t('Decisions')}</span><b>{selected?.decisions ?? 0}</b></div>
           <div><span>{ua ? 'Правильні' : 'Correct'}</span><b>{selected?.correctDecisions ?? 0}</b></div>
           <div><span>{ua ? 'Частково правильні' : 'Partial'}</span><b>{selected?.partialDecisions ?? 0}</b></div>
+          <div><span>{ua ? 'Помилки' : 'Mistakes'}</span><b className="club-mistake">{Math.max(0,(selected?.decisions ?? 0)-(selected?.correctDecisions ?? 0)-(selected?.partialDecisions ?? 0))}</b></div>
         </div>
         <p className="blue-review-hint">{ua ? 'Показані збережені оцінки. Частота правильних рішень не є EV.' : 'Saved ratings only. Correct-decision frequency is not EV.'}</p>
         <Link className="btn btn--primary blue-review-link" href="/play">{ua ? 'Продовжити тренування' : 'Continue training'}</Link>

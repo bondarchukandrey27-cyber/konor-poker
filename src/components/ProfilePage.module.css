@@ -106,3 +106,6 @@
 .tableRow { background:#15243c; border-color:#344d6c; }
 .tableRow:last-child { border-bottom-color:#344d6c; }
 .ratingRow > div { background:#15243c; }
+
+.profileHead h1{margin:0;font-size:1.3rem}.profileHead p{margin:4px 0;font-size:.76rem}.avatar{width:64px;height:64px;flex-basis:64px}
+.stats{gap:7px}.stat{padding:10px 8px}.stat strong{font-size:1.2rem}.archetype{background:linear-gradient(145deg,#243a53,#182b43)}

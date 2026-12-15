@@ -152,3 +152,32 @@ html,body { background:radial-gradient(ellipse at 12% 0,#263c65,transparent 33re
 .blue-review-detail { display:grid; gap:7px; padding:10px; border:1px solid #344d6c; border-radius:10px; margin-top:12px; font-size:.83rem; }
 .blue-review-detail > div { display:flex; justify-content:space-between; gap:10px; }
 .blue-review-link { display:block; text-align:center; text-decoration:none; color:var(--text); margin-top:10px; padding:10px; }
+
+/* Club V3: restrained blue dashboard, emerald table, warm brass accents. */
+.cyber-play .table-wrap { background:radial-gradient(ellipse at 50% 52%,#326b7938,transparent 70%); border-radius:20px; }
+.club-avatar-art { clip-path:inset(0 round 9px); }
+.seat--acting .club-avatar-frame { filter:drop-shadow(0 0 3px #79d6b6); }
+.seat--winner .club-avatar-frame { filter:drop-shadow(0 0 5px #e5c581); }
+.seat--folded { animation:club-fold .24s ease-out both; }
+@keyframes club-fold { from{opacity:.85}to{opacity:.45} }
+.table-board-card { transform-box:fill-box; transform-origin:center; }
+.club-pot .table-pot { animation:club-pot-in .22s ease-out both; }
+@keyframes club-pot-in { from{opacity:.5}to{opacity:1} }
+.table-chip-flight { z-index:1; }
+.table-xp-indicator { top:44%; }
+.club-history-head,.club-history-summary,.club-drill-header { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+.club-history-head span{font-size:.72rem}.club-history-summary { padding:9px 10px; margin:8px 0; border-radius:9px; background:#13263c; }
+.club-history-summary strong { color:#e4edf7;font-size:1.2rem; letter-spacing:.03em; }.club-history-summary span{color:var(--muted);font-size:.78rem}
+.club-mistake{color:#e1a1b1}.club-correct{color:#9bcbb5}.club-action-log{padding-left:17px;font-size:.78rem}.club-action-log li{padding:5px 0}.club-action-log b{display:block;color:#c7b688;font-size:.72rem}
+.club-ask-buttons { display:grid; gap:6px; margin:8px 0; }.club-ask-buttons button{text-align:left;min-height:42px}
+.club-thinking::after { content:''; display:inline-block; width:8px;height:8px;margin-left:8px;background:#8db8ee;border-radius:50%;animation:club-think 1s ease-in-out infinite }
+@keyframes club-think{50%{opacity:.3}}
+.club-drill-header span{font-size:.76rem;color:var(--muted)}.club-drill .actions{margin:12px 0}.club-drill small{display:block;line-height:1.5}.club-tech summary,.club-history-hand summary { cursor:pointer; color:#b4c8e4; }
+.blue-review-metrics { margin-bottom:10px; }
+.blue-review-track i { transition:width .25s ease; }
+.blue-review-bar:active,.decision-button:active { filter:brightness(1.07); }
+.decision-button--call,.decision-button--check { background:linear-gradient(155deg,#2b716b,#285657); border-color:#77ada4; }
+.decision-button--bet,.decision-button--raise { background:linear-gradient(155deg,#466eaa,#305586); border-color:#829dca; }
+.decision-button--fold { background:linear-gradient(155deg,#74566f,#503b51); }
+@media(max-width:430px){.cyber-play .table-wrap{margin-inline:-7px}.club-history-head{align-items:flex-start}.club-history-summary strong{font-size:1rem}}
+@media(prefers-reduced-motion:reduce){.club-thinking::after,.club-pot .table-pot,.seat--folded{animation:none!important}.blue-review-track i{transition:none}}

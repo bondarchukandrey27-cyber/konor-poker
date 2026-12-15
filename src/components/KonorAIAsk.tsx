@@ -23,9 +23,10 @@ export function KonorAIAsk({ context }: { context: Record<string, unknown> }) {
       setAnswer(language === 'ua' ? 'KONOR тимчасово недоступний.' : 'KONOR is temporarily unavailable.')
     } finally { setLoading(false) }
   }
-  return <details className="card" style={{ marginTop: 10 }}>
+  return <details className="card club-ask" style={{ marginTop: 10 }}>
     <summary className="btn">{language === 'ua' ? 'Запитати KONOR' : 'Ask KONOR'}</summary>
-    <div className="actions" style={{ marginTop: 8 }}>{questions.map((question) => <button key={question} className="btn" disabled={loading} onClick={() => void ask(question)}>{question}</button>)}</div>
+    <div className="club-ask-buttons">{questions.map((question) => <button key={question} className="btn" disabled={loading} onClick={() => void ask(question)}>{question}</button>)}</div>
+    {loading && <p className="club-thinking" role="status">{language === 'ua' ? 'KONOR аналізує…' : 'KONOR is analysing…'}</p>}
     {answer && <p className="editor__help" role="status">{answer}</p>}
   </details>
 }
