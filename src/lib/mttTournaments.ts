@@ -1,4 +1,5 @@
 import { positionsFor, type PlayerCount, type Position } from './positions'
+import { trainingModeRules, type TrainingModeId } from './trainingModes'
 
 export interface TournamentGroup {
   handIds: string[]
@@ -159,6 +160,11 @@ export function selectTournamentHand(catalog: TournamentCatalog, players: Player
     }
   }
   return null
+}
+
+/** Weekly challenges are optional objectives, not filters on the normal MTT deck. */
+export function selectModeTournamentHand(catalog: TournamentCatalog, players: PlayerCount, seat: Position | 'random', cursor: number, mode: TrainingModeId): TournamentSelection | null {
+  return selectTournamentHand(catalog, players, seat, cursor, trainingModeRules(mode).eventId)
 }
 
 export function nextTournamentCursor(catalog: TournamentCatalog, key: string, cursor: number): number {

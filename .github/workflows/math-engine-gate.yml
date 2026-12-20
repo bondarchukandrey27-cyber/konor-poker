@@ -7,6 +7,7 @@ on:
       - 'codex/sharky-ev-completion'
       - 'codex/chatgpt-club-v3-integrated'
       - 'codex/sharky-club-v3-preview'
+      - 'codex/sharky-club-v3-feedback'
   pull_request:
     branches:
       - 'codex/sharky-complete-ev'

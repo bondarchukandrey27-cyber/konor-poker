@@ -37,7 +37,7 @@ import {
   loadMttTournamentCatalog,
   nextTournamentCursor,
   readTournamentCursor,
-  selectTournamentHand,
+  selectModeTournamentHand,
   tournamentKey,
   tournamentName,
   recordTournamentHand,
@@ -766,7 +766,7 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
           setError(t('The corrective training situation could not be dealt without changing its chart or cards.'))
           return
         }
-        const eventId = modeRules.eventId ?? trainingEvents().find((event) => event.active)?.id
+        const eventId = modeRules.eventId
         const pool = planned.length ? planned : prioritizeForTrainingEvent(filterUnseenTrainingSituations(preflopPack.situations, preflopPackDealtRef.current), eventId)
         if (!planned.length && pool.length === 0) {
           setError(t('All available preflop situations have already been completed. Start a new training cycle to review them again.'))
@@ -829,12 +829,10 @@ export function MttTrainer({ mode = 'career' }: { mode?: TrainingMode } = {}) {
           const cursor = (advance && activeTournamentKeyRef.current === key) || completedStored
             ? nextTournamentCursor(catalog, key, stored)
             : stored
-          // Each mode has a real training focus. Career follows the rotating event;
-          // the other modes pin a compatible catalog slice instead of only changing
-          // the label in the UI.
-          const modeEvent = modeRules.eventId
-          const activeEventId = modeEvent ?? trainingEvents().find((event) => event.active)?.id
-          const selected = selectTournamentHand(catalog, players, seat, cursor, activeEventId)
+          // The ordinary MTT deck is never narrowed by the weekly event.
+          // Only explicitly selected specialist modes use a themed slice.
+          const activeEventId = modeRules.eventId
+          const selected = selectModeTournamentHand(catalog, players, seat, cursor, mode)
           if (selected) {
             const script = await loadMttFullHand(selected.handId)
             if (!stillCurrent()) return

@@ -1,6 +1,6 @@
 'use client'
 
-import { clubPortraitUri } from '@/lib/clubPortrait'
+import { useId } from 'react'
 import styles from './KonorCoach.module.css'
 import { useLanguage } from '@/lib/i18n'
 
@@ -37,6 +37,7 @@ export function KonorCoach({ message, personalAdvice, rating = 'unavailable', co
   hidden?: boolean
 }) {
   const { t } = useLanguage()
+  const id = useId().replace(/[^a-zA-Z0-9_-]/g, '')
   if (hidden) return null
   const displayRating: CoachRating = coachTier
     ? coachTier === 'shark' || coachTier === 'barracuda' ? 'green'
@@ -54,7 +55,42 @@ export function KonorCoach({ message, personalAdvice, rating = 'unavailable', co
 
   return <section className={`card ${styles.coach} ${styles[`coach--${displayRating}`]}`} aria-live="polite" key={`${position}-${street}-${action}-${displayRating}-${coachTier ?? ''}`}>
     <div className={styles.portrait} aria-label={t('SHARKY poker coach portrait')} role="img">
-      <img className={`${styles.coachArt} ${styles[`mood--${mood}`]}`} src={clubPortraitUri('KONOR', mood === 'neutral' ? 'calm' : mood)} alt="" />
+      <svg className={`${styles.coachArt} ${styles[`mood--${mood}`]}`} viewBox="0 0 220 200" aria-hidden="true">
+        <defs>
+          <linearGradient id={`${id}-bg`} x2="1" y2="1"><stop stopColor="#213c55"/><stop offset=".55" stopColor="#15283d"/><stop offset="1" stopColor="#0b1725"/></linearGradient>
+          <radialGradient id={`${id}-light`} cx="50%" cy="37%" r="60%"><stop stopColor="#83a8c0" stopOpacity=".34"/><stop offset="1" stopColor="#13243a" stopOpacity="0"/></radialGradient>
+          <linearGradient id={`${id}-skin`} x1=".15" y1="0" x2=".8" y2="1"><stop stopColor="#f0c7a8"/><stop offset=".55" stopColor="#d9a17e"/><stop offset="1" stopColor="#b97761"/></linearGradient>
+          <linearGradient id={`${id}-beard`} x1="0" y1="0" x2=".7" y2="1"><stop stopColor="#493a36"/><stop offset=".55" stopColor="#2e2b2d"/><stop offset="1" stopColor="#1e242b"/></linearGradient>
+          <linearGradient id={`${id}-jacket`} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#243d58"/><stop offset="1" stopColor="#101b2b"/></linearGradient>
+          <linearGradient id={`${id}-shirt`} x2="0" y2="1"><stop stopColor="#f1eee8"/><stop offset="1" stopColor="#aab9c3"/></linearGradient>
+          <filter id={`${id}-shadow`} x="-30%" y="-20%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter>
+        </defs>
+        <rect width="220" height="200" rx="18" fill={`url(#${id}-bg)`}/>
+        <rect width="220" height="200" rx="18" fill={`url(#${id}-light)`}/>
+        <path d="M23 201q4-37 35-53l27-11h50l27 11q31 16 35 53z" fill="#030912" opacity=".45" filter={`url(#${id}-shadow)`}/>
+        <path d="M15 201q4-36 38-54l34-13h52l34 13q34 18 38 54z" fill={`url(#${id}-jacket)`} stroke="#58718a" strokeWidth="1.5"/>
+        <path d="m76 137 34 37 34-37-18-12H94z" fill={`url(#${id}-shirt)`} stroke="#9fb0bc" strokeWidth="1.1"/>
+        <path d="m105 155-7 9 12 21 12-21-7-9-5 5z" fill="#35658b" stroke="#80a3bb" strokeWidth="1"/>
+        <path d="m75 139 35 35-14 5-31-31zm70 0-35 35 14 5 31-31z" fill="#192e46" stroke="#607b92" strokeWidth="1.1"/>
+        <path d="M49 69q0-47 61-50 60 2 61 52l-6 44q-9 34-34 47l-21 8-22-8q-27-15-34-48z" fill={`url(#${id}-skin)`} stroke="#f1c7aa" strokeWidth="1.5"/>
+        <path d="M48 70q-4-45 42-55 33-10 61 6 27 16 23 53l-10-13-8-18-19 3-24-12-25 12-22 1-12 20z" fill="#302a29" stroke="#6d5b55" strokeWidth="2"/>
+        <path d="M55 55q9-23 31-31m15-6q29-9 50 10" fill="none" stroke="#5a4841" strokeWidth="3" strokeLinecap="round" opacity=".75"/>
+        <path d="M50 73q-13-10-15 7 1 16 17 17m115-24q13-10 15 7-1 16-17 17" fill="#d39576" stroke="#efc0a1" strokeWidth="2"/>
+        <path d={mood === 'impressed' ? 'M69 77q13-11 28-2m27 0q15-9 28 2' : mood === 'thinking' ? 'M69 80q13-5 28-1m27 2q15-9 28 0' : mood === 'disappointed' ? 'M69 76q13 2 28 6m27 0q15-8 28-8' : mood === 'happy' ? 'M69 79q13-7 28-2m27 0q15-6 28 2' : 'M69 80q13-8 28-1m27 0q15-7 28 1'} fill="none" stroke="#49352e" strokeWidth="4" strokeLinecap="round"/>
+        <path d="M70 91q12-8 26 0m28 0q14-8 27 0" fill="none" stroke="#f8eee6" strokeWidth="4.5" strokeLinecap="round"/>
+        <ellipse cx="83" cy="91" rx="3.1" ry="4.1" fill="#493e39"/><ellipse cx="137" cy="91" rx="3.1" ry="4.1" fill="#493e39"/>
+        <circle cx="84" cy="90" r="1" fill="#fff"/><circle cx="138" cy="90" r="1" fill="#fff"/>
+        <path d="M73 84q-17 0-17 12v2q0 11 15 11h17q12 0 12-12v-2q0-11-12-11zm47 11q0-11 12-11h17q15 0 15 12v2q0 11-17 11h-15q-12 0-12-12z" fill="none" stroke="#283746" strokeWidth="3.4"/>
+        <path d="M100 91h10m42 0 10-2" fill="none" stroke="#283746" strokeWidth="3" strokeLinecap="round"/>
+        <path d="M108 94q-2 16-9 24 7 5 16 1" fill="none" stroke="#a96653" strokeWidth="2.4" strokeLinecap="round"/>
+        <path d="M83 123q27-9 54 0l-5 21q-22 12-44 0z" fill={`url(#${id}-beard)`} stroke="#66504a" strokeWidth="1.4"/>
+        <path d="M87 124q22 7 46 0m-37 14q13 5 27 0" fill="none" stroke="#77615a" strokeWidth="1.3" opacity=".7"/>
+        <path className={styles.mouth} d={mood === 'happy' ? 'M96 130q14 11 28 0' : mood === 'impressed' ? 'M99 128q11 14 22 0' : mood === 'disappointed' ? 'M98 134q13-9 26 0' : mood === 'thinking' ? 'M101 132q8-3 17 0' : 'M99 131q12 2 24 0'} fill="none" stroke="#f0c6aa" strokeWidth="2.7" strokeLinecap="round"/>
+        <path d="M20 185q14-7 30-6m150 0q-16-2-30 6" fill="none" stroke="#708ba3" strokeWidth="1.3" opacity=".7"/>
+        <text x="49" y="187" fill="#d7e2eb" fontFamily="Arial, sans-serif" fontSize="8.5" fontWeight="700" letterSpacing="1.55">SHARKY</text>
+        <path d="m170 176 4 5 4-5-4-3z" fill="#a9c1d1"/>
+        <path d="M17 168h186" stroke="#b4cad8" strokeOpacity=".1"/>
+      </svg>
       <span className={styles.portraitGlow} />
     </div>
     <div className={styles.copy}>

@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import Link from 'next/link'
 import { useLanguage } from '@/lib/i18n'
 import styles from './ProfilePage.module.css'
 import { TopNav } from './TopNav'
@@ -87,6 +88,10 @@ export function ProfilePage() {
           </div>
         </div>
       </section>
+      <nav className="blue-review-filter" aria-label={language === 'ua' ? 'Розбір гри' : 'Game review'}>
+        <Link className="btn" href="/review">{language === 'ua' ? 'Розбір гри' : 'Game review'}</Link>
+        <Link className="btn" href="/history">{t('history')}</Link>
+      </nav>
       <details className="card club-tech"><summary>{language === 'ua' ? 'Про застосунок' : 'About the app'}</summary>
         <p className="muted">SHARKY {process.env.NEXT_PUBLIC_SHARKY_BUILD_COMMIT ?? 'local'} · {process.env.NEXT_PUBLIC_SHARKY_BUILD_DATE ?? 'local'} · Cloudflare Workers</p>
       </details>

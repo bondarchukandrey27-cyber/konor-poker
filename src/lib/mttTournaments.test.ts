@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { nextTournamentCursor, readTournamentCursor, selectTournamentHand, tournamentKey, tournamentName, recordTournamentHand, readTournamentProgress, tournamentTotals, tournamentHandCount, type TournamentCatalog } from './mttTournaments'
+import { nextTournamentCursor, readTournamentCursor, selectTournamentHand, selectModeTournamentHand, tournamentKey, tournamentName, recordTournamentHand, readTournamentProgress, tournamentTotals, tournamentHandCount, type TournamentCatalog } from './mttTournaments'
 
 const folder = path.join(process.cwd(), 'public', 'mtt-full-hands')
 const catalog = JSON.parse(readFileSync(path.join(process.cwd(), 'public', 'mtt-tournaments', 'catalog.json'), 'utf8')) as TournamentCatalog
-const index = JSON.parse(readFileSync(path.join(folder, 'index.json'), 'utf8')) as { hands: { id: string; players: number; hero: string; villain: string }[] }
+const index = JSON.parse(readFileSync(path.join(folder, 'index.json'), 'utf8')) as { hands: { id: string; players: number; hero: string; villain: string; allInPreflop: boolean }[] }
 
 describe('prepared MTT tournaments', () => {
   it('partitions every eligible saved hand exactly once, preserving player and hero filters', () => {
@@ -30,6 +30,22 @@ describe('prepared MTT tournaments', () => {
     expect(selectTournamentHand(catalog, 8, 'random', total)).toBeNull()
     const saved = new Map([['sharky-mtt-tournament-v1:8:random', '50']])
     expect(readTournamentCursor({ getItem: (name) => saved.get(name) ?? null }, key)).toBe(50)
+  })
+
+  it('keeps ordinary MTT full hands available regardless of weekly objectives', () => {
+    const byId = new Map(index.hands.map(hand => [hand.id, hand]))
+    for (const players of [6, 8, 9] as const) {
+      const key = tournamentKey(players, 'random')
+      const count = tournamentHandCount(catalog, key)
+      const picked = Array.from({ length: count }, (_, cursor) => selectModeTournamentHand(catalog, players, 'random', cursor, 'career')!)
+      expect(new Set(picked.map(hand => hand.handId)).size).toBe(count)
+      expect(picked.slice(0, 20).every(hand => byId.get(hand.handId)?.allInPreflop === false)).toBe(true)
+      expect(picked.some(hand => byId.get(hand.handId)?.allInPreflop === true)).toBe(true)
+      expect(selectModeTournamentHand(catalog, players, 'random', count, 'career')).toBeNull()
+      const finalTable = selectTournamentHand(catalog, players, 'random', 0, 'final-table')!
+      expect(byId.get(finalTable.handId)?.allInPreflop).toBe(true)
+    }
+    expect(selectModeTournamentHand(catalog, 6, 'random', 0, 'rush')?.handId).toMatch(/^mtt-(5|10)-/)
   })
 
   it('uses distinct catalog slices for thematic events instead of only changing the label', () => {
