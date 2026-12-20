@@ -34,7 +34,7 @@ export function TopNav({ active, setupParams }: Props) {
               <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg>
             </summary>
             <div className="topbar__more-menu">
-              <Link href="/profile" className="topbar__more-link" aria-current={active === 'profile' ? 'page' : undefined}>{t('profile')}</Link>
+              <Link href="/review" className="topbar__more-link" aria-current={active === 'review' ? 'page' : undefined}>{ua ? 'Розбір' : 'Review'}</Link>
               <Link href="/history" className="topbar__more-link" aria-current={active === 'history' ? 'page' : undefined}>{t('history')}</Link>
               <Link href={query ? '/?'+query : '/'} className="topbar__more-link">{ua ? 'Діапазони' : 'Ranges'}</Link>
             </div>
@@ -43,7 +43,7 @@ export function TopNav({ active, setupParams }: Props) {
       </div>
       <nav className="cyber-tabs" aria-label={t('Pages')}>
         <Link href={query && active === 'viewer' ? '/play?'+query : '/play'} aria-current={active === 'play' ? 'page' : undefined}>{t('play')}</Link>
-        <Link href="/review" aria-current={active === 'review' || active === 'history' ? 'page' : undefined}>{ua ? 'Розбір' : 'Review'}</Link>
+        <Link href="/profile" aria-current={active === 'profile' || active === 'review' || active === 'history' ? 'page' : undefined}>{t('profile')}</Link>
       </nav>
     </header>
   )

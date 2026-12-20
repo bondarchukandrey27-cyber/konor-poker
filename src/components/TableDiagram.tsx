@@ -2,7 +2,6 @@ import { useEffect, useId, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { POSITION_LABELS, positionsFor, type PlayerCount, type Position } from '@/lib/positions'
 import type { SidePot } from '@/lib/postflopBetting'
-import { clubPortraitUri } from '@/lib/clubPortrait'
 
 interface Props {
 players: PlayerCount
@@ -295,25 +294,16 @@ return (
             cx={x}
             cy={y}
             r={21}
-            fill={seatName ? `hsl(${(seatName.charCodeAt(0) * 37) % 360} 32% 22%)` : '#141519'}
-            stroke={isVillain ? 'var(--villain)' : isHero ? 'var(--accent)' : '#3a3b41'}
-            strokeWidth={isHero || isVillain ? 2.5 : 1.5}
+            fill={isHero ? '#234967' : '#172e40'}
+            stroke={winner === position ? '#e3c37c' : position === acting ? '#85d7c4' : isVillain ? 'var(--villain)' : isHero ? 'var(--accent)' : '#57788c'}
+            strokeWidth={isHero || isVillain || position === acting || winner === position ? 2.5 : 1.5}
           />
 
-          {(seatName || isHero) && (() => {
-            const reaction = avatarReactionForAction({ winner: winner === position, folded: isFolded, acting: position === acting, label })
-            const name = isHero ? 'Hero' : seatName!
-            return <g className="club-avatar-frame">
-              <image href={clubPortraitUri(name, reaction)} x={x-22} y={y-22} width={44} height={44} className="club-avatar-art" aria-hidden="true"/>
-              <rect x={x-22} y={y-22} width={44} height={44} rx={9} fill="none" stroke={winner === position ? '#e3c37c' : position === acting ? '#85d7c4' : isHero ? '#91bbed' : '#7693ad'} strokeWidth={position === acting || winner === position ? 2.7 : 1.5}/>
-            </g>
-          })()}
-
-          {!seatName && !isHero && <text x={x} y={y+4} textAnchor="middle" fontSize={12} fontWeight={700} fill="var(--text)">{POSITION_LABELS[position]}</text>}
+          <text x={x} y={y+4} textAnchor="middle" fontSize={12} fontWeight={800} fill="var(--text)" pointerEvents="none">{POSITION_LABELS[position]}</text>
           {(seatName || isHero || stack !== undefined) && <g className="club-seat-label">
             <rect x={x-labelHalf} y={labelBelow ? y+25 : y-62} width={2*labelHalf} height={35} rx={7} fill="#152c45" stroke={isHero ? '#80addb' : '#4d7188'} strokeOpacity=".9"/>
             <text x={x} y={labelBelow ? y+38 : y-49} textAnchor="middle" fontSize={nameFont} fontWeight={750} fill="#edf4fb">{isHero ? (language === 'ua' ? 'Ти' : 'You') : seatName ?? POSITION_LABELS[position]}</text>
-            <text x={x} y={labelBelow ? y+53 : y-34} textAnchor="middle" fontSize={compactSeat ? 9 : 10} fontWeight={650} fill={isHero ? '#a8d0f0' : '#c4d1df'}>{stack === undefined ? POSITION_LABELS[position] : `${POSITION_LABELS[position]} · ${formatBet(Math.max(0,stack))}`}</text>
+            <text x={x} y={labelBelow ? y+53 : y-34} textAnchor="middle" fontSize={compactSeat ? 9 : 10} fontWeight={650} fill={isHero ? '#a8d0f0' : '#c4d1df'}>{stack === undefined ? POSITION_LABELS[position] : `${formatBet(Math.max(0,stack))} BB`}</text>
           </g>}
           {label && <text x={x} y={labelBelow ? y+73 : y+34} textAnchor="middle" fontSize={10} fontWeight={700} fill={isFolded ? '#a7b7cd' : '#f0d7a2'}>{label}</text>}
           {position === 'BTN' && (
